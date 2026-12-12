@@ -1,3 +1,7 @@
+// === LÄRARKOD ===
+// Ändra koden nedan till din egen. Dela bara med elever du vill ge tillgång.
+var LARAREKOD = 'ändra-mig';
+
 // === RESURSTYPER ===
 var TYPER = {
   presentation: 'Presentation',
@@ -38,7 +42,7 @@ var AMNEN = [
       { titel:'Pling plong decimaltal', typ:'spel',
         url:'resurser/pling-plong-decimaltal/',
         beskrivning:'Öva decimaltal på ett roligt och interaktivt sätt.',
-        bild:'bilder/pling-plong-decimaltal.png' }
+        bild:'bilder/pling-plong-decimaltal.png', skyddad:true }
     ]},
     { id:'geometri', namn:'Geometri', resurser:[
       { titel:'Vinklar', typ:'verktyg',
@@ -58,7 +62,7 @@ var AMNEN = [
       { titel:'Mattequiz', typ:'spel',
         url:'resurser/mattequiz/',
         beskrivning:'Testa dina matematikkunskaper med ett snabbt quiz.',
-        bild:'bilder/mattequiz.png' }
+        bild:'bilder/mattequiz.png', skyddad:true }
     ]}
   ]},
   { id:'svenska', namn:'Svenska', kategorier:[
@@ -76,11 +80,11 @@ var AMNEN = [
       { titel:'Rädda julen!', typ:'escaperoom',
         url:'https://ellinor554.github.io/escaperoom/radda-julen/',
         beskrivning:'Jultemad escape room – hjälp tomten rädda julen!',
-        bild:'bilder/radda-julen.png' },
+        bild:'bilder/radda-julen.png', skyddad:true },
       { titel:'Knorres frusna rike', typ:'escaperoom',
         url:'https://ellinor554.github.io/escaperoom/knorres-frusna-rike/',
         beskrivning:'Escape room med adventsstämning i Knorres frusna rike.',
-        bild:'bilder/knorres-frusna-rike.png' }
+        bild:'bilder/knorres-frusna-rike.png', skyddad:true }
     ]}
   ]},
   { id:'engelska', namn:'Engelska', kategorier:[

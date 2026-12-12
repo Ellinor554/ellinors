@@ -119,8 +119,39 @@ main{padding:64px 56px 96px;max-width:1140px;width:100%}
 .note{font-size:12px;color:var(--mute);margin-top:20px;letter-spacing:.04em}
 .ghost{background:none;border:0;padding:10px 0;margin-top:20px;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--mute);cursor:pointer;border-bottom:1px solid var(--line2);transition:color .2s}
 .ghost:hover{color:var(--gold)}
+.pv-las{position:absolute;inset:0;background:rgba(0,0,0,.32);display:flex;align-items:flex-end;justify-content:flex-end;padding:10px}
+.pv-las svg{color:var(--gold);filter:drop-shadow(0 1px 6px rgba(0,0,0,.9))}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);z-index:200;display:flex;align-items:center;justify-content:center}
+.modal-bg.dold{display:none}
+.modal-ruta{background:#1F2B26;border:1px solid var(--gold);padding:48px;max-width:400px;width:90%;position:relative}
+.modal-ruta h2{font-family:var(--serif);font-size:28px;color:#EFE8DC;margin:16px 0 8px;font-weight:400}
+.modal-ruta p{color:#A9A99B;font-size:14px;margin:0 0 32px}
+.modal-ruta label{display:block;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#A9A99B;margin-bottom:8px}
+.modal-ruta input{width:100%;background:rgba(255,255,255,.06);border:1px solid #3B4A42;color:#EFE8DC;padding:12px 16px;font:inherit;font-size:16px;margin-bottom:20px;outline:none;transition:border-color .2s}
+.modal-ruta input:focus{border-color:var(--gold)}
+.modal-fel{color:#c0505a;font-size:13px;margin-bottom:16px;display:none}
+.modal-fel.synlig{display:block}
+.modal-submit{width:100%;background:var(--gold);border:0;color:#1F2B26;padding:14px;font:inherit;font-size:11px;letter-spacing:.28em;text-transform:uppercase;cursor:pointer;font-weight:500;transition:background .2s}
+.modal-submit:hover{background:#EFE8DC}
+.modal-stang{position:absolute;top:16px;right:20px;background:none;border:0;color:#A9A99B;cursor:pointer;font-size:22px;line-height:1;transition:color .2s}
+.modal-stang:hover{color:#EFE8DC}
 </style>
   <main id="main" aria-live="polite"></main>
+</div>
+
+<div class="modal-bg dold" id="modal-bg" role="dialog" aria-modal="true">
+  <div class="modal-ruta">
+    <button class="modal-stang" id="modal-stang" aria-label="Stäng">✕</button>
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#C9B28A" stroke-width="1.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    <h2>Skyddad <i>resurs</i></h2>
+    <p>Ange ditt förnamn och koden för att öppna resursen.</p>
+    <label for="modal-namn">Förnamn</label>
+    <input id="modal-namn" type="text" autocomplete="given-name" placeholder="Ditt förnamn">
+    <label for="modal-kod">Kod</label>
+    <input id="modal-kod" type="password" placeholder="••••••">
+    <div class="modal-fel" id="modal-fel">Fel kod — försök igen.</div>
+    <button class="modal-submit" id="modal-submit">Öppna resurs</button>
+  </div>
 </div>
 
 <script src="data.js"></script>
@@ -136,15 +167,50 @@ const typNamn = t => TYPER[t] || t;
 /* Automatiskt omslag — visas när en resurs saknar bild (eller bilden inte går att ladda) */
 const omslag = r => `<div class="cover"><span>${esc(typNamn(r.typ))}</span><em>${esc(r.titel)}</em></div>`;
 
+/* Auth */
+const AUTH_KEY = 'ellinors-inloggad';
+const arInloggad = () => { try { return !!JSON.parse(localStorage.getItem(AUTH_KEY)); } catch { return false; } };
+const sparaInlogg = namn => { try { localStorage.setItem(AUTH_KEY, JSON.stringify({ namn, ts: Date.now() })); } catch {} };
+let modalCb = null;
+const visaModal = cb => {
+  modalCb = cb;
+  document.getElementById('modal-bg').classList.remove('dold');
+  document.getElementById('modal-namn').value = '';
+  document.getElementById('modal-kod').value = '';
+  document.getElementById('modal-fel').classList.remove('synlig');
+  setTimeout(() => document.getElementById('modal-namn').focus(), 50);
+};
+const stangModal = () => { document.getElementById('modal-bg').classList.add('dold'); modalCb = null; };
+document.getElementById('modal-stang').addEventListener('click', stangModal);
+document.getElementById('modal-bg').addEventListener('click', e => { if (e.target.id === 'modal-bg') stangModal(); });
+document.getElementById('modal-submit').addEventListener('click', () => {
+  const namn = document.getElementById('modal-namn').value.trim();
+  const kod  = document.getElementById('modal-kod').value;
+  if (!namn) { document.getElementById('modal-namn').focus(); return; }
+  if (kod !== LARAREKOD) {
+    document.getElementById('modal-fel').classList.add('synlig');
+    document.getElementById('modal-kod').value = '';
+    document.getElementById('modal-kod').focus();
+    return;
+  }
+  sparaInlogg(namn);
+  stangModal();
+  if (modalCb) { modalCb(); modalCb = null; }
+});
+document.getElementById('modal-kod').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('modal-submit').click(); });
+
 /* En resurs som dekal: förhandsbild + typ + titel */
 const resurs = (r, visaPlats) => {
-  const lank = !!r.url;
+  const skyddad = !!r.skyddad;
+  const lank = !!r.url && !skyddad;
   const tag = lank ? 'a' : 'button';
   const attr = lank ? ` href="${esc(r.url)}" target="_blank" rel="noopener"` : ' type="button"';
+  const extra = skyddad ? ` data-skyddad="1" data-url="${esc(r.url)}"` : '';
   const plats = visaPlats ? `${esc(r.amne.namn)} · ${esc(r.kat.namn)}` : esc(r.beskrivning);
   const bild = r.bild ? `<img src="${esc(r.bild)}" alt="" loading="lazy">` : omslag(r);
-  return `<${tag} class="card"${attr} data-key="${esc(nyckelFor(r))}" data-typ-namn="${esc(typNamn(r.typ))}" data-titel="${esc(r.titel)}">
-    <div class="pv">${bild}</div><small>${esc(typNamn(r.typ))}</small><b>${esc(r.titel)}</b><p>${plats}</p></${tag}>`;
+  const las = skyddad ? `<div class="pv-las"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>` : '';
+  return `<${tag} class="card"${attr}${extra} data-key="${esc(nyckelFor(r))}" data-typ-namn="${esc(typNamn(r.typ))}" data-titel="${esc(r.titel)}">
+    <div class="pv">${bild}${las}</div><small>${esc(typNamn(r.typ))}</small><b>${esc(r.titel)}</b><p>${plats}</p></${tag}>`;
 };
 const galleri = (lista, visaPlats) => `<div class="cards res">${lista.map(r => resurs(r, visaPlats)).join('')}</div>`;
 const tom = t => `<div class="empty">${t}</div>`;
@@ -246,7 +312,16 @@ window.addEventListener('hashchange', () => { $('#q').value = ''; typFilter = 'a
 $('#q').addEventListener('input', render);
 $('#main').addEventListener('click', e => {
   const res = e.target.closest('[data-key]');
-  if (res) { registrera(res.dataset.key); if (!location.hash && !$('#q').value.trim()) render(); return; }
+  if (res) {
+    if (res.dataset.skyddad) {
+      const oppna = () => { registrera(res.dataset.key); window.open(res.dataset.url, '_blank'); };
+      if (arInloggad()) oppna(); else visaModal(oppna);
+      return;
+    }
+    registrera(res.dataset.key);
+    if (!location.hash && !$('#q').value.trim()) render();
+    return;
+  }
   if (e.target.id === 'rensa') { sparaSenaste([]); render(); return; }
   const b = e.target.closest('.chip');
   if (b && b.dataset.typ) { typFilter = b.dataset.typ; render(); }
