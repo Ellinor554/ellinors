@@ -254,13 +254,24 @@ const vyStart = () => {
     </section>`;
 };
 
-const vyAmne = (a, k) => {
-  let html = `<div class="crumb"><a href="#">Start</a> &nbsp;/&nbsp; ${k ? `<a href="#${a.id}">${esc(a.namn)}</a> &nbsp;/&nbsp; ${esc(k.namn)}` : esc(a.namn)}</div>
+const vyAmne = (a, k, visaAlla) => {
+  const katLabel = visaAlla ? 'Alla resurser' : k ? k.namn : null;
+  let html = `<div class="crumb"><a href="#">Start</a> &nbsp;/&nbsp; ${katLabel ? `<a href="#${a.id}">${esc(a.namn)}</a> &nbsp;/&nbsp; ${esc(katLabel)}` : esc(a.namn)}</div>
     <div class="head"><div class="ey">Ämne</div><h1>${esc(a.namn)}</h1></div>`;
   if (!a.kategorier.length) return html + tom('Inga kategorier ännu.');
+  const totalt = a.kategorier.reduce((n, c) => n + c.resurser.length, 0);
   html += `<div class="cards cats">${a.kategorier.map(c =>
-    `<a class="card${k && k.id === c.id ? ' on' : ''}" href="#${a.id}-${c.id}"><small>${ord(c.resurser.length)}</small><b>${esc(c.namn)}</b></a>`).join('')}</div>`;
-  if (k) {
+    `<a class="card${k && k.id === c.id ? ' on' : ''}" href="#${a.id}-${c.id}"><small>${ord(c.resurser.length)}</small><b>${esc(c.namn)}</b></a>`).join('')
+  }<a class="card${visaAlla ? ' on' : ''}" href="#${a.id}-alla"><small>${ord(totalt)}</small><b>Visa alla</b></a></div>`;
+  if (visaAlla) {
+    const typer = [...new Set(a.kategorier.flatMap(c => c.resurser.map(r => r.typ)))];
+    if (!typer.includes(typFilter)) typFilter = 'alla';
+    const lista = a.kategorier.flatMap(c => c.resurser.filter(r => typFilter === 'alla' || r.typ === typFilter).map(r => ({...r, amne:a, kat:c})));
+    html += `<section class="sec"><div class="ey">Alla kategorier</div><h2>Alla <i>resurser</i></h2>
+      ${typer.length > 1 ? `<div class="filters">${['alla', ...typer].map(t =>
+        `<button class="chip${t === typFilter ? ' on' : ''}" data-typ="${t}">${t === 'alla' ? 'Alla' : esc(typNamn(t))}</button>`).join('')}</div>` : ''}
+      ${lista.length ? galleri(lista, true) : tom('Inga resurser i det här ämnet ännu.')}</section>`;
+  } else if (k) {
     const typer = [...new Set(k.resurser.map(r => r.typ))];
     if (!typer.includes(typFilter)) typFilter = 'alla';
     const lista = k.resurser.filter(r => typFilter === 'alla' || r.typ === typFilter).map(r => ({...r, amne:a, kat:k}));
@@ -298,7 +309,7 @@ const render = () => {
     if (m) { const a = AMNEN.find(x => x.id === m[2]); html = vyTyp(m[1], a); }
     else {
       const a = AMNEN.find(x => h === x.id || h.startsWith(x.id + '-'));
-      if (a) { amneId = a.id; html = vyAmne(a, a.kategorier.find(k => h === a.id + '-' + k.id)); }
+      if (a) { amneId = a.id; const alla_ = h === a.id + '-alla'; html = vyAmne(a, alla_ ? null : a.kategorier.find(k => h === a.id + '-' + k.id), alla_); }
       else html = vyStart();
     }
   }

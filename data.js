@@ -33,7 +33,7 @@ var AMNEN = [
         bild:'bilder/koordinatoperationen.png' }
     ]},
     { id:'brak-och-procent', namn:'Bråk och procent', resurser:[
-      { titel:'Bråkhoppet – kapitel 2', typ:'spel',
+      { titel:'Bråkhoppet', typ:'spel',
         url:'https://ellinor554.github.io/brakhoppet/',
         beskrivning:'Plattformsspel där du övar bråk och procent.',
         bild:'bilder/brakhoppet.png' }
@@ -172,5 +172,5 @@ var AMNEN = [
 var FORSLAG = [
   { amne:'matematik', kategori:'traning',          titel:'Matematikutforskaren' },
   { amne:'matematik', kategori:'koordinatsystem',  titel:'Sänka skepp – Koordinatoperationen' },
-  { amne:'matematik', kategori:'brak-och-procent', titel:'Bråkhoppet – kapitel 2' }
+  { amne:'matematik', kategori:'brak-och-procent', titel:'Bråkhoppet' }
 ];
