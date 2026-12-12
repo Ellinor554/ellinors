@@ -15,7 +15,7 @@ var TYPER = {
 //   typ         — se TYPER ovan
 //   url         — länk till resursen
 //   beskrivning — kort text som syns på kortet
-//   bild        — valfri, t.ex. 'bilder/brakhoppet.jpg'
+//   bild        — valfri, t.ex. 'bilder/brakhoppet.png'
 //                 Ta en skärmdump i 16:10 och spara i mappen bilder/
 //                 Utan bild visas ett automatiskt omslag med typ + titel.
 //
@@ -27,20 +27,24 @@ var AMNEN = [
     { id:'koordinatsystem', namn:'Koordinatsystem', resurser:[
       { titel:'Sänka skepp – Koordinatoperationen', typ:'spel',
         url:'https://ellinor554.github.io/koordinatoperationen/',
-        beskrivning:'Öva koordinater i ett sjöslagets-spel med algebra och koordinatoperationer.' }
+        beskrivning:'Öva koordinater i ett sjöslag-spel med algebra och koordinatoperationer.',
+        bild:'bilder/koordinatoperationen.png' }
     ]},
     { id:'brak-och-procent', namn:'Bråk och procent', resurser:[
       { titel:'Bråkhoppet – kapitel 2', typ:'spel',
         url:'https://ellinor554.github.io/brakhoppet/',
-        beskrivning:'Plattformsspel där du övar bråk och procent.' }
+        beskrivning:'Plattformsspel där du övar bråk och procent.',
+        bild:'bilder/brakhoppet.png' }
     ]},
     { id:'traning', namn:'Träning & verktyg', resurser:[
       { titel:'Matematik – Träning & Övning', typ:'verktyg',
         url:'https://ellinor554.github.io/matematik/',
-        beskrivning:'Interaktiva övningar i matematik.' },
+        beskrivning:'Interaktiva övningar i matematik.',
+        bild:'bilder/matematik.png' },
       { titel:'Matematikutforskaren', typ:'verktyg',
         url:'http://matematikutforskaren.ellinors.com/',
-        beskrivning:'Interaktiva matematikverktyg för elever.' }
+        beskrivning:'Interaktiva matematikverktyg för elever.',
+        bild:'bilder/matematikutforskaren.png' }
     ]}
   ]},
   { id:'svenska', namn:'Svenska', kategorier:[] },
@@ -50,7 +54,8 @@ var AMNEN = [
     { id:'kemi', namn:'Kemi', resurser:[
       { titel:'Fossila och förnybara bränslen', typ:'visualisering',
         url:'https://ellinor554.github.io/kemibranseln/',
-        beskrivning:'Interaktiv genomgång av fossila och förnybara bränslen och deras miljöpåverkan.' }
+        beskrivning:'Interaktiv genomgång av fossila och förnybara bränslen och deras miljöpåverkan.',
+        bild:'bilder/kemibranseln.png' }
     ]},
     { id:'fysik', namn:'Fysik', resurser:[] }
   ]},
@@ -58,7 +63,8 @@ var AMNEN = [
     { id:'konstruktion', namn:'Konstruktion', resurser:[
       { titel:'Teknik – Flipbook', typ:'visualisering',
         url:'https://ellinor554.github.io/teknik_flipbook/',
-        beskrivning:'Interaktiv flipbook om teknik och konstruktion.' }
+        beskrivning:'Interaktiv flipbook om teknik och konstruktion.',
+        bild:'bilder/teknik_flipbook.png' }
     ]}
   ]},
 ];
