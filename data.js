@@ -45,7 +45,6 @@ var AMNEN = [
   ]},
   { id:'svenska', namn:'Svenska', kategorier:[] },
   { id:'engelska', namn:'Engelska', kategorier:[] },
-  { id:'so', namn:'SO', kategorier:[] },
   { id:'naturvetenskap', namn:'Naturvetenskap', kategorier:[
     { id:'biologi', namn:'Biologi', resurser:[] },
     { id:'kemi', namn:'Kemi', resurser:[
@@ -62,16 +61,6 @@ var AMNEN = [
         beskrivning:'Interaktiv flipbook om teknik och konstruktion.' }
     ]}
   ]},
-  { id:'ovrigt', namn:'Övrigt', kategorier:[
-    { id:'jul', namn:'Jul & Advent', resurser:[
-      { titel:'Rädda julen!', typ:'escaperoom',
-        url:'https://ellinor554.github.io/escaperoom/radda-julen/',
-        beskrivning:'Jultemad escape room – hjälp tomten rädda julen!' },
-      { titel:'Knorres frusna rike', typ:'escaperoom',
-        url:'https://ellinor554.github.io/escaperoom/knorres-frusna-rike/',
-        beskrivning:'Escape room med adventsstämning i Knorres frusna rike.' }
-    ]}
-  ]}
 ];
 
 // === FÖRSLAG FÖR DIG ===
