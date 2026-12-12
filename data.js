@@ -1,6 +1,6 @@
 // === LÄRARKOD ===
 // Ändra koden nedan till din egen. Dela bara med elever du vill ge tillgång.
-var LARAREKOD = 'ändra-mig';
+var LARAREKOD = 'gemiggodis';
 
 // === RESURSTYPER ===
 var TYPER = {
