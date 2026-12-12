@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ellinors</title>
+<meta name="claude:search" content="En samlingssida för undervisningsresurser ordnade efter ämne och kategori. Besökaren väljer ett ämne i sidopanelen, ser dess kategorier och öppnar presentationer, arbetsblad, spel, escaperoom och verktyg. Startsidan visar utvalda förslag och besökarens tre senast öppnade resurser. Mörk och lyxig design i djupt skogsgrönt med champagnefärgade hårlinjer och elegant serif-typografi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,400;0,500;1,400;1,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1F2B26;--bg2:#24322C;--line:#34423B;--line2:#3B4A42;--ink:#EFE8DC;--mute:#A9A99B;--gold:#C9B28A;--serif:"Cormorant",Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:300 16px/1.65 "Jost",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit}button{font:inherit;color:inherit}
+:focus-visible{outline:1px solid var(--gold);outline-offset:3px}
+h1,h2,h3{font-family:var(--serif);font-weight:400;line-height:1.02;margin:0}
+h1 i,h2 i{font-style:italic}
+.ey{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);margin-bottom:14px;font-weight:400}
+::selection{background:var(--gold);color:var(--bg)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ TOPPANEL ============ -->
+<style>
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line2)}
+.bar{max-width:1320px;margin:0 auto;padding:0 40px;display:flex;align-items:center;gap:32px;min-height:84px}
+.logo{font-family:var(--serif);font-size:32px;font-weight:400;letter-spacing:.16em;text-decoration:none;flex:none;text-transform:uppercase}
+.nav{display:flex;gap:8px;margin-inline:auto;align-self:stretch}
+.dd{position:relative;display:flex}
+.dd>button{background:none;border:0;padding:0 18px;font-size:12px;letter-spacing:.28em;text-transform:uppercase;font-weight:400;cursor:pointer;display:flex;align-items:center;gap:10px;position:relative;transition:color .2s}
+.dd>button::after{content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg) translateY(-2px);opacity:.7}
+.dd>button::before{content:"";position:absolute;left:18px;right:18px;bottom:-1px;height:1px;background:var(--gold);transform:scaleX(0);transition:transform .25s}
+.dd:hover>button,.dd:focus-within>button,.dd>button.on{color:var(--gold)}
+.dd:hover>button::before,.dd:focus-within>button::before,.dd>button.on::before{transform:scaleX(1)}
+.menu{position:absolute;top:100%;left:0;min-width:260px;background:#18221E;border:1px solid var(--line2);border-top:1px solid var(--gold);padding:10px 0;display:none}
+.dd:hover .menu,.dd:focus-within .menu{display:block}
+.menu a{display:flex;justify-content:space-between;gap:16px;padding:12px 24px;text-decoration:none;font-size:12px;letter-spacing:.2em;text-transform:uppercase;transition:color .2s}
+.menu a:hover{color:var(--gold)}
+.menu small{color:var(--mute);letter-spacing:.05em}
+.search{flex:none;position:relative}
+.search input{width:200px;font:inherit;font-size:16px;padding:8px 0 8px 26px;border:0;border-bottom:1px solid var(--line2);background:transparent;color:var(--ink);transition:border-color .2s}
+.search input::placeholder{color:var(--mute);font-size:12px;letter-spacing:.28em;text-transform:uppercase}
+.search input:focus{outline:0;border-bottom-color:var(--gold)}
+.search svg{position:absolute;left:0;top:50%;translate:0 -50%;color:var(--gold)}
+@media(max-width:760px){.bar{flex-wrap:wrap;gap:8px 16px;padding:14px 20px}.logo{font-size:26px}.nav{order:3;margin:0;width:100%;min-height:44px}.dd>button{padding:0 16px 0 0}.dd>button::before{left:0;right:16px}.search{margin-left:auto}.search input{width:140px}}
+</style>
+<header class="top">
+  <div class="bar">
+    <a class="logo" href="#">Ellinors</a>
+    <nav class="nav" aria-label="Huvudmeny">
+      <div class="dd">
+        <button type="button" id="btn-spel" aria-haspopup="true">Spel</button>
+        <div class="menu" id="menu-spel"></div>
+      </div>
+      <div class="dd">
+        <button type="button" id="btn-escape" aria-haspopup="true">Escaperoom</button>
+        <div class="menu" id="menu-escape"></div>
+      </div>
+    </nav>
+    <label class="search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Sök" aria-label="Sök resurser">
+    </label>
+  </div>
+</header>
+
+<!-- ============ LAYOUT: SIDOPANEL + INNEHÅLL ============ -->
+<style>
+.wrap{max-width:1320px;margin:0 auto;padding:64px 40px 96px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:72px;align-items:start}
+.side{display:flex;flex-direction:column;position:sticky;top:120px;margin-top:62px}
+.subj{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:16px 0;border-bottom:1px solid var(--line);font-size:12px;letter-spacing:.22em;text-transform:uppercase;text-decoration:none;transition:color .2s,border-color .2s}
+.subj:first-child{border-top:1px solid var(--line)}
+.subj small{font-size:11px;letter-spacing:.05em;color:var(--mute);text-transform:none}
+.subj:hover{color:var(--gold)}
+.subj.on{color:var(--gold);border-bottom-color:var(--gold)}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr);gap:40px;padding:28px 20px 64px}.side{position:static;margin-top:0;flex-direction:row;gap:24px;overflow-x:auto;border-bottom:1px solid var(--line)}.subj,.subj:first-child{flex:none;border:0;border-bottom:1px solid transparent;padding:12px 0}.subj small{display:none}}
+</style>
+<div class="wrap">
+  <aside class="side" id="side" aria-label="Ämnen"></aside>
+
+<!-- ============ INNEHÅLL ============ -->
+<style>
+.crumb{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute);margin-bottom:28px}
+.crumb a{text-decoration:none;transition:color .2s}.crumb a:hover{color:var(--gold)}
+.head h1{font-size:clamp(44px,6vw,72px)}
+.head p{color:var(--mute);margin:20px 0 0;max-width:56ch}
+.sec{margin-top:72px}
+.sec h2{font-size:clamp(32px,4vw,44px)}
+.sec .lead{color:var(--mute);margin:14px 0 0;max-width:56ch}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:0 32px;margin-top:40px}
+.card{display:flex;flex-direction:column;justify-content:flex-start;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--gold);padding:20px 0 28px;cursor:pointer;text-decoration:none;transition:opacity .2s}
+.card small{display:block;font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:var(--gold);margin-bottom:12px;font-weight:400}
+.card b{display:block;font-family:var(--serif);font-weight:500;font-size:26px;line-height:1.1;transition:color .2s}
+.card p{margin:10px 0 0;font-size:14px;color:var(--mute)}
+.card:hover b{color:var(--gold)}
+.cards.res{gap:48px 32px}
+.res .card{border-top:0;padding-top:0}
+.pv{position:relative;aspect-ratio:16/10;margin-bottom:20px;overflow:hidden;background:var(--bg2);outline:1px solid var(--line2);outline-offset:-1px;transition:outline-color .25s}
+.pv img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .6s ease}
+.card:hover .pv{outline-color:var(--gold)}
+.card:hover .pv img{transform:scale(1.03)}
+.cover{position:absolute;inset:12px;border:1px solid var(--line2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center;transition:border-color .25s}
+.cover span{font-size:10px;letter-spacing:.32em;text-transform:uppercase;color:var(--gold)}
+.cover em{font-family:var(--serif);font-size:24px;line-height:1.1;color:var(--ink);max-width:16ch}
+.cover::before{content:"";width:28px;height:1px;background:var(--gold);order:1}
+.card:hover .cover{border-color:var(--gold)}
+.cats .card{border-top-color:var(--line2)}
+.cats .card.on{border-top-color:var(--gold)}
+.cats .card.on b{color:var(--gold)}
+.filters{display:flex;flex-wrap:wrap;gap:8px 28px;margin:32px 0 8px}
+.chip{background:none;border:0;border-bottom:1px solid transparent;padding:8px 0;min-height:40px;font-size:11px;letter-spacing:.24em;text-transform:uppercase;cursor:pointer;color:var(--mute);transition:color .2s}
+.chip:hover{color:var(--ink)}
+.chip.on{color:var(--gold);border-bottom-color:var(--gold)}
+.empty{padding:40px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);color:var(--mute);font-family:var(--serif);font-style:italic;font-size:22px;margin-top:32px}
+.note{font-size:12px;color:var(--mute);margin-top:20px;letter-spacing:.04em}
+.ghost{background:none;border:0;padding:10px 0;margin-top:20px;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--mute);cursor:pointer;border-bottom:1px solid var(--line2);transition:color .2s}
+.ghost:hover{color:var(--gold)}
+</style>
+  <main id="main" aria-live="polite"></main>
+</div>
+
+<script>
+{
+/* =========================================================
+   DATA — lägg till ämnen, kategorier och resurser här.
+   Resurstyper: presentation, arbetsblad, escaperoom, loop,
+   spel, verktyg, visualisering
+   En resurs: { titel, typ, url, beskrivning, bild }
+   bild är valfri, t.ex. 'bilder/decimal-escape.jpg' (16:10).
+   Utan bild visas ett automatiskt omslag.
+   ========================================================= */
+const TYPER = {
+  presentation:'Presentation', arbetsblad:'Arbetsblad', escaperoom:'Escaperoom',
+  loop:'Loop', spel:'Spel', verktyg:'Verktyg', visualisering:'Visualisering'
+};
+
+const AMNEN = [
+  { id:'matematik', namn:'Matematik', kategorier:[
+    { id:'decimaltal', namn:'Decimaltal', resurser:[
+      { titel:'Decimaltal på tallinjen', typ:'visualisering', url:'', beskrivning:'Exempel – byt mot din egen resurs.' },
+      { titel:'Decimal-escape', typ:'escaperoom', url:'', beskrivning:'Exempel – byt mot din egen resurs.' }
+    ]},
+    { id:'brak-och-procent', namn:'Bråk och procent', resurser:[
+      { titel:'Bråk, decimal, procent – loop', typ:'loop', url:'', beskrivning:'Exempel – byt mot din egen resurs.' },
+      { titel:'Procentmemory', typ:'spel', url:'', beskrivning:'Exempel – byt mot din egen resurs.' }
+    ]},
+    { id:'koordinatsystem', namn:'Koordinatsystem', resurser:[
+      { titel:'Sänka skepp i koordinatsystemet', typ:'spel', url:'', beskrivning:'Exempel – byt mot din egen resurs.' }
+    ]}
+  ]},
+  { id:'svenska', namn:'Svenska', kategorier:[] },
+  { id:'engelska', namn:'Engelska', kategorier:[] },
+  { id:'naturvetenskap', namn:'Naturvetenskap', kategorier:[
+    { id:'biologi', namn:'Biologi', resurser:[] },
+    { id:'kemi', namn:'Kemi', resurser:[] },
+    { id:'fysik', namn:'Fysik', resurser:[] }
+  ]},
+  { id:'teknik', namn:'Teknik', kategorier:[] }
+];
+
+/* =========================================================
+   FÖRSLAG FÖR DIG — resurser du vill att eleverna ska gå in på.
+   Ange ämne-id, kategori-id och resursens titel exakt som ovan.
+   Ordningen här är ordningen på startsidan.
+   ========================================================= */
+const FORSLAG = [
+  { amne:'matematik', kategori:'decimaltal', titel:'Decimal-escape' },
+  { amne:'matematik', kategori:'brak-och-procent', titel:'Bråk, decimal, procent – loop' },
+  { amne:'matematik', kategori:'koordinatsystem', titel:'Sänka skepp i koordinatsystemet' }
+];
+
+/* ========================================================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const alla = () => AMNEN.flatMap(a => a.kategorier.flatMap(k => k.resurser.map(r => ({...r, amne:a, kat:k}))));
+const ord = n => n === 1 ? '1 resurs' : n + ' resurser';
+const nyckelFor = r => r.amne.id + '|' + r.kat.id + '|' + r.titel;
+const typNamn = t => TYPER[t] || t;
+
+/* Automatiskt omslag — visas när en resurs saknar bild (eller bilden inte går att ladda) */
+const omslag = r => `<div class="cover"><span>${esc(typNamn(r.typ))}</span><em>${esc(r.titel)}</em></div>`;
+
+/* En resurs som dekal: förhandsbild + typ + titel */
+const resurs = (r, visaPlats) => {
+  const lank = !!r.url;
+  const tag = lank ? 'a' : 'button';
+  const attr = lank ? ` href="${esc(r.url)}" target="_blank" rel="noopener"` : ' type="button"';
+  const plats = visaPlats ? `${esc(r.amne.namn)} · ${esc(r.kat.namn)}` : esc(r.beskrivning);
+  const bild = r.bild ? `<img src="${esc(r.bild)}" alt="" loading="lazy">` : omslag(r);
+  return `<${tag} class="card"${attr} data-key="${esc(nyckelFor(r))}" data-typ-namn="${esc(typNamn(r.typ))}" data-titel="${esc(r.titel)}">
+    <div class="pv">${bild}</div><small>${esc(typNamn(r.typ))}</small><b>${esc(r.titel)}</b><p>${plats}</p></${tag}>`;
+};
+const galleri = (lista, visaPlats) => `<div class="cards res">${lista.map(r => resurs(r, visaPlats)).join('')}</div>`;
+const tom = t => `<div class="empty">${t}</div>`;
+
+/* Senast besökta — sparas i besökarens egen webbläsare (localStorage) */
+const NYCKEL = 'ellinors-senaste';
+const lasSenaste = () => { try { return JSON.parse(localStorage.getItem(NYCKEL)) || []; } catch { return []; } };
+const sparaSenaste = lista => { try { localStorage.setItem(NYCKEL, JSON.stringify(lista)); } catch {} };
+const registrera = nyckel => sparaSenaste([nyckel, ...lasSenaste().filter(k => k !== nyckel)].slice(0, 3));
+const karta = () => new Map(alla().map(r => [nyckelFor(r), r]));
+const senaste = () => { const m = karta(); return lasSenaste().map(k => m.get(k)).filter(Boolean); };
+const forslag = () => { const m = karta(); return FORSLAG.map(f => m.get(f.amne + '|' + f.kategori + '|' + f.titel)).filter(Boolean); };
+
+/* Sidopanel */
+const side = $('#side');
+side.innerHTML = AMNEN.map(a =>
+  `<a class="subj" href="#${a.id}" data-id="${a.id}">${esc(a.namn)}<small>${a.kategorier.length || ''}</small></a>`).join('');
+
+/* Toppanelens menyer */
+const meny = (typ, prefix) => AMNEN.map(a => {
+  const n = a.kategorier.flatMap(k => k.resurser).filter(r => r.typ === typ).length;
+  return `<a href="#${prefix}-${a.id}">${esc(a.namn)}<small>${n}</small></a>`;
+}).join('') + `<a href="#${prefix}" style="border-top:1px solid var(--line);margin-top:6px">Visa alla<small>${alla().filter(r => r.typ === typ).length}</small></a>`;
+$('#menu-spel').innerHTML = meny('spel','spel');
+$('#menu-escape').innerHTML = meny('escaperoom','escaperoom');
+
+let typFilter = 'alla';
+
+/* Vyer */
+const vyStart = () => {
+  const lista = senaste(), tips = forslag();
+  return `<section class="head">
+      <h1>Förslag <i>för dig</i></h1>
+      ${tips.length ? galleri(tips, true) : tom('Inga förslag just nu.')}
+    </section>
+    <section class="sec">
+      <h2>Senast <i>använda</i></h2>
+      ${lista.length
+        ? `${galleri(lista, true)}<button class="ghost" id="rensa" type="button">Rensa historiken</button>`
+        : tom('Här samlas de resurser du senast har öppnat.')}
+    </section>`;
+};
+
+const vyAmne = (a, k) => {
+  let html = `<div class="crumb"><a href="#">Start</a> &nbsp;/&nbsp; ${k ? `<a href="#${a.id}">${esc(a.namn)}</a> &nbsp;/&nbsp; ${esc(k.namn)}` : esc(a.namn)}</div>
+    <div class="head"><div class="ey">Ämne</div><h1>${esc(a.namn)}</h1></div>`;
+  if (!a.kategorier.length) return html + tom('Inga kategorier ännu.');
+  html += `<div class="cards cats">${a.kategorier.map(c =>
+    `<a class="card${k && k.id === c.id ? ' on' : ''}" href="#${a.id}-${c.id}"><small>${ord(c.resurser.length)}</small><b>${esc(c.namn)}</b></a>`).join('')}</div>`;
+  if (k) {
+    const typer = [...new Set(k.resurser.map(r => r.typ))];
+    if (!typer.includes(typFilter)) typFilter = 'alla';
+    const lista = k.resurser.filter(r => typFilter === 'alla' || r.typ === typFilter).map(r => ({...r, amne:a, kat:k}));
+    html += `<section class="sec"><div class="ey">Kategori</div><h2>${esc(k.namn)}</h2>
+      ${typer.length > 1 ? `<div class="filters">${['alla', ...typer].map(t =>
+        `<button class="chip${t === typFilter ? ' on' : ''}" data-typ="${t}">${t === 'alla' ? 'Alla' : esc(typNamn(t))}</button>`).join('')}</div>` : ''}
+      ${lista.length ? galleri(lista) : tom('Inga resurser i den här kategorin ännu.')}
+      ${k.resurser.some(r => !r.url) ? '<p class="note">Resurserna ovan är exempel som visar strukturen.</p>' : ''}</section>`;
+  }
+  return html;
+};
+
+const vyTyp = (typ, a) => {
+  const lista = alla().filter(r => r.typ === typ && (!a || r.amne.id === a.id));
+  return `<div class="crumb"><a href="#">Start</a> &nbsp;/&nbsp; ${esc(typNamn(typ))}${a ? ' &nbsp;/&nbsp; ' + esc(a.namn) : ''}</div>
+    <div class="head"><div class="ey">${ord(lista.length)}</div><h1>${esc(typNamn(typ))}${a ? ` <i>i ${esc(a.namn.toLowerCase())}</i>` : ''}</h1></div>
+    ${lista.length ? galleri(lista, true) : tom('Inga ' + typNamn(typ).toLowerCase() + ' här ännu.')}`;
+};
+
+const vySok = q => {
+  const t = q.toLowerCase();
+  const lista = alla().filter(r => [r.titel, r.beskrivning, r.amne.namn, r.kat.namn, typNamn(r.typ)].join(' ').toLowerCase().includes(t));
+  return `<div class="head"><div class="ey">${ord(lista.length)}</div><h1>Sökresultat <i>för ”${esc(q)}”</i></h1></div>
+    ${lista.length ? galleri(lista, true) : tom('Inga träffar.')}`;
+};
+
+/* Routing på #hash */
+const render = () => {
+  const q = $('#q').value.trim();
+  const h = location.hash.slice(1);
+  let amneId = null, html;
+  if (q) html = vySok(q);
+  else {
+    const m = h.match(/^(spel|escaperoom)(?:-(.+))?$/);
+    if (m) { const a = AMNEN.find(x => x.id === m[2]); html = vyTyp(m[1], a); }
+    else {
+      const a = AMNEN.find(x => h === x.id || h.startsWith(x.id + '-'));
+      if (a) { amneId = a.id; html = vyAmne(a, a.kategorier.find(k => h === a.id + '-' + k.id)); }
+      else html = vyStart();
+    }
+  }
+  $('#main').innerHTML = html;
+  side.querySelectorAll('.subj').forEach(el => el.classList.toggle('on', el.dataset.id === amneId));
+  $('#btn-spel').classList.toggle('on', /^spel/.test(h) && !q);
+  $('#btn-escape').classList.toggle('on', /^escaperoom/.test(h) && !q);
+};
+
+window.addEventListener('hashchange', () => { $('#q').value = ''; typFilter = 'alla'; render(); window.scrollTo(0,0); });
+$('#q').addEventListener('input', render);
+$('#main').addEventListener('click', e => {
+  const res = e.target.closest('[data-key]');
+  if (res) { registrera(res.dataset.key); if (!location.hash && !$('#q').value.trim()) render(); return; }
+  if (e.target.id === 'rensa') { sparaSenaste([]); render(); return; }
+  const b = e.target.closest('.chip');
+  if (b && b.dataset.typ) { typFilter = b.dataset.typ; render(); }
+});
+$('#main').addEventListener('error', e => {
+  const img = e.target;
+  if (img.tagName !== 'IMG') return;
+  const kort = img.closest('.card');
+  img.parentNode.innerHTML = omslag({ typ: '', titel: kort.dataset.titel }).replace('<span></span>', `<span>${esc(kort.dataset.typNamn)}</span>`);
+}, true);
+document.querySelectorAll('.menu').forEach(m => m.addEventListener('click', () => document.activeElement.blur()));
+render();
+}
+</script>
+</body>
+</html>
