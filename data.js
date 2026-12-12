@@ -166,7 +166,7 @@ var AMNEN = [
 // Ange amne-id, kategori-id och exakt titel som ovan.
 //
 var FORSLAG = [
-  { amne:'matematik', kategori:'koordinatsystem', titel:'Sänka skepp – Koordinatoperationen' },
-  { amne:'matematik', kategori:'brak-och-procent', titel:'Bråkhoppet – kapitel 2' },
-  { amne:'naturvetenskap', kategori:'kemi', titel:'Fossila och förnybara bränslen' }
+  { amne:'matematik', kategori:'traning',          titel:'Matematikutforskaren' },
+  { amne:'matematik', kategori:'koordinatsystem',  titel:'Sänka skepp – Koordinatoperationen' },
+  { amne:'matematik', kategori:'brak-och-procent', titel:'Bråkhoppet – kapitel 2' }
 ];
