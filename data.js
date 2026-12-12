@@ -47,7 +47,18 @@ var AMNEN = [
         bild:'bilder/matematikutforskaren.png' }
     ]}
   ]},
-  { id:'svenska', namn:'Svenska', kategorier:[] },
+  { id:'svenska', namn:'Svenska', kategorier:[
+    { id:'jul', namn:'Jul & Advent', resurser:[
+      { titel:'Rädda julen!', typ:'escaperoom',
+        url:'https://ellinor554.github.io/escaperoom/radda-julen/',
+        beskrivning:'Jultemad escape room – hjälp tomten rädda julen!',
+        bild:'bilder/radda-julen.png' },
+      { titel:'Knorres frusna rike', typ:'escaperoom',
+        url:'https://ellinor554.github.io/escaperoom/knorres-frusna-rike/',
+        beskrivning:'Escape room med adventsstämning i Knorres frusna rike.',
+        bild:'bilder/knorres-frusna-rike.png' }
+    ]}
+  ]},
   { id:'engelska', namn:'Engelska', kategorier:[] },
   { id:'naturvetenskap', namn:'Naturvetenskap', kategorier:[
     { id:'biologi', namn:'Biologi', resurser:[] },
