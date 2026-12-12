@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Mät vinkeln – Gradskiva</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #fdfbf4;
+    --grid: #c9d9e8;
+    --grid-bold: #8fb0cc;
+    --ink: #1a2332;
+    --accent: #d64545;
+    --accent-dark: #a82e2e;
+    --gold: #e5a93c;
+    --protractor: #1e4d6b;
+    --protractor-fill: rgba(30, 77, 107, 0.08);
+    --protractor-stroke: rgba(30, 77, 107, 0.85);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Inter', sans-serif;
+    color: var(--ink);
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    background: var(--paper);
+  }
+
+  /* ---- Grid paper background ---- */
+  .paper {
+    position: absolute;
+    inset: 0;
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+      linear-gradient(var(--grid-bold) 1.5px, transparent 1.5px),
+      linear-gradient(90deg, var(--grid-bold) 1.5px, transparent 1.5px);
+    background-size: 25px 25px, 25px 25px, 125px 125px, 125px 125px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ---- Header ---- */
+  header {
+    position: relative;
+    z-index: 3;
+    padding: 18px 32px 14px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 24px;
+    border-bottom: 2px solid var(--ink);
+    background: rgba(253, 251, 244, 0.92);
+    backdrop-filter: blur(6px);
+  }
+
+  .title {
+    font-family: 'Fraunces', serif;
+    font-weight: 900;
+    font-size: clamp(28px, 3.2vw, 44px);
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  .title .accent {
+    color: var(--accent);
+    font-style: italic;
+    font-weight: 500;
+  }
+
+  .subtitle {
+    font-size: 15px;
+    font-weight: 500;
+    color: #4a5866;
+    font-style: italic;
+  }
+
+  /* ---- Stage ---- */
+  .stage {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  svg.board {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+  }
+
+  /* ---- Answer pill ---- */
+  .answer-pill {
+    position: absolute;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-24px);
+    background: var(--ink);
+    color: var(--paper);
+    padding: 12px 28px;
+    border-radius: 999px;
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: 28px;
+    letter-spacing: -0.01em;
+    z-index: 4;
+    box-shadow: 0 8px 24px rgba(26, 35, 50, 0.25);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .answer-pill.visible {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  .answer-pill .deg {
+    color: var(--gold);
+    margin-left: 4px;
+  }
+
+  /* ---- Controls ---- */
+  .controls {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    gap: 14px;
+    padding: 16px 32px 20px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    border-top: 2px solid var(--ink);
+    background: rgba(253, 251, 244, 0.92);
+    backdrop-filter: blur(6px);
+  }
+
+  button.btn {
+    font-family: 'Inter', sans-serif;
+    font-weight: 700;
+    font-size: 17px;
+    letter-spacing: 0.01em;
+    padding: 16px 28px;
+    min-height: 60px;
+    min-width: 180px;
+    border: 2.5px solid var(--ink);
+    border-radius: 14px;
+    background: var(--paper);
+    color: var(--ink);
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+    box-shadow: 4px 4px 0 var(--ink);
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    touch-action: manipulation;
+  }
+  button.btn:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--ink); }
+  button.btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+  button.btn.primary { background: var(--accent); color: var(--paper); border-color: var(--accent-dark); box-shadow: 4px 4px 0 var(--accent-dark); }
+  button.btn.primary:active { box-shadow: 1px 1px 0 var(--accent-dark); }
+  button.btn.toggled { background: var(--gold); }
+
+  .btn .icon {
+    width: 22px; height: 22px;
+    stroke-width: 2.5;
+    stroke: currentColor;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* ---- Hint ---- */
+  .hint {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 14px;
+    color: #5a6876;
+    font-style: italic;
+    background: rgba(253, 251, 244, 0.85);
+    padding: 6px 16px;
+    border-radius: 999px;
+    z-index: 2;
+    pointer-events: none;
+    font-family: 'Fraunces', serif;
+    font-weight: 500;
+  }
+
+  /* Cursor affordances */
+  .draggable { cursor: grab; }
+  .draggable:active { cursor: grabbing; }
+  .rotatable { cursor: crosshair; }
+
+  @media (max-width: 720px) {
+    header { padding: 12px 16px; flex-direction: column; gap: 4px; align-items: flex-start; }
+    .controls { padding: 12px 12px 14px; gap: 8px; }
+    button.btn { min-width: 140px; padding: 12px 18px; font-size: 15px; min-height: 52px; }
+  }
+</style>
+</head>
+<body>
+  <div class="paper"></div>
+
+  <header>
+    <div>
+      <div class="title">Mät <span class="accent">vinkeln</span></div>
+      <div class="subtitle">Dra gradskivan till vinkelns spets och läs av graderna</div>
+    </div>
+  </header>
+
+  <div class="stage" id="stage">
+    <div class="answer-pill" id="answerPill">
+      Vinkeln är <span class="deg" id="degValue">0°</span>
+    </div>
+
+    <svg class="board" id="board" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <!-- Subtle ink texture for angle lines -->
+        <filter id="rough" x="-10%" y="-10%" width="120%" height="120%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3"/>
+          <feDisplacementMap in="SourceGraphic" scale="0.6"/>
+        </filter>
+        <!-- Shadow for protractor -->
+        <filter id="protShadow" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur in="SourceAlpha" stdDeviation="3"/>
+          <feOffset dx="0" dy="3" result="offsetblur"/>
+          <feComponentTransfer><feFuncA type="linear" slope="0.25"/></feComponentTransfer>
+          <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+
+      <!-- ANGLE GROUP -->
+      <g id="angleGroup">
+        <!-- Arc hint for the angle (very faint) -->
+        <path id="angleArc" fill="none" stroke="#d64545" stroke-width="3" stroke-dasharray="6 8" opacity="0.35"/>
+        <!-- The two rays -->
+        <line id="ray1" stroke="#1a2332" stroke-width="5" stroke-linecap="round"/>
+        <line id="ray2" stroke="#1a2332" stroke-width="5" stroke-linecap="round"/>
+        <!-- Vertex dot -->
+        <circle id="vertex" r="7" fill="#d64545" stroke="#1a2332" stroke-width="2.5"/>
+      </g>
+
+      <!-- PROTRACTOR GROUP -->
+      <g id="protractorGroup" filter="url(#protShadow)">
+        <!-- This is built dynamically in JS so we can generate all the tick marks -->
+      </g>
+    </svg>
+
+    <div class="hint" id="hint">Dra gradskivan med fingret • Vrid med handtaget på sidan</div>
+  </div>
+
+  <div class="controls">
+    <button class="btn primary" id="btnNew">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+      Ny vinkel
+    </button>
+    <button class="btn" id="btnShow">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+      Visa svar
+    </button>
+    <button class="btn" id="btnReset">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v6h6"/></svg>
+      Nollställ gradskiva
+    </button>
+  </div>
+
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const svg = document.getElementById('board');
+  const angleGroup = document.getElementById('angleGroup');
+  const ray1 = document.getElementById('ray1');
+  const ray2 = document.getElementById('ray2');
+  const vertex = document.getElementById('vertex');
+  const angleArc = document.getElementById('angleArc');
+  const protG = document.getElementById('protractorGroup');
+  const answerPill = document.getElementById('answerPill');
+  const degValue = document.getElementById('degValue');
+  const hint = document.getElementById('hint');
+
+  const btnNew = document.getElementById('btnNew');
+  const btnShow = document.getElementById('btnShow');
+  const btnReset = document.getElementById('btnReset');
+
+  // ---- State ----
+  let W = 0, H = 0;
+  let currentAngle = 45;         // ground-truth angle in degrees
+  let vertexPos = { x: 0, y: 0 };
+  let baselineDir = 0;           // direction of ray1 in degrees (0 = pointing right)
+  const rayLen = 320;
+
+  // protractor state
+  let protX = 0, protY = 0;      // center of base
+  let protRot = 0;               // rotation in degrees
+  const PROT_R = 260;            // radius
+  let dragging = null;           // 'move' | 'rotate' | null
+  let dragOffset = { x: 0, y: 0 };
+  let rotStart = 0;
+  let showAnswer = false;
+
+  // ---- Build protractor SVG ----
+  function buildProtractor() {
+    protG.innerHTML = '';
+    const ns = 'http://www.w3.org/2000/svg';
+
+    // Semi-transparent body (half-disc)
+    const body = document.createElementNS(ns, 'path');
+    body.setAttribute('d', `M ${-PROT_R} 0 A ${PROT_R} ${PROT_R} 0 0 1 ${PROT_R} 0 Z`);
+    body.setAttribute('fill', 'var(--protractor-fill)');
+    body.setAttribute('stroke', 'var(--protractor-stroke)');
+    body.setAttribute('stroke-width', '3');
+    body.setAttribute('class', 'draggable');
+    body.setAttribute('id', 'protBody');
+    protG.appendChild(body);
+
+    // Inner arc (decorative)
+    const inner = document.createElementNS(ns, 'path');
+    const ir = PROT_R - 44;
+    inner.setAttribute('d', `M ${-ir} 0 A ${ir} ${ir} 0 0 1 ${ir} 0`);
+    inner.setAttribute('fill', 'none');
+    inner.setAttribute('stroke', 'var(--protractor-stroke)');
+    inner.setAttribute('stroke-width', '1.5');
+    inner.setAttribute('opacity', '0.6');
+    inner.setAttribute('pointer-events', 'none');
+    protG.appendChild(inner);
+
+    // Tick marks + labels
+    for (let deg = 0; deg <= 180; deg++) {
+      // In SVG our "protractor local" frame: center at (0,0), flat edge on x-axis,
+      // arc goes upward (negative y). 0° is at the right (+x), 180° at the left (-x).
+      const theta = (180 - deg) * Math.PI / 180; // so 0°→+x, 90°→-y, 180°→-x
+      const cos = Math.cos(theta), sin = -Math.sin(theta); // flip y for upward arc
+
+      let tickLen;
+      let strokeW = 1.5;
+      let opacity = 0.9;
+      if (deg % 10 === 0) { tickLen = 22; strokeW = 2.5; opacity = 1; }
+      else if (deg % 5 === 0) { tickLen = 14; strokeW = 1.8; }
+      else { tickLen = 7; opacity = 0.7; }
+
+      const x1 = cos * PROT_R, y1 = sin * PROT_R;
+      const x2 = cos * (PROT_R - tickLen), y2 = sin * (PROT_R - tickLen);
+
+      const tick = document.createElementNS(ns, 'line');
+      tick.setAttribute('x1', x1); tick.setAttribute('y1', y1);
+      tick.setAttribute('x2', x2); tick.setAttribute('y2', y2);
+      tick.setAttribute('stroke', 'var(--protractor-stroke)');
+      tick.setAttribute('stroke-width', strokeW);
+      tick.setAttribute('opacity', opacity);
+      tick.setAttribute('pointer-events', 'none');
+      protG.appendChild(tick);
+
+      // Outer labels (every 10°)
+      if (deg % 10 === 0) {
+        const lx = cos * (PROT_R - 36), ly = sin * (PROT_R - 36);
+        const label = document.createElementNS(ns, 'text');
+        label.setAttribute('x', lx); label.setAttribute('y', ly);
+        label.setAttribute('text-anchor', 'middle');
+        label.setAttribute('dominant-baseline', 'middle');
+        label.setAttribute('font-family', 'Fraunces, serif');
+        label.setAttribute('font-weight', '700');
+        label.setAttribute('font-size', deg === 0 || deg === 180 ? '18' : '16');
+        label.setAttribute('fill', 'var(--protractor)');
+        label.setAttribute('pointer-events', 'none');
+        label.textContent = deg;
+        protG.appendChild(label);
+      }
+    }
+
+    // Base line (diameter) — high contrast
+    const baseLine = document.createElementNS(ns, 'line');
+    baseLine.setAttribute('x1', -PROT_R); baseLine.setAttribute('y1', 0);
+    baseLine.setAttribute('x2', PROT_R); baseLine.setAttribute('y2', 0);
+    baseLine.setAttribute('stroke', 'var(--protractor)');
+    baseLine.setAttribute('stroke-width', '2.5');
+    baseLine.setAttribute('pointer-events', 'none');
+    protG.appendChild(baseLine);
+
+    // Crosshair at center
+    const cross1 = document.createElementNS(ns, 'line');
+    cross1.setAttribute('x1', -14); cross1.setAttribute('y1', 0);
+    cross1.setAttribute('x2', 14); cross1.setAttribute('y2', 0);
+    cross1.setAttribute('stroke', 'var(--accent)');
+    cross1.setAttribute('stroke-width', '2.5');
+    cross1.setAttribute('pointer-events', 'none');
+    protG.appendChild(cross1);
+
+    const cross2 = document.createElementNS(ns, 'line');
+    cross2.setAttribute('x1', 0); cross2.setAttribute('y1', -14);
+    cross2.setAttribute('x2', 0); cross2.setAttribute('y2', 14);
+    cross2.setAttribute('stroke', 'var(--accent)');
+    cross2.setAttribute('stroke-width', '2.5');
+    cross2.setAttribute('pointer-events', 'none');
+    protG.appendChild(cross2);
+
+    const centerDot = document.createElementNS(ns, 'circle');
+    centerDot.setAttribute('r', '5');
+    centerDot.setAttribute('fill', 'var(--accent)');
+    centerDot.setAttribute('stroke', 'var(--ink)');
+    centerDot.setAttribute('stroke-width', '1.5');
+    centerDot.setAttribute('pointer-events', 'none');
+    protG.appendChild(centerDot);
+
+    // Center grab zone (invisible, large) — for moving
+    const grabZone = document.createElementNS(ns, 'circle');
+    grabZone.setAttribute('r', '55');
+    grabZone.setAttribute('fill', 'transparent');
+    grabZone.setAttribute('class', 'draggable');
+    grabZone.setAttribute('id', 'protGrab');
+    protG.appendChild(grabZone);
+
+    // Rotation handle — tab at the top of the arc
+    const handleGroup = document.createElementNS(ns, 'g');
+    handleGroup.setAttribute('id', 'protHandle');
+    handleGroup.setAttribute('class', 'rotatable');
+    handleGroup.setAttribute('transform', `translate(0, ${-PROT_R - 30})`);
+
+    const handleBg = document.createElementNS(ns, 'circle');
+    handleBg.setAttribute('r', '32');
+    handleBg.setAttribute('fill', 'var(--gold)');
+    handleBg.setAttribute('stroke', 'var(--ink)');
+    handleBg.setAttribute('stroke-width', '3');
+    handleGroup.appendChild(handleBg);
+
+    const handleIcon = document.createElementNS(ns, 'path');
+    handleIcon.setAttribute('d', 'M -12 -4 A 12 12 0 1 1 -4 12');
+    handleIcon.setAttribute('fill', 'none');
+    handleIcon.setAttribute('stroke', 'var(--ink)');
+    handleIcon.setAttribute('stroke-width', '3');
+    handleIcon.setAttribute('stroke-linecap', 'round');
+    handleIcon.setAttribute('pointer-events', 'none');
+    handleGroup.appendChild(handleIcon);
+
+    const handleArrow = document.createElementNS(ns, 'path');
+    handleArrow.setAttribute('d', 'M -12 -4 L -16 -10 L -6 -10 Z');
+    handleArrow.setAttribute('fill', 'var(--ink)');
+    handleArrow.setAttribute('pointer-events', 'none');
+    handleGroup.appendChild(handleArrow);
+
+    // connector line from handle to protractor
+    const connector = document.createElementNS(ns, 'line');
+    connector.setAttribute('x1', 0); connector.setAttribute('y1', -PROT_R);
+    connector.setAttribute('x2', 0); connector.setAttribute('y2', -PROT_R + 8);
+    connector.setAttribute('stroke', 'var(--ink)');
+    connector.setAttribute('stroke-width', '2');
+    connector.setAttribute('pointer-events', 'none');
+    protG.appendChild(connector);
+
+    protG.appendChild(handleGroup);
+  }
+
+  // ---- Layout / sizing ----
+  function resize() {
+    const rect = stage.getBoundingClientRect();
+    W = rect.width;
+    H = rect.height;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+    // Center vertex in the stage
+    vertexPos.x = W / 2;
+    vertexPos.y = H / 2 + 40;
+
+    drawAngle();
+
+    // If protractor hasn't been positioned yet, place it in a neutral spot
+    if (protX === 0 && protY === 0) {
+      resetProtractor();
+    } else {
+      updateProtractorTransform();
+    }
+  }
+
+  // ---- Angle rendering ----
+  function drawAngle() {
+    // ray1 goes along baselineDir; ray2 is rotated by currentAngle counter-clockwise
+    // SVG y is down, so "up" on screen is negative y. We'll work in screen space.
+    const rad1 = baselineDir * Math.PI / 180;
+    const rad2 = (baselineDir - currentAngle) * Math.PI / 180; // minus because screen y inverted => CCW
+    // Actually keep it simple: baselineDir measured CCW from +x in normal math sense,
+    // but screen y grows downward. Convert: screen_dx = cos(deg), screen_dy = -sin(deg)
+
+    function endpoint(deg) {
+      const r = deg * Math.PI / 180;
+      return {
+        x: vertexPos.x + Math.cos(r) * rayLen,
+        y: vertexPos.y - Math.sin(r) * rayLen
+      };
+    }
+
+    const p1 = endpoint(baselineDir);
+    const p2 = endpoint(baselineDir + currentAngle);
+
+    ray1.setAttribute('x1', vertexPos.x);
+    ray1.setAttribute('y1', vertexPos.y);
+    ray1.setAttribute('x2', p1.x);
+    ray1.setAttribute('y2', p1.y);
+
+    ray2.setAttribute('x1', vertexPos.x);
+    ray2.setAttribute('y1', vertexPos.y);
+    ray2.setAttribute('x2', p2.x);
+    ray2.setAttribute('y2', p2.y);
+
+    vertex.setAttribute('cx', vertexPos.x);
+    vertex.setAttribute('cy', vertexPos.y);
+
+    // arc hint between the two rays
+    const arcR = 50;
+    const a1 = baselineDir * Math.PI / 180;
+    const a2 = (baselineDir + currentAngle) * Math.PI / 180;
+    const ax1 = vertexPos.x + Math.cos(a1) * arcR;
+    const ay1 = vertexPos.y - Math.sin(a1) * arcR;
+    const ax2 = vertexPos.x + Math.cos(a2) * arcR;
+    const ay2 = vertexPos.y - Math.sin(a2) * arcR;
+    const largeArc = currentAngle > 180 ? 1 : 0;
+    // sweep 0 because in screen coords we go CCW (math positive) which is clockwise on screen
+    angleArc.setAttribute('d', `M ${ax1} ${ay1} A ${arcR} ${arcR} 0 ${largeArc} 0 ${ax2} ${ay2}`);
+  }
+
+  // ---- Protractor transform ----
+  function updateProtractorTransform() {
+    protG.setAttribute('transform', `translate(${protX}, ${protY}) rotate(${protRot})`);
+  }
+
+  function resetProtractor() {
+    protX = W / 2;
+    protY = H - 120;
+    protRot = 0;
+    updateProtractorTransform();
+  }
+
+  // ---- New angle ----
+  function newAngle() {
+    // pick a random integer angle between 20 and 160 (avoid too-close-to-straight)
+    currentAngle = Math.floor(Math.random() * 141) + 20;
+    // random baseline direction — but keep both rays well within stage
+    // baselineDir in [0, 360). Pick so the angle opens roughly "upward" most of the time
+    // for pedagogical clarity: ray1 pointing somewhere in lower half, ray2 above it
+    const baseOptions = [0, 20, -20, 40, -40, 160, 180, 200]; // mostly rightward / leftward flats
+    baselineDir = baseOptions[Math.floor(Math.random() * baseOptions.length)];
+    updateAnswerDisplay();
+    drawAngle();
+  }
+
+  function updateAnswerDisplay() {
+    degValue.textContent = currentAngle + '°';
+  }
+
+  // ---- Drag / rotate handling ----
+  function getPt(evt) {
+    const rect = svg.getBoundingClientRect();
+    const t = evt.touches ? evt.touches[0] : evt;
+    return { x: t.clientX - rect.left, y: t.clientY - rect.top };
+  }
+
+  function onPointerDown(evt) {
+    const target = evt.target;
+    const pt = getPt(evt);
+
+    // Is it the rotation handle?
+    if (target.closest('#protHandle')) {
+      dragging = 'rotate';
+      // compute the initial angle from protractor center to pointer
+      const dx = pt.x - protX;
+      const dy = pt.y - protY;
+      // we want rotation such that the handle follows the pointer.
+      // handle is "above" in local coords (y = -PROT_R - 30), so its angle in screen space = protRot - 90
+      // We'll store the pointer angle minus current rotation.
+      const pointerAngle = Math.atan2(dy, dx) * 180 / Math.PI; // 0 = right, 90 = down
+      rotStart = pointerAngle - protRot;
+      evt.preventDefault();
+      return;
+    }
+
+    // Is it the protractor body or grab zone?
+    if (target.closest('#protBody') || target.closest('#protGrab') || target.closest('#protractorGroup')) {
+      // Any protractor hit (except handle) = drag
+      dragging = 'move';
+      dragOffset.x = pt.x - protX;
+      dragOffset.y = pt.y - protY;
+      evt.preventDefault();
+      return;
+    }
+  }
+
+  function onPointerMove(evt) {
+    if (!dragging) return;
+    const pt = getPt(evt);
+
+    if (dragging === 'move') {
+      protX = pt.x - dragOffset.x;
+      protY = pt.y - dragOffset.y;
+    } else if (dragging === 'rotate') {
+      const dx = pt.x - protX;
+      const dy = pt.y - protY;
+      const pointerAngle = Math.atan2(dy, dx) * 180 / Math.PI;
+      protRot = pointerAngle - rotStart;
+      // normalize to -180..180
+      while (protRot > 180) protRot -= 360;
+      while (protRot < -180) protRot += 360;
+    }
+    updateProtractorTransform();
+    evt.preventDefault();
+  }
+
+  function onPointerUp() {
+    dragging = null;
+  }
+
+  // Mouse events
+  svg.addEventListener('mousedown', onPointerDown);
+  window.addEventListener('mousemove', onPointerMove);
+  window.addEventListener('mouseup', onPointerUp);
+
+  // Touch events
+  svg.addEventListener('touchstart', onPointerDown, { passive: false });
+  window.addEventListener('touchmove', onPointerMove, { passive: false });
+  window.addEventListener('touchend', onPointerUp);
+  window.addEventListener('touchcancel', onPointerUp);
+
+  // Scroll to rotate when pointer over protractor
+  svg.addEventListener('wheel', (evt) => {
+    const pt = getPt(evt);
+    const dx = pt.x - protX;
+    const dy = pt.y - protY;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist < PROT_R + 40) {
+      protRot += evt.deltaY > 0 ? 2 : -2;
+      while (protRot > 180) protRot -= 360;
+      while (protRot < -180) protRot += 360;
+      updateProtractorTransform();
+      evt.preventDefault();
+    }
+  }, { passive: false });
+
+  // ---- Buttons ----
+  btnNew.addEventListener('click', () => {
+    newAngle();
+    if (showAnswer) {
+      // keep visible but update
+      answerPill.classList.add('visible');
+    }
+  });
+
+  btnShow.addEventListener('click', () => {
+    showAnswer = !showAnswer;
+    btnShow.classList.toggle('toggled', showAnswer);
+    answerPill.classList.toggle('visible', showAnswer);
+    updateAnswerDisplay();
+  });
+
+  btnReset.addEventListener('click', () => {
+    resetProtractor();
+  });
+
+  // ---- Init ----
+  buildProtractor();
+  window.addEventListener('resize', resize);
+  resize();
+  newAngle(); // start with a random angle instead of 45
+
+  // Hide hint after first interaction
+  let firstInteraction = false;
+  function killHint() {
+    if (firstInteraction) return;
+    firstInteraction = true;
+    hint.style.transition = 'opacity 0.5s ease';
+    hint.style.opacity = '0';
+    setTimeout(() => { hint.style.display = 'none'; }, 500);
+  }
+  svg.addEventListener('mousedown', killHint, { once: true });
+  svg.addEventListener('touchstart', killHint, { once: true });
+})();
+</script>
+</body>
+</html>

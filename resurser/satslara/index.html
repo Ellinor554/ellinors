@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Satslära – satsdelar och ordklasser</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #fdfcf6;
+    --rule: #bcd4ea;
+    --margin: #e08a8c;
+    --ink: #22304a;
+    --ink-soft: #5b6a82;
+    --kraft: #d6b383;
+    --kraft-dark: #b48b58;
+    --kraft-ink: #4a321d;
+    --ord-zone: #9bbf9e;
+    --red-pen: #c0392b;
+    --green: #2e8b57;
+    --line-h: 32px;
+    --margin-x: 76px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    font-family: 'Patrick Hand', 'Comic Sans MS', 'Segoe Print', cursive;
+    font-size: 1.15rem;
+    color: var(--ink);
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(90deg, transparent calc(var(--margin-x) - 1px), var(--margin) calc(var(--margin-x) - 1px), var(--margin) calc(var(--margin-x) + 1px), transparent calc(var(--margin-x) + 1px)),
+      repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--line-h) - 1px), var(--rule) calc(var(--line-h) - 1px), var(--rule) var(--line-h));
+    background-position: 0 0, 0 88px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  main {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 1.5rem 1.5rem 3rem calc(var(--margin-x) + 1.5rem);
+  }
+
+  header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1.5rem; }
+  h1 {
+    font-family: 'Cinzel', Georgia, serif;
+    font-weight: 700;
+    font-size: clamp(1.8rem, 4vw, 2.5rem);
+    margin: 0;
+    letter-spacing: .02em;
+  }
+  .progress { color: var(--ink-soft); font-size: 1.2rem; }
+  .instructions { color: var(--ink-soft); margin: .4rem 0 0; max-width: 64ch; line-height: 1.4; }
+
+  /* Mode picker */
+  .mode { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .6rem; margin-top: .8rem; }
+  .mode span { min-width: 4.2em; }
+  .mode span { margin-right: .2rem; }
+  .mode button {
+    font-size: 1.1rem;
+    padding: .25em .95em;
+    border-radius: 999px;
+    border: 2px solid #9db3cb;
+    box-shadow: none;
+    background: rgba(255,255,255,.7);
+  }
+  .mode button:hover { transform: none; box-shadow: none; border-color: var(--kraft-dark); }
+  .mode button[aria-pressed="true"] {
+    background: var(--kraft);
+    border-color: var(--kraft-dark);
+    color: var(--kraft-ink);
+  }
+
+  /* Sentence */
+  #sentence {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 1.6rem 1.4rem;
+    margin: 2.6rem 0 2.5rem;
+  }
+  .col { display: flex; flex-direction: column; align-items: center; gap: .65rem; }
+  .word {
+    font-family: 'Cinzel', Georgia, serif;
+    font-weight: 500;
+    text-transform: none;
+    font-variant: normal;
+    font-size: clamp(1.7rem, 4.4vw, 2.8rem);
+    line-height: 1.1;
+    color: #1b2740;
+    white-space: nowrap;
+    margin-bottom: .45rem;
+  }
+  .zone {
+    position: relative;
+    min-width: 168px;
+    min-height: 54px;
+    padding: 6px;
+    border: 2px dashed #9db3cb;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color .15s, background-color .15s;
+    cursor: pointer;
+  }
+  .zone[data-layer="ord"] { border-style: dotted; border-color: var(--ord-zone); background: rgba(240, 248, 240, .65); }
+  .zone:empty::before { content: 'satsdel'; color: #a9b6c6; font-size: 1rem; }
+  .zone[data-layer="ord"]:empty::before { content: 'ordklass'; color: #98b49a; }
+  .zone.hover, .zone:focus-visible { border-color: var(--kraft-dark); background: rgba(214, 179, 131, .22); outline: none; }
+  .zone.correct { border: 2px solid var(--green); background: rgba(46, 139, 87, .1); }
+  .zone.wrong { border: 2px solid var(--red-pen); background: rgba(192, 57, 43, .08); }
+  .zone.correct::after, .zone.wrong::after {
+    position: absolute; top: -13px; right: -13px;
+    width: 28px; height: 28px; border-radius: 50%;
+    color: #fff; font: 700 17px/28px Arial, sans-serif; text-align: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,.3);
+    animation: pop .25s ease-out;
+  }
+  .zone.correct::after { content: '✓'; background: var(--green); }
+  .zone.wrong::after { content: '✗'; background: var(--red-pen); }
+  @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
+
+  /* Kraft paper tags */
+  .tag {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding: .42em .95em .42em 1.75em;
+    font-family: 'Patrick Hand', cursive;
+    font-size: 1.12rem;
+    line-height: 1.15;
+    color: var(--kraft-ink);
+    white-space: nowrap;
+    background-color: var(--kraft);
+    background-image:
+      radial-gradient(circle at 20% 30%, rgba(255,255,255,.18) 0 1px, transparent 2px),
+      radial-gradient(circle at 70% 60%, rgba(90,55,20,.12) 0 1px, transparent 2px),
+      repeating-linear-gradient(115deg, rgba(120,80,40,.06) 0 2px, transparent 2px 5px),
+      linear-gradient(180deg, #ddbd8f, #c9a46f);
+    background-size: 7px 7px, 9px 9px, auto, auto;
+    border: 1px solid rgba(110, 72, 35, .4);
+    border-radius: 4px 9px 9px 4px;
+    box-shadow: 0 2px 3px rgba(60, 38, 15, .32), inset 0 0 10px rgba(120, 80, 40, .22);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  /* Word-class tags: paler, greener kraft so the two sets are easy to tell apart */
+  .tag[data-layer="ord"] {
+    background-image:
+      radial-gradient(circle at 20% 30%, rgba(255,255,255,.2) 0 1px, transparent 2px),
+      radial-gradient(circle at 70% 60%, rgba(70,80,30,.12) 0 1px, transparent 2px),
+      repeating-linear-gradient(115deg, rgba(90,100,50,.06) 0 2px, transparent 2px 5px),
+      linear-gradient(180deg, #e3d8a8, #cbbd83);
+    color: #3e3a1c;
+    border-color: rgba(95, 90, 40, .4);
+  }
+  .tag::before {
+    content: '';
+    position: absolute;
+    left: .6em; top: 50%;
+    width: 9px; height: 9px;
+    margin-top: -4.5px;
+    border-radius: 50%;
+    background: var(--paper);
+    border: 1.5px solid #a07a4a;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.35);
+  }
+  .tag:focus-visible, .tag.selected { outline: 3px solid #2b6cb0; outline-offset: 3px; }
+  .tag.dragging-source { opacity: .35; }
+  .tag.ghost {
+    position: fixed; left: 0; top: 0; z-index: 1000;
+    pointer-events: none;
+    cursor: grabbing;
+    box-shadow: 0 10px 18px rgba(60, 38, 15, .35), inset 0 0 10px rgba(120, 80, 40, .22);
+  }
+
+  /* Tag banks */
+  .banks { display: grid; gap: 1.4rem; margin-top: 1rem; }
+  .bank-wrap h2 { font-family: 'Cinzel', Georgia, serif; font-weight: 500; font-size: 1.25rem; margin: 0 0 .7rem; }
+  .bank {
+    display: flex; flex-wrap: wrap; gap: 1rem 1.1rem;
+    padding: 1.2rem;
+    min-height: 80px;
+    border: 2px solid rgba(180, 139, 88, .45);
+    border-radius: 12px;
+    background: rgba(250, 243, 228, .75);
+    transition: background-color .15s;
+  }
+  .bank[data-layer="ord"] { border-color: rgba(150, 170, 120, .5); background: rgba(244, 247, 234, .8); }
+  .bank.hover { background: rgba(214, 179, 131, .28); }
+  .bank .tag:nth-child(3n+1) { transform: rotate(-1.5deg); }
+  .bank .tag:nth-child(3n+2) { transform: rotate(1deg); }
+  .bank .tag:nth-child(3n) { transform: rotate(-.5deg); }
+
+  /* Controls */
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; margin-top: 2rem; }
+  button {
+    font-family: 'Patrick Hand', cursive;
+    font-size: 1.2rem;
+    padding: .5em 1.2em;
+    border-radius: 8px;
+    border: 2px solid var(--ink);
+    background: #fff;
+    color: var(--ink);
+    cursor: pointer;
+    box-shadow: 2px 3px 0 rgba(34, 48, 74, .25);
+    transition: transform .08s, box-shadow .08s;
+  }
+  button:hover { transform: translate(-1px, -1px); box-shadow: 3px 4px 0 rgba(34, 48, 74, .25); }
+  button:active { transform: translate(1px, 2px); box-shadow: 0 1px 0 rgba(34, 48, 74, .25); }
+  button:focus-visible { outline: 3px solid #2b6cb0; outline-offset: 2px; }
+  #checkBtn {
+    font-size: 1.55rem;
+    padding: .45em 1.8em;
+    background: var(--red-pen);
+    border-color: #8e2a1f;
+    color: #fff;
+    box-shadow: 2px 4px 0 #8e2a1f;
+  }
+  #checkBtn:hover { box-shadow: 3px 5px 0 #8e2a1f; }
+  #nextBtn { border-color: var(--green); color: var(--green); }
+
+  #feedback {
+    min-height: 2.4em;
+    margin-top: 1.4rem;
+    font-size: 1.7rem;
+    line-height: 1.3;
+    transform: rotate(-1deg);
+    transform-origin: left center;
+  }
+  #feedback.good { color: var(--green); }
+  #feedback.bad { color: var(--red-pen); }
+
+  @media (max-width: 640px) {
+    :root { --margin-x: 34px; }
+    main { padding: 1rem 1rem 2.5rem calc(var(--margin-x) + 1rem); }
+    #sentence { gap: 1.2rem .9rem; margin: 2rem 0; }
+    .zone { min-width: 132px; min-height: 48px; }
+    .tag { font-size: 1rem; }
+    .bank { padding: .9rem; gap: .8rem; }
+    #checkBtn { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Satslära</h1>
+    <div class="progress" id="progress">Mening 1 av 10</div>
+  </header>
+
+  <div class="mode" role="group" aria-label="Välj vad du vill öva på">
+    <span>Öva på:</span>
+    <button type="button" data-mode="sats" aria-pressed="true">Satsdelar</button>
+    <button type="button" data-mode="ord" aria-pressed="false">Ordklasser</button>
+    <button type="button" data-mode="both" aria-pressed="false">Båda</button>
+  </div>
+  <div class="mode" role="group" aria-label="Välj svårighetsgrad">
+    <span>Nivå:</span>
+    <button type="button" data-level="latt" aria-pressed="true">Lätt</button>
+    <button type="button" data-level="svar" aria-pressed="false">Svår</button>
+  </div>
+  <p class="instructions" id="instructions"></p>
+
+  <section id="sentence" aria-label="Mening att analysera"></section>
+
+  <section class="banks">
+    <div class="bank-wrap" id="wrap-sats">
+      <h2>Satsdelar</h2>
+      <div class="bank" data-layer="sats" aria-label="Lappar med satsdelar"></div>
+    </div>
+    <div class="bank-wrap" id="wrap-ord">
+      <h2>Ordklasser</h2>
+      <div class="bank" data-layer="ord" aria-label="Lappar med ordklasser"></div>
+    </div>
+  </section>
+
+  <div class="controls">
+    <button id="checkBtn" type="button">Rätta</button>
+    <button id="nextBtn" type="button">Nästa mening</button>
+    <button id="resetBtn" type="button">Töm rutorna</button>
+    <button id="answerBtn" type="button">Visa svar</button>
+  </div>
+
+  <div id="feedback" role="status" aria-live="polite"></div>
+</main>
+
+<script>
+(() => {
+  const LAYERS = {
+    sats: {
+      name: 'satsdelar',
+      labels: { S: 'Subjekt', P: 'Predikat', DO: 'Direkt objekt', IO: 'Indirekt objekt', A: 'Adverbial' },
+      order: ['S', 'P', 'DO', 'IO', 'A']
+    },
+    ord: {
+      name: 'ordklasser',
+      labels: {
+        SUB: 'Substantiv', VB: 'Verb', ADJ: 'Adjektiv', ADV: 'Adverb',
+        PRON: 'Pronomen', PREP: 'Preposition', RAKN: 'Räkneord',
+        KONJ: 'Konjunktion', INTERJ: 'Interjektion'
+      },
+      order: ['SUB', 'VB', 'ADJ', 'ADV', 'PRON', 'PREP', 'RAKN', 'KONJ', 'INTERJ']
+    }
+  };
+
+  // One code per word (punctuation stays attached to the last word)
+  const SENTENCES = [
+    { level: 'latt', text: 'Jag gick till skolan.',
+      sats: ['S','P','A','A'],
+      ord:  ['PRON','VB','PREP','SUB'] },
+    { level: 'latt', text: 'Katten fångade en mus i trädgården.',
+      sats: ['S','P','DO','DO','A','A'],
+      ord:  ['SUB','VB','PRON','SUB','PREP','SUB'] },
+    { level: 'latt', text: 'Solen skiner starkt idag.',
+      sats: ['S','P','A','A'],
+      ord:  ['SUB','VB','ADV','ADV'] },
+    { level: 'latt', text: 'Mamma köpte bröd i affären.',
+      sats: ['S','P','DO','A','A'],
+      ord:  ['SUB','VB','SUB','PREP','SUB'] },
+    { level: 'latt', text: 'Hunden sov länge i soffan.',
+      sats: ['S','P','A','A','A'],
+      ord:  ['SUB','VB','ADV','PREP','SUB'] },
+    { level: 'latt', text: 'Läraren skrev en lång text på tavlan.',
+      sats: ['S','P','DO','DO','DO','A','A'],
+      ord:  ['SUB','VB','PRON','ADJ','SUB','PREP','SUB'] },
+    { level: 'latt', text: 'Vi spelar fotboll varje lördag.',
+      sats: ['S','P','DO','A','A'],
+      ord:  ['PRON','VB','SUB','PRON','SUB'] },
+    { level: 'latt', text: 'Eleverna läste en spännande bok i skolan.',
+      sats: ['S','P','DO','DO','DO','A','A'],
+      ord:  ['SUB','VB','PRON','ADJ','SUB','PREP','SUB'] },
+    { level: 'latt', text: 'Elsa bakade en tårta igår.',
+      sats: ['S','P','DO','DO','A'],
+      ord:  ['SUB','VB','PRON','SUB','ADV'] },
+    { level: 'latt', text: 'Fåglarna sjunger vackert på morgonen.',
+      sats: ['S','P','A','A','A'],
+      ord:  ['SUB','VB','ADV','PREP','SUB'] },
+    { level: 'latt', text: 'Min syster spelar piano varje dag.',
+      sats: ['S','S','P','DO','A','A'],
+      ord:  ['PRON','SUB','VB','SUB','PRON','SUB'] },
+    { level: 'latt', text: 'Två pojkar sparkade bollen över staketet.',
+      sats: ['S','S','P','DO','A','A'],
+      ord:  ['RAKN','SUB','VB','SUB','PREP','SUB'] },
+    { level: 'latt', text: 'Barnen åt glass på stranden.',
+      sats: ['S','P','DO','A','A'],
+      ord:  ['SUB','VB','SUB','PREP','SUB'] },
+    { level: 'latt', text: 'Farfar berättade en spännande historia.',
+      sats: ['S','P','DO','DO','DO'],
+      ord:  ['SUB','VB','PRON','ADJ','SUB'] },
+    { level: 'latt', text: 'Katten sover ofta i fönstret.',
+      sats: ['S','P','A','A','A'],
+      ord:  ['SUB','VB','ADV','PREP','SUB'] },
+    { level: 'latt', text: 'Kocken lagade en god middag i köket.',
+      sats: ['S','P','DO','DO','DO','A','A'],
+      ord:  ['SUB','VB','PRON','ADJ','SUB','PREP','SUB'] },
+    { level: 'latt', text: 'Vi målade staketet förra veckan.',
+      sats: ['S','P','DO','A','A'],
+      ord:  ['PRON','VB','SUB','ADJ','SUB'] },
+    { level: 'latt', text: 'Snön föll tyst över staden.',
+      sats: ['S','P','A','A','A'],
+      ord:  ['SUB','VB','ADV','PREP','SUB'] },
+    { level: 'latt', text: 'Pojken läser en bok.',
+      sats: ['S','P','DO','DO'],
+      ord:  ['SUB','VB','PRON','SUB'] },
+    { level: 'latt', text: 'Vi äter frukost klockan sju.',
+      sats: ['S','P','DO','A','A'],
+      ord:  ['PRON','VB','SUB','SUB','RAKN'] },
+    { level: 'latt', text: 'Hon cyklar till jobbet.',
+      sats: ['S','P','A','A'],
+      ord:  ['PRON','VB','PREP','SUB'] },
+    { level: 'latt', text: 'Barnen leker i parken.',
+      sats: ['S','P','A','A'],
+      ord:  ['SUB','VB','PREP','SUB'] },
+    { level: 'latt', text: 'Morfar fiskar vid sjön.',
+      sats: ['S','P','A','A'],
+      ord:  ['SUB','VB','PREP','SUB'] },
+    { level: 'latt', text: 'Jag dricker mjölk varje morgon.',
+      sats: ['S','P','DO','A','A'],
+      ord:  ['PRON','VB','SUB','PRON','SUB'] },
+    { level: 'latt', text: 'Anna ritar en häst.',
+      sats: ['S','P','DO','DO'],
+      ord:  ['SUB','VB','PRON','SUB'] },
+    { level: 'latt', text: 'Bilen stod utanför huset.',
+      sats: ['S','P','A','A'],
+      ord:  ['SUB','VB','PREP','SUB'] },
+    { level: 'latt', text: 'Hästen springer snabbt.',
+      sats: ['S','P','A'],
+      ord:  ['SUB','VB','ADV'] },
+    { level: 'latt', text: 'Lisa sjunger en sång.',
+      sats: ['S','P','DO','DO'],
+      ord:  ['SUB','VB','PRON','SUB'] },
+    { level: 'latt', text: 'Kalle tvättade bilen igår.',
+      sats: ['S','P','DO','A'],
+      ord:  ['SUB','VB','SUB','ADV'] },
+    { level: 'latt', text: 'Musen gömde sig under sängen.',
+      sats: ['S','P','DO','A','A'],
+      ord:  ['SUB','VB','PRON','PREP','SUB'] },
+    { level: 'latt', text: 'Jag har en röd cykel.',
+      sats: ['S','P','DO','DO','DO'],
+      ord:  ['PRON','VB','PRON','ADJ','SUB'] },
+    { level: 'latt', text: 'Tåget kom sent.',
+      sats: ['S','P','A'],
+      ord:  ['SUB','VB','ADV'] },
+    { level: 'latt', text: 'Pappa lagar mat i köket.',
+      sats: ['S','P','DO','A','A'],
+      ord:  ['SUB','VB','SUB','PREP','SUB'] },
+    { level: 'latt', text: 'Mina föräldrar dricker kaffe.',
+      sats: ['S','S','P','DO'],
+      ord:  ['PRON','SUB','VB','SUB'] },
+    { level: 'latt', text: 'Regnet föll hela dagen.',
+      sats: ['S','P','A','A'],
+      ord:  ['SUB','VB','ADJ','SUB'] },
+    { level: 'svar', text: 'Läraren gav eleverna en rolig uppgift.',
+      sats: ['S','P','IO','DO','DO','DO'],
+      ord:  ['SUB','VB','SUB','PRON','ADJ','SUB'] },
+    { level: 'svar', text: 'Mormor skickade mig ett långt brev.',
+      sats: ['S','P','IO','DO','DO','DO'],
+      ord:  ['SUB','VB','PRON','PRON','ADJ','SUB'] },
+    { level: 'svar', text: 'Jag lånade min kompis en penna.',
+      sats: ['S','P','IO','IO','DO','DO'],
+      ord:  ['PRON','VB','PRON','SUB','PRON','SUB'] },
+    { level: 'svar', text: 'Igår lånade vi tre böcker på biblioteket.',
+      sats: ['A','P','S','DO','DO','A','A'],
+      ord:  ['ADV','VB','PRON','RAKN','SUB','PREP','SUB'] },
+    { level: 'svar', text: 'Pappa läste barnen en saga i sängen.',
+      sats: ['S','P','IO','DO','DO','A','A'],
+      ord:  ['SUB','VB','SUB','PRON','SUB','PREP','SUB'] },
+    { level: 'svar', text: 'Efter maten diskade Ali alla tallrikar.',
+      sats: ['A','A','P','S','DO','DO'],
+      ord:  ['PREP','SUB','VB','SUB','PRON','SUB'] },
+    { level: 'svar', text: 'Vi köpte mamma blommor på hennes födelsedag.',
+      sats: ['S','P','IO','DO','A','A','A'],
+      ord:  ['PRON','VB','SUB','SUB','PREP','PRON','SUB'] },
+    { level: 'svar', text: 'Hon visade oss sina nya skor.',
+      sats: ['S','P','IO','DO','DO','DO'],
+      ord:  ['PRON','VB','PRON','PRON','ADJ','SUB'] },
+    { level: 'svar', text: 'Tränaren gav laget beröm efter matchen.',
+      sats: ['S','P','IO','DO','A','A'],
+      ord:  ['SUB','VB','SUB','SUB','PREP','SUB'] },
+    { level: 'svar', text: 'Grannen gav oss fem äpplen.',
+      sats: ['S','P','IO','DO','DO'],
+      ord:  ['SUB','VB','PRON','RAKN','SUB'] },
+    { level: 'svar', text: 'Imorgon åker vi till Stockholm.',
+      sats: ['A','P','S','A','A'],
+      ord:  ['ADV','VB','PRON','PREP','SUB'] },
+    { level: 'svar', text: 'Försäljaren erbjöd kunden en billig telefon.',
+      sats: ['S','P','IO','DO','DO','DO'],
+      ord:  ['SUB','VB','SUB','PRON','ADJ','SUB'] },
+    { level: 'svar', text: 'Mamma lärde mig ett nytt ord.',
+      sats: ['S','P','IO','DO','DO','DO'],
+      ord:  ['SUB','VB','PRON','PRON','ADJ','SUB'] },
+    { level: 'svar', text: 'Brevbäraren lämnade oss ett paket.',
+      sats: ['S','P','IO','DO','DO'],
+      ord:  ['SUB','VB','PRON','PRON','SUB'] },
+    { level: 'svar', text: 'Ibland glömmer jag min nyckel hemma.',
+      sats: ['A','P','S','DO','DO','A'],
+      ord:  ['ADV','VB','PRON','PRON','SUB','ADV'] },
+    { level: 'svar', text: 'Sara ger hunden mat varje morgon.',
+      sats: ['S','P','IO','DO','A','A'],
+      ord:  ['SUB','VB','SUB','SUB','PRON','SUB'] },
+    { level: 'svar', text: 'På lördag spelar vi fotboll.',
+      sats: ['A','A','P','S','DO'],
+      ord:  ['PREP','SUB','VB','PRON','SUB'] },
+    { level: 'svar', text: 'Igår gav jag min lillebror en present.',
+      sats: ['A','P','S','IO','IO','DO','DO'],
+      ord:  ['ADV','VB','PRON','PRON','SUB','PRON','SUB'] },
+    { level: 'svar', text: 'Läraren har inte rättat proven än.',
+      sats: ['S','P','A','P','DO','A'],
+      ord:  ['SUB','VB','ADV','VB','SUB','ADV'] },
+    { level: 'svar', text: 'På morgonen ger bonden korna hö.',
+      sats: ['A','A','P','S','IO','DO'],
+      ord:  ['PREP','SUB','VB','SUB','SUB','SUB'] },
+    { level: 'svar', text: 'Vi ska skicka mormor ett vykort imorgon.',
+      sats: ['S','P','P','IO','DO','DO','A'],
+      ord:  ['PRON','VB','VB','SUB','PRON','SUB','ADV'] },
+    { level: 'svar', text: 'Varje sommar hyr min familj en stuga.',
+      sats: ['A','A','P','S','S','DO','DO'],
+      ord:  ['PRON','SUB','VB','PRON','SUB','PRON','SUB'] },
+    { level: 'svar', text: 'Tyvärr kunde Johan inte hitta sina nycklar.',
+      sats: ['A','P','S','A','P','DO','DO'],
+      ord:  ['ADV','VB','SUB','ADV','VB','PRON','SUB'] },
+    { level: 'svar', text: 'Mannen på bänken gav fåglarna bröd.',
+      sats: ['S','S','S','P','IO','DO'],
+      ord:  ['SUB','PREP','SUB','VB','SUB','SUB'] },
+    { level: 'svar', text: 'Efter skolan hjälpte Omar sin pappa i trädgården.',
+      sats: ['A','A','P','S','DO','DO','A','A'],
+      ord:  ['PREP','SUB','VB','SUB','PRON','SUB','PREP','SUB'] },
+    { level: 'svar', text: 'Mamma har köpt mig en ny jacka.',
+      sats: ['S','P','P','IO','DO','DO','DO'],
+      ord:  ['SUB','VB','VB','PRON','PRON','ADJ','SUB'] },
+    { level: 'svar', text: 'Under lektionen visade läraren klassen en kort film.',
+      sats: ['A','A','P','S','IO','DO','DO','DO'],
+      ord:  ['PREP','SUB','VB','SUB','SUB','PRON','ADJ','SUB'] },
+    { level: 'svar', text: 'Kan du ge mig saltet?',
+      sats: ['P','S','P','IO','DO'],
+      ord:  ['VB','PRON','VB','PRON','SUB'] },
+    { level: 'svar', text: 'Hela klassen sjöng en sång på avslutningen.',
+      sats: ['S','S','P','DO','DO','A','A'],
+      ord:  ['ADJ','SUB','VB','PRON','SUB','PREP','SUB'] },
+    { level: 'svar', text: 'Ofta glömmer barnen sina gympakläder hemma.',
+      sats: ['A','P','S','DO','DO','A'],
+      ord:  ['ADV','VB','SUB','PRON','SUB','ADV'] },
+    { level: 'svar', text: 'Sjuksköterskan gav patienten medicin på kvällen.',
+      sats: ['S','P','IO','DO','A','A'],
+      ord:  ['SUB','VB','SUB','SUB','PREP','SUB'] },
+    { level: 'svar', text: 'Nästa vecka ska vi besöka museet.',
+      sats: ['A','A','P','S','P','DO'],
+      ord:  ['ADJ','SUB','VB','PRON','VB','SUB'] },
+    { level: 'svar', text: 'Min kusin har aldrig ätit sushi.',
+      sats: ['S','S','P','A','P','DO'],
+      ord:  ['PRON','SUB','VB','ADV','VB','SUB'] },
+    { level: 'svar', text: 'Varför gav du inte katten mat?',
+      sats: ['A','P','S','A','IO','DO'],
+      ord:  ['ADV','VB','PRON','ADV','SUB','SUB'] },
+    { level: 'svar', text: 'Farmor stickade mig en varm tröja förra vintern.',
+      sats: ['S','P','IO','DO','DO','DO','A','A'],
+      ord:  ['SUB','VB','PRON','PRON','ADJ','SUB','ADJ','SUB'] }
+  ];
+
+  // Mix the order so every session starts differently
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+
+  const INSTRUCTIONS = {
+    sats: 'Dra en satsdel till rutan under varje ord. Ord som hör till samma satsdel får samma lapp, till exempel både en och mus i ”en mus”.',
+    ord:  'Dra en ordklass till rutan under varje ord.',
+    both: 'Varje ord har två rutor: den övre är för satsdel och den nedre för ordklass. Ord som hör till samma satsdel får samma satsdelslapp.'
+  };
+
+  const $sentence = document.getElementById('sentence');
+  const $feedback = document.getElementById('feedback');
+  const $progress = document.getElementById('progress');
+  const $instructions = document.getElementById('instructions');
+  const $banks = {
+    sats: document.querySelector('.bank[data-layer="sats"]'),
+    ord:  document.querySelector('.bank[data-layer="ord"]')
+  };
+
+  let mode = 'sats';
+  let level = 'latt';         // 'latt' | 'svar'
+  let pool = [];              // shuffled sentences for the current level          // 'sats' | 'ord' | 'both'
+  let idx = 0;
+  let placements = { sats: [], ord: [] };
+  let checked = false;
+  let selected = null;        // {layer, from, code, index}
+
+  const words = () => pool[idx].text.split(' ');
+  const activeLayers = () => mode === 'both' ? ['sats', 'ord'] : [mode];
+
+  function makeTag(layer, code, from, index) {
+    const t = document.createElement('div');
+    t.className = 'tag';
+    t.textContent = LAYERS[layer].labels[code];
+    t.dataset.layer = layer;
+    t.dataset.code = code;
+    t.dataset.from = from;
+    if (from === 'zone') t.dataset.index = index;
+    t.tabIndex = 0;
+    t.setAttribute('role', 'button');
+    t.setAttribute('aria-label', LAYERS[layer].labels[code] + (from === 'zone' ? ', placerad' : ''));
+    if (sameSrc(selected, { layer, from, code, index: from === 'zone' ? index : null })) {
+      t.classList.add('selected');
+    }
+    return t;
+  }
+
+  function render() {
+    const ws = words();
+    const s = pool[idx];
+    const layers = activeLayers();
+    $sentence.innerHTML = '';
+    ws.forEach((w, i) => {
+      const col = document.createElement('div');
+      col.className = 'col';
+      const word = document.createElement('div');
+      word.className = 'word';
+      word.textContent = w;
+      col.appendChild(word);
+      layers.forEach(layer => {
+        const zone = document.createElement('div');
+        zone.className = 'zone';
+        zone.dataset.layer = layer;
+        zone.dataset.index = i;
+        zone.tabIndex = 0;
+        zone.setAttribute('aria-label',
+          (layer === 'sats' ? 'Satsdel' : 'Ordklass') + ' för ordet ' + w.replace(/[.,!?]/g, ''));
+        const code = placements[layer][i];
+        if (code) zone.appendChild(makeTag(layer, code, 'zone', i));
+        if (checked) zone.classList.add(code === s[layer][i] ? 'correct' : 'wrong');
+        col.appendChild(zone);
+      });
+      $sentence.appendChild(col);
+    });
+
+    ['sats', 'ord'].forEach(layer => {
+      document.getElementById('wrap-' + layer).hidden = !layers.includes(layer);
+      $banks[layer].innerHTML = '';
+      LAYERS[layer].order.forEach(code => $banks[layer].appendChild(makeTag(layer, code, 'bank')));
+    });
+
+    $progress.textContent = `Mening ${idx + 1} av ${pool.length}`;
+    $instructions.textContent = INSTRUCTIONS[mode] +
+      (level === 'svar' && mode !== 'ord' ? ' Tips: hjälpverb och huvudverb är båda predikat.' : '');
+    document.querySelectorAll('.mode button[data-mode]').forEach(b =>
+      b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+    document.querySelectorAll('.mode button[data-level]').forEach(b =>
+      b.setAttribute('aria-pressed', String(b.dataset.level === level)));
+  }
+
+  function setFeedback(text, kind) {
+    $feedback.textContent = text;
+    $feedback.className = kind || '';
+  }
+
+  function changed() {
+    if (checked) { checked = false; setFeedback(''); }
+    render();
+  }
+
+  // dest: {layer, index} or {bank: layer}
+  function applyMove(src, dest) {
+    if (dest.bank) {
+      if (src.from === 'zone') placements[src.layer][src.index] = null;
+    } else {
+      if (dest.layer !== src.layer) return;   // a word-class tag can't go in a clause-element zone
+      const arr = placements[src.layer];
+      if (src.from === 'bank') {
+        arr[dest.index] = src.code;
+      } else if (src.index !== dest.index) {
+        const other = arr[dest.index];
+        arr[dest.index] = src.code;
+        arr[src.index] = other;               // swap, or empty if target was empty
+      }
+    }
+    selected = null;
+    changed();
+  }
+
+  function srcFromTag(tag) {
+    return {
+      layer: tag.dataset.layer,
+      from: tag.dataset.from,
+      code: tag.dataset.code,
+      index: tag.dataset.from === 'zone' ? Number(tag.dataset.index) : null
+    };
+  }
+
+  function sameSrc(a, b) {
+    return !!(a && b && a.layer === b.layer && a.from === b.from && a.code === b.code && a.index === b.index);
+  }
+
+  function tapTag(tag) {
+    const src = srcFromTag(tag);
+    if (src.from === 'zone' && selected && !sameSrc(selected, src) && selected.layer === src.layer) {
+      applyMove(selected, { layer: src.layer, index: src.index });
+      return;
+    }
+    selected = sameSrc(selected, src) ? null : src;
+    render();
+  }
+
+  // ---------- Pointer-based drag & drop (mouse + touch + pen) ----------
+  let drag = null;
+
+  function clearHover() {
+    document.querySelectorAll('.zone.hover, .bank.hover').forEach(el => el.classList.remove('hover'));
+  }
+
+  function targetAt(x, y) {
+    const el = document.elementFromPoint(x, y);
+    if (!el) return null;
+    const zone = el.closest('.zone');
+    if (zone) return { el: zone, dest: { layer: zone.dataset.layer, index: Number(zone.dataset.index) } };
+    const bank = el.closest('.bank');
+    if (bank) return { el: bank, dest: { bank: bank.dataset.layer } };
+    return null;
+  }
+
+  document.addEventListener('pointerdown', e => {
+    const tag = e.target.closest('.tag');
+    if (!tag || tag.classList.contains('ghost')) return;
+    if (e.button !== undefined && e.button !== 0) return;
+    e.preventDefault();
+    const r = tag.getBoundingClientRect();
+    drag = {
+      tag, src: srcFromTag(tag),
+      startX: e.clientX, startY: e.clientY,
+      offX: e.clientX - r.left, offY: e.clientY - r.top,
+      ghost: null, pointerId: e.pointerId
+    };
+  });
+
+  window.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    if (!drag.ghost) {
+      if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 6) return;
+      drag.ghost = drag.tag.cloneNode(true);
+      drag.ghost.classList.add('ghost');
+      drag.ghost.classList.remove('selected');
+      document.body.appendChild(drag.ghost);
+      drag.tag.classList.add('dragging-source');
+    }
+    e.preventDefault();
+    drag.ghost.style.transform =
+      `translate(${e.clientX - drag.offX}px, ${e.clientY - drag.offY}px) rotate(-4deg) scale(1.06)`;
+    clearHover();
+    const t = targetAt(e.clientX, e.clientY);
+    if (t && (t.dest.bank || t.dest.layer === drag.src.layer)) t.el.classList.add('hover');
+  }, { passive: false });
+
+  function endDrag(e, cancelled) {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    const d = drag;
+    drag = null;
+    clearHover();
+    if (d.ghost) {
+      d.ghost.remove();
+      d.tag.classList.remove('dragging-source');
+      if (cancelled) return;
+      const t = targetAt(e.clientX, e.clientY);
+      if (t) applyMove(d.src, t.dest);
+    } else if (!cancelled) {
+      tapTag(d.tag);
+    }
+  }
+  window.addEventListener('pointerup', e => endDrag(e, false));
+  window.addEventListener('pointercancel', e => endDrag(e, true));
+
+  // Tap-to-place on empty zone / bank area
+  $sentence.addEventListener('click', e => {
+    if (e.target.closest('.tag')) return;
+    const zone = e.target.closest('.zone');
+    if (zone && selected) applyMove(selected, { layer: zone.dataset.layer, index: Number(zone.dataset.index) });
+  });
+  Object.values($banks).forEach(bank => bank.addEventListener('click', e => {
+    if (e.target.closest('.tag')) return;
+    if (selected && selected.from === 'zone') applyMove(selected, { bank: bank.dataset.layer });
+  }));
+
+  // Keyboard: Enter/Space on tags and zones; Delete removes a placed tag
+  document.addEventListener('keydown', e => {
+    const tag = e.target.closest && e.target.closest('.tag');
+    const zone = e.target.closest && e.target.closest('.zone');
+    if (e.key === 'Enter' || e.key === ' ') {
+      if (tag) { e.preventDefault(); tapTag(tag); }
+      else if (zone && selected) {
+        e.preventDefault();
+        applyMove(selected, { layer: zone.dataset.layer, index: Number(zone.dataset.index) });
+      }
+    } else if ((e.key === 'Delete' || e.key === 'Backspace') && tag && tag.dataset.from === 'zone') {
+      e.preventDefault();
+      applyMove(srcFromTag(tag), { bank: tag.dataset.layer });
+    }
+  });
+
+  // ---------- Mode picker ----------
+  document.querySelectorAll('.mode button[data-mode]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.mode === mode) return;
+    mode = b.dataset.mode;
+    selected = null;
+    checked = false;
+    setFeedback('');
+    render();
+  }));
+
+  // ---------- Buttons ----------
+  document.getElementById('checkBtn').addEventListener('click', () => {
+    const s = pool[idx];
+    const layers = activeLayers();
+    const n = words().length;
+    const results = layers.map(layer => ({
+      layer,
+      right: s[layer].filter((c, i) => placements[layer][i] === c).length,
+      empty: placements[layer].filter(p => !p).length
+    }));
+    const totalRight = results.reduce((a, r) => a + r.right, 0);
+    const totalEmpty = results.reduce((a, r) => a + r.empty, 0);
+    const total = n * layers.length;
+
+    selected = null;
+    if (totalEmpty === total) {
+      setFeedback('Dra lappar till rutorna först, sedan kan du rätta.', 'bad');
+      return;
+    }
+    checked = true;
+    render();
+    if (totalRight === total) {
+      setFeedback('Snyggt jobbat! Alla rätt! 🎉', 'good');
+      return;
+    }
+    const score = results.length === 1
+      ? `${results[0].right} av ${n} rätt.`
+      : results.map(r => `${r.layer === 'sats' ? 'Satsdelar' : 'Ordklasser'}: ${r.right} av ${n} rätt.`).join(' ');
+    const extra = totalEmpty ? ` ${totalEmpty} ${totalEmpty === 1 ? 'ruta är' : 'rutor är'} tomma.` : '';
+    setFeedback(`Några blev fel, försök igen! ${score}${extra}`, 'bad');
+  });
+
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    idx = (idx + 1) % pool.length;
+    if (idx === 0) shuffle(pool);
+    load();
+    if (idx === 0) setFeedback('Du har gått igenom alla meningar. Nu kommer de i en ny ordning!', 'good');
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    activeLayers().forEach(layer => { placements[layer] = placements[layer].map(() => null); });
+    selected = null;
+    changed();
+  });
+
+  document.getElementById('answerBtn').addEventListener('click', () => {
+    activeLayers().forEach(layer => { placements[layer] = pool[idx][layer].slice(); });
+    checked = true;
+    selected = null;
+    render();
+    setFeedback('Här är rätt svar. Titta på det och prova nästa mening!', 'good');
+  });
+
+  function startLevel() {
+    pool = shuffle(SENTENCES.filter(s => s.level === level));
+    idx = 0;
+    load();
+  }
+
+  document.querySelectorAll('.mode button[data-level]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.level === level) return;
+    level = b.dataset.level;
+    startLevel();
+  }));
+
+  function load() {
+    placements = { sats: words().map(() => null), ord: words().map(() => null) };
+    checked = false;
+    selected = null;
+    setFeedback('');
+    render();
+  }
+
+  startLevel();
+})();
+</script>
+</body>
+</html>

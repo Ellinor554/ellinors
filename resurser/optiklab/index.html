@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OptikLabb — Strålspårning</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0c10;
+    --panel: #111318;
+    --panel2: #181c24;
+    --border: #252a35;
+    --border2: #2e3545;
+    --text: #c8d4e8;
+    --text2: #7a8faa;
+    --accent: #00e5ff;
+    --accent2: #0099bb;
+    --green: #39ff6a;
+    --red: #ff4060;
+    --amber: #ffb830;
+    --glow-green: 0 0 8px #39ff6a88, 0 0 20px #39ff6a44;
+    --glow-cyan: 0 0 8px #00e5ff88, 0 0 20px #00e5ff44;
+    --radius: 6px;
+    --font-mono: 'Share Tech Mono', monospace;
+    --font-ui: 'Exo 2', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 400;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ── TOP BAR ── */
+  #topbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 0 16px;
+    height: 48px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  #topbar .logo {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  #topbar .logo span { color: var(--green); }
+  .sep { width: 1px; height: 24px; background: var(--border2); }
+
+  .tb-group { display: flex; align-items: center; gap: 6px; }
+  .tb-label { color: var(--text2); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; white-space: nowrap; }
+
+  .btn {
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border2);
+    background: var(--panel2);
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--accent2); color: var(--accent); }
+  .btn.active { background: #001a22; border-color: var(--accent); color: var(--accent); box-shadow: var(--glow-cyan); }
+  .btn.danger:hover { border-color: var(--red); color: var(--red); }
+  .btn.laser-on { background: #001a10; border-color: var(--green); color: var(--green); box-shadow: var(--glow-green); }
+
+  .ray-count-btn {
+    width: 32px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    padding: 0;
+    font-family: var(--font-mono);
+  }
+
+  select {
+    font-family: var(--font-ui);
+    font-size: 12px;
+    padding: 5px 8px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border2);
+    background: var(--panel2);
+    color: var(--text);
+    cursor: pointer;
+    appearance: none;
+    padding-right: 24px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%237a8faa'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border2);
+    outline: none;
+    cursor: pointer;
+    width: 90px;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 4px var(--accent);
+  }
+  .angle-val { font-family: var(--font-mono); font-size: 12px; color: var(--accent); min-width: 38px; }
+
+  /* ── MAIN LAYOUT ── */
+  #main { display: flex; flex: 1; overflow: hidden; }
+
+  /* ── SIDEBAR ── */
+  #sidebar {
+    width: 160px;
+    flex-shrink: 0;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  #sidebar::-webkit-scrollbar { width: 4px; }
+  #sidebar::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  .sidebar-section { padding: 10px 8px 6px; }
+  .sidebar-title {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text2);
+    padding: 0 4px 8px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 6px;
+  }
+
+  .component-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 8px;
+    margin-bottom: 3px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 400;
+    text-align: left;
+    transition: all 0.12s;
+  }
+  .component-btn:hover { background: var(--panel2); border-color: var(--border2); color: var(--accent); }
+  .component-btn:active { transform: scale(0.97); }
+  .component-btn svg { flex-shrink: 0; opacity: 0.8; }
+
+  /* ── CANVAS AREA ── */
+  #canvas-wrap {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background: #070a0e;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  #canvas { display: block; position: absolute; top: 0; left: 0; cursor: default; }
+  #canvas.dragging { cursor: grabbing; }
+  #canvas.hover-obj { cursor: grab; }
+
+  /* ── BOTTOM BAR ── */
+  #bottombar {
+    height: 32px;
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 24px;
+    flex-shrink: 0;
+  }
+  .status-item { display: flex; align-items: center; gap: 6px; font-size: 11px; font-family: var(--font-mono); }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .dot-green { background: var(--green); box-shadow: 0 0 4px var(--green); }
+  .dot-gray { background: var(--text2); }
+  .dot-amber { background: var(--amber); box-shadow: 0 0 4px var(--amber); }
+
+  /* ── SELECTION RING (drawn on canvas) ── */
+  #info-panel {
+    position: absolute;
+    right: 12px;
+    top: 12px;
+    background: rgba(10,12,16,0.92);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    min-width: 160px;
+    display: none;
+    pointer-events: none;
+  }
+  #info-panel .ip-title { color: var(--accent); margin-bottom: 6px; font-size: 12px; }
+  #info-panel .ip-row { display: flex; justify-content: space-between; gap: 16px; color: var(--text2); margin-bottom: 3px; }
+  #info-panel .ip-val { color: var(--text); }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <div class="logo">OPTIK<span>LABB</span></div>
+  <div class="sep"></div>
+
+  <div class="tb-group">
+    <span class="tb-label">Laser</span>
+    <button class="btn laser-on" id="btn-laser" onclick="toggleLaser()">PÅ</button>
+  </div>
+
+  <div class="tb-group">
+    <span class="tb-label">Strålar</span>
+    <button class="btn ray-count-btn" id="rc1" onclick="setRayCount(1)">1</button>
+    <button class="btn ray-count-btn active" id="rc3" onclick="setRayCount(3)">3</button>
+    <button class="btn ray-count-btn" id="rc5" onclick="setRayCount(5)">5</button>
+  </div>
+
+  <div class="sep"></div>
+
+  <div class="tb-group">
+    <span class="tb-label">Färg</span>
+    <button class="btn active" id="col-green" onclick="setRayColor('green')">Grön</button>
+    <button class="btn" id="col-red" onclick="setRayColor('red')">Röd</button>
+  </div>
+
+  <div class="sep"></div>
+
+  <div class="tb-group">
+    <span class="tb-label">Rotera</span>
+    <input type="range" id="rot-slider" min="0" max="360" value="0" oninput="rotateSelected(this.value)">
+    <span class="angle-val" id="rot-val">0°</span>
+  </div>
+
+  <div class="sep"></div>
+
+  <div class="tb-group">
+    <button class="btn danger" onclick="deleteSelected()">Radera</button>
+    <button class="btn danger" onclick="clearAll()">Rensa allt</button>
+  </div>
+
+  <div style="flex:1"></div>
+
+  <div class="tb-group">
+    <span class="tb-label" style="font-size:10px">n_glas = 1,50 | n_luft = 1,00</span>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-title">Linser</div>
+      <button class="component-btn" onclick="addComponent('convex-lens')">
+        <svg width="22" height="22" viewBox="0 0 22 22"><ellipse cx="11" cy="11" rx="5" ry="9" fill="none" stroke="#00e5ff" stroke-width="1.5"/><line x1="6" y1="11" x2="16" y2="11" stroke="#00e5ff44" stroke-width="1"/></svg>
+        Konvex lins
+      </button>
+      <button class="component-btn" onclick="addComponent('concave-lens')">
+        <svg width="22" height="22" viewBox="0 0 22 22"><path d="M7 2 Q11 11 7 20" fill="none" stroke="#00e5ff" stroke-width="1.5"/><path d="M15 2 Q11 11 15 20" fill="none" stroke="#00e5ff" stroke-width="1.5"/></svg>
+        Konkav lins
+      </button>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-title">Prismer</div>
+      <button class="component-btn" onclick="addComponent('rect-prism')">
+        <svg width="22" height="22" viewBox="0 0 22 22"><rect x="3" y="6" width="16" height="10" fill="rgba(0,229,255,0.08)" stroke="#00e5ff" stroke-width="1.5" rx="1"/></svg>
+        Rektangulärt block
+      </button>
+      <button class="component-btn" onclick="addComponent('trapezoid')">
+        <svg width="22" height="22" viewBox="0 0 22 22"><polygon points="5,18 17,18 14,4 8,4" fill="rgba(0,229,255,0.08)" stroke="#00e5ff" stroke-width="1.5"/></svg>
+        Trapetsprisma
+      </button>
+      <button class="component-btn" onclick="addComponent('right-prism')">
+        <svg width="22" height="22" viewBox="0 0 22 22"><polygon points="3,19 19,19 3,4" fill="rgba(0,229,255,0.08)" stroke="#00e5ff" stroke-width="1.5"/></svg>
+        Rätvinkligt prisma
+      </button>
+      <button class="component-btn" onclick="addComponent('semicircle')">
+        <svg width="22" height="22" viewBox="0 0 22 22"><path d="M3 11 A8 8 0 0 1 19 11 Z" fill="rgba(0,229,255,0.08)" stroke="#00e5ff" stroke-width="1.5"/><line x1="3" y1="11" x2="19" y2="11" stroke="#00e5ff" stroke-width="1.5"/></svg>
+        Halvcirkel
+      </button>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-title">Speglar</div>
+      <button class="component-btn" onclick="addComponent('flat-mirror')">
+        <svg width="22" height="22" viewBox="0 0 22 22"><line x1="11" y1="2" x2="11" y2="20" stroke="#ffb830" stroke-width="2.5"/><line x1="10" y1="2" x2="10" y2="20" stroke="#ffb83044" stroke-width="3"/></svg>
+        Plan spegel
+      </button>
+      <button class="component-btn" onclick="addComponent('concave-mirror')">
+        <svg width="22" height="22" viewBox="0 0 22 22"><path d="M14 3 Q6 11 14 19" fill="none" stroke="#ffb830" stroke-width="2.5"/></svg>
+        Konkav spegel
+      </button>
+      <button class="component-btn" onclick="addComponent('convex-mirror')">
+        <svg width="22" height="22" viewBox="0 0 22 22"><path d="M8 3 Q16 11 8 19" fill="none" stroke="#ffb830" stroke-width="2.5"/></svg>
+        Konvex spegel
+      </button>
+    </div>
+  </div>
+
+  <!-- CANVAS -->
+  <div id="canvas-wrap">
+    <canvas id="canvas"></canvas>
+    <div id="info-panel">
+      <div class="ip-title" id="ip-name">—</div>
+      <div class="ip-row"><span>Vinkel</span><span class="ip-val" id="ip-angle">—</span></div>
+      <div class="ip-row"><span>n</span><span class="ip-val" id="ip-n">—</span></div>
+      <div class="ip-row"><span>Typ</span><span class="ip-val" id="ip-type">—</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM BAR -->
+<div id="bottombar">
+  <div class="status-item">
+    <div class="status-dot" id="laser-dot" style="background:var(--green);box-shadow:0 0 4px var(--green)"></div>
+    <span id="laser-status">LASER PÅ</span>
+  </div>
+  <div class="status-item">
+    <div class="status-dot dot-amber"></div>
+    <span id="obj-count">0 objekt</span>
+  </div>
+  <div class="status-item">
+    <div class="status-dot dot-gray"></div>
+    <span>Klicka i sidopanelen för att lägga till • Dra för att flytta • Rotera med skjutreglaget</span>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const wrap = document.getElementById('canvas-wrap');
+
+// ── STATE ──────────────────────────────────────────────────────────────────
+const state = {
+  laserOn: true,
+  rayCount: 3,
+  rayColor: 'green',
+  objects: [],
+  selected: null,
+  dragging: null,
+  dragOffX: 0,
+  dragOffY: 0,
+  laserX: 60,
+};
+
+const N_GLASS = 1.5;
+const N_AIR = 1.0;
+const MAX_BOUNCES = 12;
+const MAX_RAY_LEN = 4000;
+const RAY_SPACING = 18;
+
+// ── RESIZE ─────────────────────────────────────────────────────────────────
+function resize() {
+  canvas.width = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
+  render();
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ── COMPONENT DEFINITIONS ─────────────────────────────────────────────────
+let nextId = 1;
+
+function makeComponent(type) {
+  const cx = canvas.width / 2 + (Math.random() - 0.5) * 80;
+  const cy = canvas.height / 2 + (Math.random() - 0.5) * 80;
+  const base = { id: nextId++, type, x: cx, y: cy, angle: 0 };
+
+  switch(type) {
+    case 'convex-lens':   return { ...base, w: 16, h: 80, n: N_GLASS, kind: 'refractor' };
+    case 'concave-lens':  return { ...base, w: 16, h: 80, n: N_GLASS, kind: 'refractor' };
+    case 'rect-prism':    return { ...base, w: 70, h: 40, n: N_GLASS, kind: 'refractor' };
+    case 'trapezoid':     return { ...base, w: 80, h: 60, n: N_GLASS, kind: 'refractor' };
+    case 'right-prism':   return { ...base, w: 80, h: 80, n: N_GLASS, kind: 'refractor' };
+    case 'semicircle':    return { ...base, r: 50, n: N_GLASS, kind: 'refractor' };
+    case 'flat-mirror':   return { ...base, w: 6, h: 100, kind: 'mirror' };
+    case 'concave-mirror':return { ...base, r: 80, span: 1.4, kind: 'mirror', concave: true };
+    case 'convex-mirror': return { ...base, r: 80, span: 1.4, kind: 'mirror', concave: false };
+    default: return base;
+  }
+}
+
+function addComponent(type) {
+  const obj = makeComponent(type);
+  state.objects.push(obj);
+  selectObj(obj);
+  render();
+  updateStatus();
+}
+
+// ── HÄMTA POLYGON för objekt ───────────────────────────────────────────────
+// Returns array of {x,y} in world space
+function getPolygon(obj) {
+  const pts = getLocalPolygon(obj);
+  return pts.map(p => rotatePoint(p.x, p.y, obj.angle, obj.x, obj.y));
+}
+
+function getLocalPolygon(obj) {
+  const { type, w, h, r } = obj;
+  switch(type) {
+    case 'convex-lens': {
+      const pts = [];
+      const hw = w/2, hh = h/2;
+      const bulge = 28;
+      const steps = 20;
+      for(let i=0;i<=steps;i++){
+        const t = -hh + i*(h/steps);
+        const bx = bulge * (1 - (t/hh)*(t/hh));
+        pts.push({x: bx, y: t});
+      }
+      for(let i=steps;i>=0;i--){
+        const t = -hh + i*(h/steps);
+        const bx = -bulge * (1 - (t/hh)*(t/hh));
+        pts.push({x: bx, y: t});
+      }
+      return pts;
+    }
+    case 'concave-lens': {
+      const pts = [];
+      const hw = w/2, hh = h/2;
+      const indent = 14;
+      const steps = 20;
+      for(let i=0;i<=steps;i++){
+        const t = -hh + i*(h/steps);
+        const bx = (hw) - indent * (1 - (t/hh)*(t/hh));
+        pts.push({x: bx, y: t});
+      }
+      for(let i=steps;i>=0;i--){
+        const t = -hh + i*(h/steps);
+        const bx = -(hw) + indent * (1 - (t/hh)*(t/hh));
+        pts.push({x: bx, y: t});
+      }
+      return pts;
+    }
+    case 'rect-prism':
+      return [{x:-w/2,y:-h/2},{x:w/2,y:-h/2},{x:w/2,y:h/2},{x:-w/2,y:h/2}];
+    case 'trapezoid': {
+      const tw = w*0.55;
+      return [{x:-tw/2,y:-h/2},{x:tw/2,y:-h/2},{x:w/2,y:h/2},{x:-w/2,y:h/2}];
+    }
+    case 'right-prism':
+      return [{x:-w/2,y:h/2},{x:w/2,y:h/2},{x:-w/2,y:-h/2}];
+    case 'semicircle': {
+      const pts = [];
+      const steps = 30;
+      pts.push({x:-r,y:0});
+      for(let i=0;i<=steps;i++){
+        const a = Math.PI - (i/steps)*Math.PI;
+        pts.push({x: r*Math.cos(a), y: -r*Math.sin(a)});
+      }
+      pts.push({x:r,y:0});
+      return pts;
+    }
+    case 'flat-mirror':
+      return [{x:-w/2,y:-h/2},{x:w/2,y:-h/2},{x:w/2,y:h/2},{x:-w/2,y:h/2}];
+    default:
+      return [];
+  }
+}
+
+function rotatePoint(px, py, angle, cx, cy) {
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  return {
+    x: cx + px * cos - py * sin,
+    y: cy + px * sin + py * cos,
+  };
+}
+
+// ── CURVED MIRROR HELPERS ──────────────────────────────────────────────────
+function getMirrorArcSamples(obj, n=80) {
+  const { x, y, r, span, angle, concave } = obj;
+  const half = span / 2;
+  const baseVinkel = concave ? Math.PI : 0;
+  const pts = [];
+  for(let i=0;i<=n;i++){
+    const t = -half + i*(span/n);
+    const la = baseVinkel + t;
+    const lx = r * Math.cos(la);
+    const ly = r * Math.sin(la);
+    const world = rotatePoint(lx, ly, angle, x, y);
+    pts.push(world);
+  }
+  return pts;
+}
+
+// ── RAY / SEGMENT INTERSECTION ─────────────────────────────────────────────
+function segIntersect(rx, ry, rdx, rdy, ax, ay, bx, by) {
+  const ex = bx - ax, ey = by - ay;
+  const denom = rdx * ey - rdy * ex;
+  if(Math.abs(denom) < 1e-10) return null;
+  const t = ((ax - rx)*ey - (ay - ry)*ex) / denom;
+  const u = ((ax - rx)*rdy - (ay - ry)*rdx) / denom;
+  if(t > 1e-6 && u >= -1e-6 && u <= 1+1e-6) {
+    return { t, x: rx + rdx*t, y: ry + rdy*t, nx: -ey, ny: ex, u };
+  }
+  return null;
+}
+
+function normalize(nx, ny) {
+  const len = Math.sqrt(nx*nx + ny*ny);
+  return len < 1e-10 ? {x:0,y:0} : {x: nx/len, y: ny/len};
+}
+
+// Hitta närmaste korsning för strålen
+function castRay(ox, oy, dx, dy, excludeObjId, isInside) {
+  let best = null;
+  let bestT = Infinity;
+
+  for(const obj of state.objects) {
+    if(obj.type === 'concave-mirror' || obj.type === 'convex-mirror') {
+      // Curved mirror: test against arc segments
+      const pts = getMirrorArcSamples(obj, 120);
+      for(let i=0;i<pts.length-1;i++){
+        const hit = segIntersect(ox,oy,dx,dy, pts[i].x,pts[i].y, pts[i+1].x,pts[i+1].y);
+        if(hit && hit.t < bestT) {
+          bestT = hit.t;
+          best = { ...hit, obj, isMirrorArc: true };
+        }
+      }
+    } else {
+      const poly = getPolygon(obj);
+      if(poly.length < 2) continue;
+      for(let i=0;i<poly.length;i++){
+        const a = poly[i], b = poly[(i+1)%poly.length];
+        const hit = segIntersect(ox,oy,dx,dy, a.x,a.y, b.x,b.y);
+        if(hit && hit.t < bestT) {
+          bestT = hit.t;
+          best = { ...hit, obj, edgeIdx: i };
+        }
+      }
+    }
+  }
+  return best;
+}
+
+// ── SNELL'S LAW ────────────────────────────────────────────────────────────
+function refract(dx, dy, nx, ny, n1, n2) {
+  const n = normalize(nx, ny);
+  let dot = dx*n.x + dy*n.y;
+  // Ensure normal points against incoming ray
+  if(dot > 0) { n.x = -n.x; n.y = -n.y; dot = -dot; }
+  const ratio = n1 / n2;
+  const cos1 = -dot;
+  const sin2sq = ratio*ratio*(1 - cos1*cos1);
+  if(sin2sq > 1) return null; // TIR
+  const cos2 = Math.sqrt(1 - sin2sq);
+  return {
+    x: ratio*dx + (ratio*cos1 - cos2)*n.x,
+    y: ratio*dy + (ratio*cos1 - cos2)*n.y,
+  };
+}
+
+function reflect(dx, dy, nx, ny) {
+  const n = normalize(nx, ny);
+  const dot = dx*n.x + dy*n.y;
+  return { x: dx - 2*dot*n.x, y: dy - 2*dot*n.y };
+}
+
+// ── RAY TRACE ─────────────────────────────────────────────────────────────
+function traceRay(startX, startY, dirX, dirY) {
+  const segments = [];
+  let x = startX, y = startY, dx = dirX, dy = dirY;
+  let insideObj = null; // spåra vilket objekt vi är inuti
+  let bounces = 0;
+
+  while(bounces < MAX_BOUNCES) {
+    const hit = castRay(x, y, dx, dy, null, insideObj);
+
+    if(!hit) {
+      // Ray goes to infinity
+      const ex = x + dx * MAX_RAY_LEN, ey = y + dy * MAX_RAY_LEN;
+      segments.push({x1:x,y1:y,x2:ex,y2:ey,tir:false});
+      break;
+    }
+
+    segments.push({x1:x,y1:y,x2:hit.x,y2:hit.y,tir:false});
+    x = hit.x; y = hit.y;
+    bounces++;
+
+    const obj = hit.obj;
+    const isMirror = obj.kind === 'mirror';
+
+    if(isMirror) {
+      const r = reflect(dx, dy, hit.nx, hit.ny);
+      dx = r.x; dy = r.y;
+      const len = Math.sqrt(dx*dx+dy*dy);
+      dx /= len; dy /= len;
+      // small nudge
+      x += dx*0.5; y += dy*0.5;
+    } else {
+      // Refractor
+      const entering = insideObj !== obj.id;
+      const n1 = entering ? N_AIR : N_GLASS;
+      const n2 = entering ? N_GLASS : N_AIR;
+      const refr = refract(dx, dy, hit.nx, hit.ny, n1, n2);
+
+      if(!refr) {
+        // TIR
+        const r = reflect(dx, dy, hit.nx, hit.ny);
+        dx = r.x; dy = r.y;
+        const len = Math.sqrt(dx*dx+dy*dy);
+        dx /= len; dy /= len;
+        x += dx*0.5; y += dy*0.5;
+        segments[segments.length-1].tir = true;
+      } else {
+        dx = refr.x; dy = refr.y;
+        const len = Math.sqrt(dx*dx+dy*dy);
+        dx /= len; dy /= len;
+        insideObj = entering ? obj.id : null;
+        x += dx*0.5; y += dy*0.5;
+      }
+    }
+
+    // Exit canvas bounds
+    if(x < -50 || x > canvas.width+50 || y < -50 || y > canvas.height+50) break;
+  }
+
+  return segments;
+}
+
+// ── RENDER ─────────────────────────────────────────────────────────────────
+function render() {
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // Rita objekt
+  for(const obj of state.objects) {
+    drawObject(obj, obj === state.selected);
+  }
+
+  // Draw laser source
+  drawLaserSource();
+
+  // Draw rays
+  if(state.laserOn) {
+    drawRays();
+  }
+}
+
+function drawLaserSource() {
+  const lx = state.laserX;
+  const cy = canvas.height / 2;
+  const color = state.rayColor === 'green' ? '#39ff6a' : '#ff4060';
+
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = '#111318';
+  ctx.lineWidth = 1.5;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 8;
+
+  // Body
+  ctx.beginPath();
+  ctx.roundRect(lx-22, cy-14, 30, 28, 4);
+  ctx.fill();
+  ctx.stroke();
+
+  // Emitter tip
+  ctx.beginPath();
+  ctx.arc(lx+10, cy, 4, 0, Math.PI*2);
+  ctx.fillStyle = color;
+  ctx.fill();
+
+  // Label
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#7a8faa';
+  ctx.font = '9px "Share Tech Mono"';
+  ctx.textAlign = 'center';
+  ctx.fillText('LASER', lx-7, cy+24);
+  ctx.restore();
+}
+
+function getRayOrigins() {
+  const cy = canvas.height / 2;
+  const lx = state.laserX + 14;
+  const count = state.rayCount;
+  const origins = [];
+  if(count === 1) return [{x: lx, y: cy}];
+  const half = Math.floor(count/2);
+  for(let i=-half; i<=half; i++) {
+    if(count % 2 === 0 && i === 0) continue;
+    origins.push({x: lx, y: cy + i * RAY_SPACING});
+  }
+  return origins;
+}
+
+function drawRays() {
+  const origins = getRayOrigins();
+  const color = state.rayColor === 'green' ? '#39ff6a' : '#ff4060';
+  const glowColor = state.rayColor === 'green' ? '#39ff6a' : '#ff4060';
+
+  for(const o of origins) {
+    const segs = traceRay(o.x, o.y, 1, 0);
+    for(const seg of segs) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.5;
+      ctx.shadowColor = glowColor;
+      ctx.shadowBlur = 10;
+      ctx.globalAlpha = 0.9;
+      ctx.beginPath();
+      ctx.moveTo(seg.x1, seg.y1);
+      ctx.lineTo(seg.x2, seg.y2);
+      ctx.stroke();
+      // Second brighter core
+      ctx.lineWidth = 0.6;
+      ctx.strokeStyle = '#ffffff';
+      ctx.shadowBlur = 0;
+      ctx.globalAlpha = 0.5;
+      ctx.beginPath();
+      ctx.moveTo(seg.x1, seg.y1);
+      ctx.lineTo(seg.x2, seg.y2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+}
+
+function drawObject(obj, selected) {
+  ctx.save();
+  ctx.translate(obj.x, obj.y);
+  ctx.rotate(obj.angle);
+
+  if(obj.type === 'flat-mirror') {
+    drawFlatMirror(obj);
+  } else if(obj.type === 'concave-mirror' || obj.type === 'convex-mirror') {
+    drawCurvedMirror(obj);
+  } else {
+    drawRefractor(obj);
+  }
+
+  if(selected) {
+    drawSelectionRing(obj);
+  }
+  ctx.restore();
+}
+
+function drawRefractor(obj) {
+  const poly = getLocalPolygon(obj);
+  if(poly.length < 2) return;
+
+  ctx.beginPath();
+  ctx.moveTo(poly[0].x, poly[0].y);
+  for(let i=1;i<poly.length;i++) ctx.lineTo(poly[i].x, poly[i].y);
+  ctx.closePath();
+
+  ctx.fillStyle = 'rgba(0,180,255,0.10)';
+  ctx.fill();
+  ctx.strokeStyle = '#00b4ff';
+  ctx.lineWidth = 1.5;
+  ctx.shadowColor = '#00b4ff';
+  ctx.shadowBlur = 6;
+  ctx.stroke();
+}
+
+function drawFlatMirror(obj) {
+  const hw = obj.w/2, hh = obj.h/2;
+  ctx.fillStyle = 'rgba(255,184,48,0.15)';
+  ctx.strokeStyle = '#ffb830';
+  ctx.lineWidth = 2.5;
+  ctx.shadowColor = '#ffb830';
+  ctx.shadowBlur = 8;
+  ctx.fillRect(-hw, -hh, obj.w, obj.h);
+  ctx.strokeRect(-hw, -hh, obj.w, obj.h);
+
+  // Hatch lines on back
+  ctx.save();
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(255,184,48,0.25)';
+  ctx.lineWidth = 1;
+  ctx.shadowBlur = 0;
+  for(let i=-100;i<100;i+=6) {
+    ctx.beginPath(); ctx.moveTo(i, -hh); ctx.lineTo(i+hh, hh); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawCurvedMirror(obj) {
+  const { r, span, concave } = obj;
+  const half = span / 2;
+  const baseVinkel = concave ? Math.PI : 0;
+
+  ctx.strokeStyle = '#ffb830';
+  ctx.lineWidth = 3;
+  ctx.shadowColor = '#ffb830';
+  ctx.shadowBlur = 8;
+  ctx.lineCap = 'round';
+
+  ctx.beginPath();
+  for(let i=0;i<=80;i++){
+    const t = -half + i*(span/80);
+    const a = baseVinkel + t;
+    const px = r * Math.cos(a), py = r * Math.sin(a);
+    i===0 ? ctx.moveTo(px,py) : ctx.lineTo(px,py);
+  }
+  ctx.stroke();
+
+  // Hatch marks on reflecting side
+  ctx.strokeStyle = 'rgba(255,184,48,0.3)';
+  ctx.lineWidth = 1;
+  ctx.shadowBlur = 0;
+  for(let i=0;i<=12;i++){
+    const t = -half + i*(span/12);
+    const a = baseVinkel + t;
+    const px = r * Math.cos(a), py = r * Math.sin(a);
+    const nx = Math.cos(a), ny = Math.sin(a);
+    const sign = concave ? -1 : 1;
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    ctx.lineTo(px + sign*nx*8, py + sign*ny*8);
+    ctx.stroke();
+  }
+}
+
+function drawSelectionRing(obj) {
+  ctx.strokeStyle = '#00e5ff';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4,4]);
+  ctx.shadowColor = '#00e5ff';
+  ctx.shadowBlur = 8;
+  const r = getBoundingRadius(obj) + 12;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI*2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function getBoundingRadius(obj) {
+  if(obj.type === 'concave-mirror' || obj.type === 'convex-mirror') return obj.r;
+  if(obj.type === 'semicircle') return obj.r;
+  const poly = getLocalPolygon(obj);
+  let max = 0;
+  for(const p of poly) max = Math.max(max, Math.sqrt(p.x*p.x+p.y*p.y));
+  return max;
+}
+
+// ── HIT TEST ───────────────────────────────────────────────────────────────
+function pointInObject(px, py, obj) {
+  if(obj.type === 'concave-mirror' || obj.type === 'convex-mirror') {
+    // Hit test curved mirror: within 12px of arc
+    const pts = getMirrorArcSamples(obj, 80);
+    for(let i=0;i<pts.length-1;i++){
+      const d = distToSegment(px, py, pts[i].x, pts[i].y, pts[i+1].x, pts[i+1].y);
+      if(d < 10) return true;
+    }
+    return false;
+  }
+  const poly = getPolygon(obj);
+  if(poly.length < 3) {
+    // Line-like (flat mirror)
+    for(let i=0;i<poly.length-1;i++){
+      if(distToSegment(px,py,poly[i].x,poly[i].y,poly[i+1].x,poly[i+1].y) < 8) return true;
+    }
+    return false;
+  }
+  return pointInPoly(px, py, poly);
+}
+
+function pointInPoly(px, py, poly) {
+  let inside = false;
+  for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+    const xi=poly[i].x, yi=poly[i].y, xj=poly[j].x, yj=poly[j].y;
+    if(((yi>py)!==(yj>py)) && (px < (xj-xi)*(py-yi)/(yj-yi)+xi)) inside=!inside;
+  }
+  return inside;
+}
+
+function distToSegment(px,py,ax,ay,bx,by){
+  const dx=bx-ax,dy=by-ay;
+  const len2=dx*dx+dy*dy;
+  if(len2===0) return Math.hypot(px-ax,py-ay);
+  const t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/len2));
+  return Math.hypot(px-(ax+t*dx),py-(ay+t*dy));
+}
+
+// ── INTERACTION ────────────────────────────────────────────────────────────
+canvas.addEventListener('mousedown', e => {
+  const {x, y} = canvasPos(e);
+  // Kolla objekt bakifrån (överst först)
+  for(let i=state.objects.length-1;i>=0;i--){
+    if(pointInObject(x, y, state.objects[i])) {
+      selectObj(state.objects[i]);
+      state.dragging = state.objects[i];
+      state.dragOffX = x - state.objects[i].x;
+      state.dragOffY = y - state.objects[i].y;
+      canvas.classList.add('dragging');
+      render();
+      return;
+    }
+  }
+  // Deselect
+  selectObj(null);
+  render();
+});
+
+canvas.addEventListener('mousemove', e => {
+  const {x, y} = canvasPos(e);
+  if(state.dragging) {
+    state.dragging.x = x - state.dragOffX;
+    state.dragging.y = y - state.dragOffY;
+    render();
+    updateInfoPanel();
+    return;
+  }
+  // Hover cursor
+  let hov = false;
+  for(const obj of state.objects) {
+    if(pointInObject(x, y, obj)) { hov = true; break; }
+  }
+  canvas.classList.toggle('hover-obj', hov);
+  canvas.classList.remove('dragging');
+});
+
+canvas.addEventListener('mouseup', () => {
+  state.dragging = null;
+  canvas.classList.remove('dragging');
+});
+
+canvas.addEventListener('mouseleave', () => {
+  state.dragging = null;
+  canvas.classList.remove('dragging');
+});
+
+// Touch support
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const t = e.touches[0];
+  const me = new MouseEvent('mousedown', {clientX: t.clientX, clientY: t.clientY});
+  canvas.dispatchEvent(me);
+}, {passive:false});
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  const t = e.touches[0];
+  const me = new MouseEvent('mousemove', {clientX: t.clientX, clientY: t.clientY});
+  canvas.dispatchEvent(me);
+}, {passive:false});
+canvas.addEventListener('touchend', e => {
+  e.preventDefault();
+  canvas.dispatchEvent(new MouseEvent('mouseup'));
+}, {passive:false});
+
+function canvasPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+
+// ── CONTROLS ───────────────────────────────────────────────────────────────
+function toggleLaser() {
+  state.laserOn = !state.laserOn;
+  const btn = document.getElementById('btn-laser');
+  const dot = document.getElementById('laser-dot');
+  const st = document.getElementById('laser-status');
+  if(state.laserOn) {
+    btn.textContent = 'PÅ';
+    btn.className = 'btn laser-on';
+    dot.style.cssText = 'background:var(--green);box-shadow:0 0 4px var(--green)';
+    st.textContent = 'LASER PÅ';
+  } else {
+    btn.textContent = 'AV';
+    btn.className = 'btn';
+    dot.style.cssText = 'background:var(--text2)';
+    st.textContent = 'LASER AV';
+  }
+  render();
+}
+
+function setRayCount(n) {
+  state.rayCount = n;
+  [1,3,5].forEach(v => {
+    document.getElementById('rc'+v).classList.toggle('active', v===n);
+  });
+  render();
+}
+
+function setRayColor(c) {
+  state.rayColor = c;
+  document.getElementById('col-green').classList.toggle('active', c==='green');
+  document.getElementById('col-red').classList.toggle('active', c==='red');
+  render();
+}
+
+function rotateSelected(val) {
+  document.getElementById('rot-val').textContent = val + '°';
+  if(state.selected) {
+    state.selected.angle = (val * Math.PI) / 180;
+    render();
+    updateInfoPanel();
+  }
+}
+
+function deleteSelected() {
+  if(!state.selected) return;
+  state.objects = state.objects.filter(o => o !== state.selected);
+  selectObj(null);
+  render();
+  updateStatus();
+}
+
+function clearAll() {
+  state.objects = [];
+  selectObj(null);
+  render();
+  updateStatus();
+}
+
+function selectObj(obj) {
+  state.selected = obj;
+  const slider = document.getElementById('rot-slider');
+  if(obj) {
+    const deg = Math.round((obj.angle * 180) / Math.PI) % 360;
+    const normDeg = deg < 0 ? deg + 360 : deg;
+    slider.value = normDeg;
+    document.getElementById('rot-val').textContent = normDeg + '°';
+    showInfoPanel(obj);
+  } else {
+    hideInfoPanel();
+  }
+  updateStatus();
+}
+
+function updateStatus() {
+  document.getElementById('obj-count').textContent =
+    state.objects.length + (state.objects.length===1 ? ' objekt' : ' objekt');
+}
+
+const TYPE_LABELS = {
+  'convex-lens':'Konvex lins','concave-lens':'Konkav lins',
+  'rect-prism':'Rektangulärt block','trapezoid':'Trapetsprisma',
+  'right-prism':'Rätvinkligt prisma','semicircle':'Halvcirkel',
+  'flat-mirror':'Plan spegel','concave-mirror':'Konkav spegel','convex-mirror':'Konvex spegel',
+};
+
+function showInfoPanel(obj) {
+  const panel = document.getElementById('info-panel');
+  panel.style.display = 'block';
+  document.getElementById('ip-name').textContent = TYPE_LABELS[obj.type] || obj.type;
+  document.getElementById('ip-n').textContent = obj.n ? obj.n.toFixed(2) : '—';
+  document.getElementById('ip-type').textContent = obj.kind === 'mirror' ? 'Spegel' : 'Refraktiv';
+  updateInfoPanel();
+}
+
+function updateInfoPanel() {
+  if(!state.selected) return;
+  const deg = Math.round((state.selected.angle * 180 / Math.PI) + 360) % 360;
+  document.getElementById('ip-angle').textContent = deg + '°';
+}
+
+function hideInfoPanel() {
+  document.getElementById('info-panel').style.display = 'none';
+}
+
+// ── KEYBOARD ───────────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if(e.key === 'Delete' || e.key === 'Backspace') {
+    if(document.activeElement === document.body || document.activeElement === canvas) {
+      deleteSelected();
+    }
+  }
+  if(e.key === 'Escape') { selectObj(null); render(); }
+});
+
+// ── INITIAL DEMO SETUP ─────────────────────────────────────────────────────
+function setupDemo() {
+  // Place a convex lens and a flat mirror as demo
+  const demo1 = makeComponent('convex-lens');
+  demo1.x = canvas.width * 0.45;
+  demo1.y = canvas.height / 2;
+  state.objects.push(demo1);
+
+  const demo2 = makeComponent('rect-prism');
+  demo2.x = canvas.width * 0.65;
+  demo2.y = canvas.height / 2 + 30;
+  demo2.angle = 0.25;
+  state.objects.push(demo2);
+
+  updateStatus();
+  render();
+}
+
+// Run after first resize
+setTimeout(setupDemo, 50);
+</script>
+</body>
+</html>

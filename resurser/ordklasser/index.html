@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ordklassjakten - Collage</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Inter:wght@400;700;900&display=swap');
+        
+        :root {
+            --paper-color: #f4f1ea;
+            --grid-color: rgba(0, 0, 0, 0.05);
+            --tape-color: #a3b18a;
+            --note-color: #d8c2a4;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--paper-color);
+            background-image: 
+                linear-gradient(var(--grid-color) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+            background-size: 30px 30px;
+            color: #333;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        .typewriter {
+            font-family: 'Courier Prime', monospace;
+        }
+
+        .scrapbook-card {
+            background: white;
+            position: relative;
+            box-shadow: 2px 5px 15px rgba(0,0,0,0.08);
+            border-radius: 2px;
+        }
+
+        .scrapbook-card::before {
+            content: "";
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 25px;
+            height: 25px;
+            background-color: #708d81;
+            border-radius: 50%;
+            opacity: 0.8;
+            z-index: 20;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        .torn-edge {
+            clip-path: polygon(0% 0%, 100% 0%, 100% 95%, 98% 98%, 95% 96%, 92% 99%, 88% 95%, 85% 98%, 80% 95%, 75% 99%, 70% 95%, 65% 98%, 60% 96%, 55% 99%, 50% 95%, 45% 98%, 40% 96%, 35% 99%, 30% 95%, 25% 98%, 20% 96%, 15% 99%, 10% 95%, 5% 98%, 0% 96%);
+        }
+
+        .word-note {
+            background-color: var(--note-color);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            cursor: grab;
+            font-family: 'Courier Prime', monospace;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 0.5rem;
+            user-select: none;
+            touch-action: none;
+            z-index: 30;
+        }
+
+        .word-note:active {
+            cursor: grabbing;
+            transform: scale(1.1) rotate(0deg) !important;
+            box-shadow: 5px 10px 20px rgba(0,0,0,0.2);
+            z-index: 100;
+        }
+
+        .drop-zone {
+            background-color: white;
+            border: 2px dashed #ccc;
+            transition: all 0.3s ease;
+            min-height: 140px;
+            width: 160px;
+        }
+
+        .drop-zone.active-hover {
+            border-color: #708d81;
+            background-color: #f0f4f2;
+            transform: scale(1.02);
+        }
+
+        .sorted-word {
+            background-color: #a3b18a;
+            color: white;
+            font-family: 'Courier Prime', monospace;
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            margin: 1px;
+            border-radius: 2px;
+            display: inline-block;
+            transform: rotate(-1deg);
+        }
+
+        .wrong {
+            background-color: #e07a5f !important;
+            color: white !important;
+            animation: shake 0.4s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-3deg); }
+            75% { transform: rotate(3deg); }
+        }
+
+        .center-heading {
+            border: 2px solid #555;
+            padding: 5px 15px;
+            border-radius: 50% 45% 52% 48% / 48% 52% 50% 50%;
+            display: inline-block;
+        }
+
+        input[type="range"] {
+            accent-color: #708d81;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-4">
+
+    <!-- Header -->
+    <header id="main-header" class="text-center mb-4 mt-6">
+        <h1 class="text-4xl font-bold typewriter mb-1 tracking-tight">Ordklass<span class="center-heading ml-2">Jakten</span></h1>
+    </header>
+
+    <!-- Main Container -->
+    <main class="w-full max-w-7xl flex-grow relative flex flex-col">
+        
+        <!-- View: Settings -->
+        <div id="settings-view" class="bg-white/60 backdrop-blur-sm p-8 rounded-lg border border-gray-200 shadow-lg overflow-y-auto max-h-[85vh]">
+            <div class="text-center max-w-2xl mx-auto">
+                <h2 class="text-3xl font-bold typewriter mb-6">Inställningar</h2>
+                
+                <div class="space-y-6 mb-8 text-left bg-white/40 p-6 rounded-xl border border-gray-100">
+                    <div>
+                        <label class="block typewriter font-bold mb-3 text-sm">Välj Spelläge:</label>
+                        <div class="grid grid-cols-2 gap-4">
+                            <button id="mode-find" onclick="setMode('find')" class="p-3 border-2 border-gray-800 bg-gray-800 text-white typewriter font-bold rounded text-sm">Hitta rätt</button>
+                            <button id="mode-sort" onclick="setMode('sort')" class="p-3 border-2 border-gray-300 typewriter font-bold rounded hover:border-gray-800 transition text-sm">Kategorisera</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block typewriter font-bold mb-2 text-sm">Välj ordklasser:</label>
+                        <div id="ordklasser-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
+                            <!-- JS generated -->
+                        </div>
+                        <div class="flex gap-4">
+                            <button onclick="toggleAll(true)" class="text-xs typewriter font-bold border-b border-gray-800">Alla</button>
+                            <button onclick="toggleAll(false)" class="text-xs typewriter font-bold border-b border-gray-800">Ingen</button>
+                        </div>
+                    </div>
+
+                    <div id="range-settings" class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div>
+                            <label class="block typewriter font-bold mb-2 text-sm">Antal ord totalt: <span id="val-total">20</span></label>
+                            <input type="range" id="input-total" min="4" max="20" value="20" step="1" class="w-full" oninput="updateVal('total')">
+                            <div class="flex justify-between text-[10px] typewriter mt-1"><span>4</span><span>20</span></div>
+                        </div>
+                        <div id="wrong-count-container">
+                            <label class="block typewriter font-bold mb-2 text-sm">Varav felaktiga ord: <span id="val-wrong">5</span></label>
+                            <input type="range" id="input-wrong" min="1" max="10" value="5" step="1" class="w-full" oninput="updateVal('wrong')">
+                            <div class="flex justify-between text-[10px] typewriter mt-1"><span>1</span><span>10</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="startGame()" class="px-12 py-4 bg-gray-900 text-white text-xl font-bold typewriter hover:bg-gray-800 shadow-xl transition transform hover:scale-105">
+                    Starta Övningen
+                </button>
+            </div>
+        </div>
+
+        <!-- View: Game -->
+        <div id="game-view" class="hidden flex-grow flex flex-col items-center justify-start relative w-full">
+            <button onclick="showSettings()" class="absolute top-0 left-0 text-xs typewriter font-bold border-b-2 border-gray-800 hover:text-gray-500 transition z-50">
+                ← TILL MENYN
+            </button>
+
+            <!-- Mode: Find Rätt -->
+            <div id="mode-find-container" class="hidden w-full h-full flex flex-col items-center">
+                <div id="board-area" class="relative w-full max-w-4xl flex-grow flex items-center justify-center">
+                    <div class="z-20 p-8 scrapbook-card torn-edge w-56 h-56 flex flex-col items-center justify-center text-center shadow-2xl rotate-1">
+                        <span class="typewriter text-xs text-gray-500 mb-2">Klicka på alla:</span>
+                        <h2 id="target-name" class="text-2xl font-black typewriter leading-none">SUBSTANTIV</h2>
+                        <div id="mistakes-counter" class="mt-4 font-bold text-gray-400 typewriter tracking-widest uppercase text-xs">Hittade: 0/0</div>
+                    </div>
+                    <div id="words-container-find" class="absolute inset-0"></div>
+                </div>
+            </div>
+
+            <!-- Mode: Sort (Drag n Drop) -->
+            <div id="mode-sort-container" class="hidden w-full flex-grow flex flex-col overflow-hidden">
+                <div id="words-container-sort" class="flex-grow relative w-full overflow-hidden">
+                    <!-- Words float here -->
+                </div>
+                
+                <div id="drop-zones-container" class="flex flex-wrap justify-center gap-3 p-4 border-t border-dashed border-gray-300 bg-white/30 overflow-x-auto">
+                    <!-- Drop zones here -->
+                </div>
+            </div>
+
+            <!-- Feedback area -->
+            <div id="feedback-message" class="h-6 mt-2 text-sm typewriter font-bold text-center"></div>
+        </div>
+    </main>
+
+    <!-- Success Modal -->
+    <div id="success-overlay" class="fixed inset-0 bg-black/40 backdrop-blur-sm hidden z-[100] flex items-center justify-center p-6">
+        <div class="bg-white p-10 scrapbook-card torn-edge max-w-md w-full text-center rotate-1">
+            <div class="text-5xl mb-4">✨</div>
+            <h2 class="text-3xl font-bold typewriter mb-2">Snyggt jobbat!</h2>
+            <p class="text-md typewriter text-gray-600 mb-8">Ni har sorterat alla 20 ord!</p>
+            <button onclick="nextRound()" class="w-full py-4 bg-gray-900 text-white font-bold typewriter text-lg hover:bg-gray-700 transition">
+                SPELA IGEN →
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const ordklasser = {
+            substantiv: { name: "Substantiv", words: ["Häst", "Boll", "Skola", "Glädje", "Lampa", "Vänskap", "Stad", "Kaffe", "Träd", "Bil", "Moln", "Tanke", "Bok", "Fönster", "Hav", "Himmel", "Katt", "Penna", "Dator", "Skog"] },
+            verb: { name: "Verb", words: ["Springa", "Läsa", "Sova", "Skratta", "Tänka", "Äta", "Hoppa", "Skriva", "Hör", "Drömma", "Måla", "Dansa", "Sjunga", "Cykla", "Vänta", "Leka", "Kasta", "Tala", "Gå", "Flyga"] },
+            adjektiv: { name: "Adjektiv", words: ["Grön", "Snabb", "Gammal", "Vacker", "Liten", "Glad", "Trött", "Mjuk", "Dyr", "Stark", "Hög", "Lugn", "Pigg", "Arg", "Varm", "Kall", "Blå", "Lång", "Kort", "Rolig"] },
+            pronomen: { name: "Pronomen", words: ["Jag", "Denna", "Vi", "Någon", "Vem", "Honom", "Varandra", "Min", "Vår", "Sina", "Ingen", "Alla", "Du", "Henne", "Mig", "Deras", "Oss", "Ert", "De", "Hon"] },
+            adverb: { name: "Adverb", words: ["Snabbt", "Här", "Nu", "Kanske", "Inte", "Ofta", "Mycket", "Gärna", "Aldrig", "Ute", "Hemma", "Ibland", "Långsamt", "Där", "Då", "Alltid", "Snart", "Väl", "Nyss", "Sedan"] },
+            prepositioner: { name: "Prepositioner", words: ["I", "På", "Under", "Bakom", "Till", "Från", "Med", "Genom", "Hos", "Mellan", "Över", "Framför", "Bredvid", "Mot", "Efter", "Före", "Inuti", "Om", "Utan", "Bland"] },
+            räkneord: { name: "Räkneord", words: ["Tre", "Första", "Miljon", "Sjunde", "Noll", "Hundra", "Båda", "Tjugo", "Femte", "Åtta", "Tolv", "En", "Fjärde", "Nionde", "Tusen", "Andra", "Sjutton", "Fem", "Tio", "Sjätte"] },
+            interjektioner: { name: "Interjektioner", words: ["Hoppsan", "Oj", "Hej", "Nej", "Aj", "Usch", "Wow", "Ja", "Pust", "Tja", "Mums", "Pang", "Bom", "Schh", "Hallå", "Fy", "Blä", "Ojdå", "Heja", "Tack"] },
+            konjunktioner: { name: "Konjunktioner", words: ["Och", "Men", "Eller", "Utan", "Fast", "Både", "Varken", "Antingen", "Ty", "För", "Samt", "Även", "Dels", "Liksom", "Eftersom", "Tills", "Medan", "Om", "Så"] }
+        };
+
+        let activeClasses = [];
+        let currentGameMode = 'sort'; // Default to sort mode
+        let currentTarget = null;
+        let currentWords = [];
+        let foundCount = 0;
+        let totalToFind = 0;
+        let gameOver = false;
+
+        let configTotal = 20;
+        let configWrong = 5;
+
+        let draggedElement = null;
+        let dragOffset = { x: 0, y: 0 };
+
+        function setMode(mode) {
+            currentGameMode = mode;
+            document.getElementById('mode-find').className = mode === 'find' ? "p-3 border-2 border-gray-800 bg-gray-800 text-white typewriter font-bold rounded text-sm" : "p-3 border-2 border-gray-300 typewriter font-bold rounded hover:border-gray-800 transition text-sm";
+            document.getElementById('mode-sort').className = mode === 'sort' ? "p-3 border-2 border-gray-800 bg-gray-800 text-white typewriter font-bold rounded text-sm" : "p-3 border-2 border-gray-300 typewriter font-bold rounded hover:border-gray-800 transition text-sm";
+            document.getElementById('wrong-count-container').style.opacity = mode === 'find' ? '1' : '0.3';
+            document.getElementById('wrong-count-container').style.pointerEvents = mode === 'find' ? 'auto' : 'none';
+        }
+
+        function updateVal(type) {
+            if (type === 'total') {
+                configTotal = parseInt(document.getElementById('input-total').value);
+                document.getElementById('val-total').innerText = configTotal;
+                if (configWrong >= configTotal) {
+                    configWrong = configTotal - 1;
+                    document.getElementById('input-wrong').value = configWrong;
+                    document.getElementById('val-wrong').innerText = configWrong;
+                }
+                document.getElementById('input-wrong').max = Math.floor(configTotal / 2);
+            } else {
+                configWrong = parseInt(document.getElementById('input-wrong').value);
+                document.getElementById('val-wrong').innerText = configWrong;
+            }
+        }
+
+        const grid = document.getElementById('ordklasser-grid');
+        Object.keys(ordklasser).forEach(key => {
+            const label = document.createElement('label');
+            label.className = "flex items-center p-2 bg-white/50 border-2 border-gray-300 cursor-pointer hover:border-gray-800 transition-all rounded";
+            label.innerHTML = `
+                <input type="checkbox" value="${key}" checked class="hidden peer">
+                <div class="w-4 h-4 border-2 border-gray-400 mr-2 flex items-center justify-center peer-checked:bg-gray-800 peer-checked:border-gray-800 transition">
+                    <svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                </div>
+                <span class="font-bold typewriter text-gray-700 text-[10px] sm:text-xs">${ordklasser[key].name}</span>
+            `;
+            grid.appendChild(label);
+        });
+
+        function toggleAll(status) {
+            document.querySelectorAll('#ordklasser-grid input').forEach(cb => cb.checked = status);
+        }
+
+        function startGame() {
+            activeClasses = Array.from(document.querySelectorAll('#ordklasser-grid input:checked')).map(cb => cb.value);
+            if (activeClasses.length < 2) {
+                alert("Välj minst två ordklasser!"); return;
+            }
+            document.getElementById('settings-view').classList.add('hidden');
+            document.getElementById('game-view').classList.remove('hidden');
+            document.getElementById('main-header').classList.add('hidden');
+            nextRound();
+        }
+
+        function showSettings() {
+            document.getElementById('game-view').classList.add('hidden');
+            document.getElementById('settings-view').classList.remove('hidden');
+            document.getElementById('success-overlay').classList.add('hidden');
+            document.getElementById('main-header').classList.remove('hidden');
+        }
+
+        function nextRound() {
+            foundCount = 0;
+            gameOver = false;
+            document.getElementById('success-overlay').classList.add('hidden');
+            document.getElementById('feedback-message').innerText = "";
+            document.getElementById('feedback-message').className = "h-6 mt-2 text-sm typewriter font-bold text-center";
+            
+            if (currentGameMode === 'find') {
+                document.getElementById('mode-find-container').classList.remove('hidden');
+                document.getElementById('mode-sort-container').classList.add('hidden');
+                initFindMode();
+            } else {
+                document.getElementById('mode-find-container').classList.add('hidden');
+                document.getElementById('mode-sort-container').classList.remove('hidden');
+                initSortMode();
+            }
+        }
+
+        function initFindMode() {
+            currentTarget = activeClasses[Math.floor(Math.random() * activeClasses.length)];
+            document.getElementById('target-name').innerText = ordklasser[currentTarget].name.toUpperCase();
+            totalToFind = configTotal - configWrong;
+            document.getElementById('mistakes-counter').innerText = `HITTADE: 0/${totalToFind}`;
+
+            let targetWords = [];
+            let correctPool = [...ordklasser[currentTarget].words];
+            for(let i=0; i<totalToFind; i++) {
+                if (correctPool.length === 0) break;
+                const idx = Math.floor(Math.random() * correctPool.length);
+                targetWords.push({ text: correctPool.splice(idx, 1)[0], type: currentTarget, isTarget: true });
+            }
+
+            let otherClasses = activeClasses.filter(c => c !== currentTarget);
+            for(let i=0; i<configWrong; i++) {
+                const randomClass = otherClasses[Math.floor(Math.random() * otherClasses.length)];
+                const word = ordklasser[randomClass].words[Math.floor(Math.random() * ordklasser[randomClass].words.length)];
+                targetWords.push({ text: word, type: randomClass, isTarget: false });
+            }
+
+            targetWords.sort(() => Math.random() - 0.5);
+            currentWords = targetWords;
+            renderFindWords();
+        }
+
+        function initSortMode() {
+            let targetWords = [];
+            totalToFind = configTotal;
+            
+            for(let i=0; i<configTotal; i++) {
+                const randomClass = activeClasses[Math.floor(Math.random() * activeClasses.length)];
+                const pool = ordklasser[randomClass].words;
+                const word = pool[Math.floor(Math.random() * pool.length)];
+                targetWords.push({ text: word, type: randomClass });
+            }
+
+            currentWords = targetWords;
+            renderSortMode();
+        }
+
+        function renderFindWords() {
+            const container = document.getElementById('words-container-find');
+            container.innerHTML = '';
+            const radiusX = container.offsetWidth * 0.4;
+            const radiusY = container.offsetHeight * 0.35;
+            const centerX = container.offsetWidth / 2;
+            const centerY = container.offsetHeight / 2;
+
+            currentWords.forEach((wordObj, i) => {
+                const angle = (i * (360 / currentWords.length)) * (Math.PI / 180);
+                const x = centerX + radiusX * Math.cos(angle) - 50;
+                const y = centerY + radiusY * Math.sin(angle) - 30;
+                const rot = Math.random() * 10 - 5;
+
+                const note = document.createElement('div');
+                note.className = "word-note scrapbook-card torn-edge absolute w-24 md:w-28 h-14 shadow-lg text-xs";
+                note.style.left = `${x}px`;
+                note.style.top = `${y}px`;
+                note.style.transform = `rotate(${rot}deg)`;
+                note.innerText = wordObj.text;
+                note.onclick = () => {
+                    if (gameOver || note.classList.contains('correct') || note.classList.contains('wrong')) return;
+                    if (wordObj.isTarget) {
+                        note.classList.add('correct');
+                        foundCount++;
+                        document.getElementById('mistakes-counter').innerText = `HITTADE: ${foundCount}/${totalToFind}`;
+                        if (foundCount === totalToFind) {
+                            gameOver = true;
+                            setTimeout(() => document.getElementById('success-overlay').classList.remove('hidden'), 600);
+                        }
+                    } else {
+                        note.classList.add('wrong');
+                        document.getElementById('feedback-message').innerText = `"${wordObj.text}" är ett ${ordklasser[wordObj.type].name.toLowerCase()}!`;
+                        document.getElementById('feedback-message').className = "h-6 mt-2 text-sm typewriter font-bold text-center text-red-600";
+                        setTimeout(() => {
+                            note.classList.remove('wrong');
+                            document.getElementById('feedback-message').innerText = "";
+                        }, 2000);
+                    }
+                };
+                container.appendChild(note);
+            });
+        }
+
+        function renderSortMode() {
+            const wordContainer = document.getElementById('words-container-sort');
+            const dropContainer = document.getElementById('drop-zones-container');
+            wordContainer.innerHTML = '';
+            dropContainer.innerHTML = '';
+
+            // Render categories
+            activeClasses.forEach(classKey => {
+                const zone = document.createElement('div');
+                zone.className = "drop-zone scrapbook-card torn-edge flex flex-col items-center justify-start p-2 text-center shadow-md shrink-0";
+                zone.dataset.class = classKey;
+                zone.innerHTML = `
+                    <span class="typewriter text-[8px] uppercase text-gray-400">Ordklass</span>
+                    <div class="typewriter font-bold text-[10px] sm:text-xs mb-1 border-b border-gray-100 pb-1 w-full uppercase">${ordklasser[classKey].name}</div>
+                    <div class="sorted-list flex flex-wrap justify-center content-start gap-1 w-full"></div>
+                `;
+                dropContainer.appendChild(zone);
+            });
+
+            // Scatter words
+            currentWords.forEach((wordObj, i) => {
+                const note = document.createElement('div');
+                note.className = "word-note scrapbook-card torn-edge absolute w-20 md:w-24 h-12 shadow-md text-[10px] sm:text-xs";
+                
+                const x = Math.random() * (wordContainer.offsetWidth - 100);
+                const y = Math.random() * (wordContainer.offsetHeight - 50);
+                const rot = Math.random() * 14 - 7;
+
+                note.style.left = `${x}px`;
+                note.style.top = `${y}px`;
+                note.style.transform = `rotate(${rot}deg)`;
+                note.innerText = wordObj.text;
+                note.dataset.type = wordObj.type;
+
+                note.onpointerdown = onPointerDown;
+                wordContainer.appendChild(note);
+            });
+        }
+
+        function onPointerDown(e) {
+            if (gameOver) return;
+            draggedElement = e.currentTarget;
+            const rect = draggedElement.getBoundingClientRect();
+            dragOffset.x = e.clientX - rect.left;
+            dragOffset.y = e.clientY - rect.top;
+            
+            draggedElement.setPointerCapture(e.pointerId);
+            draggedElement.onpointermove = onPointerMove;
+            draggedElement.onpointerup = onPointerUp;
+            draggedElement.style.zIndex = "1000";
+        }
+
+        function onPointerMove(e) {
+            if (!draggedElement) return;
+            const container = document.getElementById('words-container-sort');
+            const containerRect = container.getBoundingClientRect();
+            
+            let x = e.clientX - containerRect.left - dragOffset.x;
+            let y = e.clientY - containerRect.top - dragOffset.y;
+            
+            draggedElement.style.left = `${x}px`;
+            draggedElement.style.top = `${y}px`;
+
+            const zones = document.querySelectorAll('.drop-zone');
+            zones.forEach(z => {
+                const zRect = z.getBoundingClientRect();
+                if (e.clientX > zRect.left && e.clientX < zRect.right && e.clientY > zRect.top && e.clientY < zRect.bottom) {
+                    z.classList.add('active-hover');
+                } else {
+                    z.classList.remove('active-hover');
+                }
+            });
+        }
+
+        function onPointerUp(e) {
+            if (!draggedElement) return;
+            
+            const zones = document.querySelectorAll('.drop-zone');
+            let droppedSuccessfully = false;
+            
+            zones.forEach(z => {
+                const zRect = z.getBoundingClientRect();
+                if (e.clientX > zRect.left && e.clientX < zRect.right && e.clientY > zRect.top && e.clientY < zRect.bottom) {
+                    checkDrop(draggedElement, z);
+                    droppedSuccessfully = true;
+                }
+                z.classList.remove('active-hover');
+            });
+
+            if (!droppedSuccessfully) {
+                draggedElement.style.zIndex = "30";
+            }
+
+            draggedElement.onpointermove = null;
+            draggedElement.onpointerup = null;
+            draggedElement = null;
+        }
+
+        function checkDrop(note, zone) {
+            const correctType = note.dataset.type;
+            const targetType = zone.dataset.class;
+
+            if (correctType === targetType) {
+                note.remove();
+                
+                const list = zone.querySelector('.sorted-list');
+                const sortedItem = document.createElement('div');
+                sortedItem.className = "sorted-word";
+                sortedItem.innerText = note.innerText;
+                list.appendChild(sortedItem);
+                
+                foundCount++;
+                document.getElementById('feedback-message').innerText = "Snyggt!";
+                document.getElementById('feedback-message').className = "h-6 mt-2 text-sm typewriter font-bold text-center text-green-600";
+                
+                if (foundCount === totalToFind) {
+                    gameOver = true;
+                    setTimeout(() => document.getElementById('success-overlay').classList.remove('hidden'), 600);
+                }
+            } else {
+                note.classList.add('wrong');
+                document.getElementById('feedback-message').innerText = `Nix! ${note.innerText} är ett ${ordklasser[correctType].name.toLowerCase()}.`;
+                document.getElementById('feedback-message').className = "h-6 mt-2 text-sm typewriter font-bold text-center text-red-600";
+                setTimeout(() => {
+                    note.classList.remove('wrong');
+                }, 1000);
+            }
+        }
+
+        window.onresize = () => {
+            if (!document.getElementById('game-view').classList.contains('hidden')) {
+                if (currentGameMode === 'find') renderFindWords();
+                else renderSortMode();
+            }
+        };
+
+        // Initialize display
+        updateVal('total');
+        setMode('sort');
+    </script>
+</body>
+</html>

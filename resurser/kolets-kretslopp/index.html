@@ -1,0 +1,868 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kolets kretslopp – Åk 6</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --panel:#ffffff; --panel-2:#f2f8fc; --ink:#1d2b36; --muted:#4b5d6b; --line:#d6e3ec;
+  --sun:#ffc93c; --sun-ink:#4a3300; --leaf:#2f9e44; --ocean:#1c7ed6;
+  --shadow:0 10px 30px rgba(20,60,90,.22);
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){ --panel:#17232d; --panel-2:#1f2f3c; --ink:#eef4f8; --muted:#a9bccb; --line:#2e4252; --shadow:0 10px 30px rgba(0,0,0,.45); }
+}
+:root[data-theme="dark"]{ --panel:#17232d; --panel-2:#1f2f3c; --ink:#eef4f8; --muted:#a9bccb; --line:#2e4252; --shadow:0 10px 30px rgba(0,0,0,.45); }
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{height:100%;margin:0;overflow:hidden;background:#bfe6ff;color:var(--ink);
+  font-family:"Lexend",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+#scene{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--ocean);outline-offset:3px}
+
+/* Top bar */
+.topbar{position:fixed;left:14px;right:14px;top:calc(env(safe-area-inset-top,0px) + 12px);
+  display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none;z-index:5}
+.brand{pointer-events:auto;background:var(--panel);border-radius:18px;padding:12px 18px 12px 16px;box-shadow:var(--shadow);max-width:420px}
+.brand h1{margin:0;font-size:clamp(20px,2.6vw,28px);font-weight:800;letter-spacing:-.01em;line-height:1.1}
+.brand p{margin:4px 0 8px;font-size:14px;color:var(--muted);line-height:1.4}
+.legend{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--muted);flex-wrap:wrap}
+.ball{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:middle;box-shadow:inset -2px -2px 0 rgba(0,0,0,.2)}
+.ball.c{background:#3b3b3b}.ball.o{background:#e03131;width:11px;height:11px}
+.mol{display:inline-flex;align-items:center;gap:1px}
+.actions{display:flex;gap:8px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end}
+.btn{border:0;border-radius:999px;padding:11px 18px;font-weight:700;font-size:15px;box-shadow:var(--shadow);
+  background:var(--panel);color:var(--ink);transition:transform .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--sun);color:var(--sun-ink)}
+.btn.ghost{box-shadow:none;background:var(--panel-2)}
+
+/* Markers */
+#markers{position:fixed;inset:0;pointer-events:none;z-index:3}
+.marker{position:absolute;left:0;top:0;display:flex;align-items:center;gap:7px;border:0;background:none;padding:0;
+  pointer-events:auto;will-change:transform;transition:opacity .3s}
+.marker .dot{position:relative;width:26px;height:26px;border-radius:50%;background:var(--c);border:4px solid #fff;
+  box-shadow:0 2px 8px rgba(0,0,0,.3);flex:none}
+.marker .dot::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:3px solid var(--c);animation:pulse 1.8s ease-out infinite}
+.marker .name{background:var(--panel);color:var(--ink);padding:5px 12px;border-radius:999px;font-weight:700;font-size:14px;
+  border:2.5px solid var(--c);box-shadow:0 2px 8px rgba(0,0,0,.2);white-space:nowrap}
+.marker:hover .name{background:var(--c);color:#fff}
+.marker.dim{opacity:.25;pointer-events:none}
+.marker.off{display:none}
+@keyframes pulse{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.5);opacity:0}}
+
+/* Concept card */
+#card{position:fixed;right:16px;top:calc(env(safe-area-inset-top,0px) + 96px);width:min(390px,calc(100vw - 32px));
+  max-height:calc(100% - 120px);overflow:auto;background:var(--panel);border-radius:22px;box-shadow:var(--shadow);
+  border-top:10px solid var(--c,#2f9e44);padding:20px 22px 18px;z-index:6;
+  opacity:0;transform:translateX(30px);pointer-events:none;transition:opacity .35s,transform .35s}
+#card.open{opacity:1;transform:none;pointer-events:auto}
+.card-head{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+.icon{width:54px;height:54px;flex:none;border-radius:16px;display:grid;place-items:center;font-size:30px;background:var(--c-soft)}
+.card-head h2{margin:0;font-size:24px;font-weight:800;line-height:1.15}
+.card-head small{display:block;font-size:13px;color:var(--muted);font-weight:500;margin-bottom:2px}
+#card p{font-size:16px;line-height:1.6;margin:0 0 14px}
+.fact{background:var(--c-soft);border-radius:16px;padding:12px 16px 4px}
+.fact h3{margin:0 0 6px;font-size:16px;font-weight:800;color:var(--ink)}
+.fact ul{margin:0;padding-left:20px}
+.fact li{font-size:15px;line-height:1.5;margin-bottom:8px}
+.card-foot{display:flex;justify-content:space-between;gap:8px;margin-top:14px}
+.close-x{position:absolute;right:12px;top:10px;width:36px;height:36px;border-radius:50%;border:0;background:var(--panel-2);color:var(--ink);font-size:20px;line-height:1}
+
+/* Tour panel */
+#tour{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);width:min(760px,calc(100vw - 24px));
+  background:var(--panel);border-radius:24px;box-shadow:var(--shadow);padding:16px 22px 18px;z-index:6;
+  transform:translate(-50%,40px);opacity:0;pointer-events:none;transition:opacity .35s,transform .35s}
+#tour.open{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.steps{list-style:none;display:flex;gap:6px;margin:0 44px 12px 0;padding:0;align-items:center}
+.steps li{flex:1;height:38px;border-radius:12px;background:var(--panel-2);display:grid;place-items:center;font-size:19px;
+  opacity:.5;transition:all .3s;border:2px solid transparent}
+.steps li.done{opacity:.85}
+.steps li.now{opacity:1;background:#fff3c4;border-color:var(--sun);transform:scale(1.08)}
+.tour-body{display:flex;gap:16px;align-items:flex-start}
+.tour-body h2{margin:0 0 6px;font-size:21px;font-weight:800;line-height:1.2}
+.tour-body .count{font-size:13px;color:var(--muted);font-weight:500}
+#tourText{margin:0 0 10px;font-size:16px;line-height:1.6}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-block;background:var(--panel-2);border-radius:999px;padding:6px 12px;font-size:13.5px;font-weight:500}
+.chip.years{background:#2b2b2b;color:#ffd43b;font-weight:700}
+.tour-nav{display:flex;justify-content:space-between;gap:10px;margin-top:14px}
+
+/* Intro */
+#intro{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:rgba(20,60,90,.35);padding:16px;transition:opacity .4s}
+#intro.hide{opacity:0;pointer-events:none}
+.intro-card{background:var(--panel);border-radius:28px;padding:28px 28px 24px;max-width:500px;box-shadow:var(--shadow)}
+.intro-card h1{margin:0 0 4px;font-size:clamp(30px,6vw,42px);font-weight:800;letter-spacing:-.02em;line-height:1.05}
+.intro-card .grade{font-size:14px;color:var(--muted);font-weight:500;margin:0 0 14px}
+.intro-card p{font-size:17px;line-height:1.6;margin:0 0 14px}
+.howto{list-style:none;padding:0;margin:0 0 20px;display:grid;gap:6px;font-size:15px;color:var(--muted)}
+.howto span{display:inline-block;width:28px}
+.intro-actions{display:flex;gap:10px;flex-wrap:wrap}
+.intro-actions .btn{flex:1;min-width:180px;padding:14px 18px;font-size:16px}
+#err{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:30px;font-size:18px;z-index:20;background:#bfe6ff;color:#1d2b36}
+
+@media (max-width:760px){
+  .brand{padding:10px 14px}
+  .brand p{display:none}
+  .legend{font-size:12px}
+  .btn{padding:9px 14px;font-size:14px}
+  .topbar{flex-direction:column;align-items:stretch}
+  .actions{justify-content:flex-start}
+  #card{left:8px;right:8px;width:auto;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);max-height:52%;transform:translateY(30px);padding:18px 18px 14px}
+  #card p{font-size:15px}
+  .marker .name{font-size:12px;padding:3px 9px}
+  .marker .dot{width:22px;height:22px}
+  #tour{padding:12px 14px 14px;max-height:56%;overflow:auto}
+  .steps{margin-right:40px}
+  .steps li{height:30px;font-size:15px}
+  #tourText{font-size:15px}
+  .tour-body h2{font-size:18px}
+}
+@media (prefers-reduced-motion:reduce){
+  .marker .dot::after{animation:none;opacity:.5}
+  *{transition:none!important}
+}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="3D-landskap som visar kolets kretslopp"></canvas>
+<div id="markers"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <h1>Kolets kretslopp</h1>
+    <p>Klicka på de lysande punkterna för att lära dig mer, eller följ kolatomen Kolle på hans resa.</p>
+    <div class="legend" aria-label="Förklaring">
+      <span class="mol"><span class="ball o"></span><span class="ball c"></span><span class="ball o"></span></span>
+      Koldioxid = en kolatom <span class="ball c"></span> + två syreatomer <span class="ball o"></span>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="btn primary" id="btnTour">⚛️ Följ kolatomen</button>
+    <button class="btn" id="btnHome">🗺️ Visa hela landskapet</button>
+  </div>
+</header>
+
+<aside id="card" role="dialog" aria-labelledby="cardTitle" aria-hidden="true">
+  <button class="close-x" id="cardClose" aria-label="Stäng">×</button>
+  <div class="card-head">
+    <div class="icon" id="cardIcon"></div>
+    <div><small id="cardNum"></small><h2 id="cardTitle"></h2></div>
+  </div>
+  <p id="cardText"></p>
+  <div class="fact">
+    <h3>💡 Visste du att?</h3>
+    <ul id="cardFacts"></ul>
+  </div>
+  <div class="card-foot">
+    <button class="btn ghost" id="cardPrev">◀ Föregående</button>
+    <button class="btn ghost" id="cardNext">Nästa ▶</button>
+  </div>
+</aside>
+
+<section id="tour" aria-live="polite" aria-hidden="true">
+  <button class="close-x" id="tourClose" aria-label="Avsluta resan">×</button>
+  <ol class="steps" id="tourSteps"></ol>
+  <div class="tour-body">
+    <div>
+      <div class="count" id="tourCount"></div>
+      <h2 id="tourTitle"></h2>
+      <p id="tourText"></p>
+      <div class="chips"><span class="chip" id="tourTime"></span><span class="chip years" id="tourYears" hidden></span></div>
+    </div>
+  </div>
+  <div class="tour-nav">
+    <button class="btn ghost" id="tourPrev">◀ Föregående</button>
+    <button class="btn primary" id="tourNext">Nästa steg ▶</button>
+  </div>
+</section>
+
+<div id="intro">
+  <div class="intro-card">
+    <h1>Kolets kretslopp</h1>
+    <p class="grade">Biologi och kemi för årskurs 6</p>
+    <p>Kol finns överallt: i träd, djur, havet, luften och i dig! Kolet tar aldrig slut. Det åker runt, runt mellan luften, växterna, djuren och marken. Det kallas ett kretslopp.</p>
+    <ul class="howto">
+      <li><span>🖱️</span>Dra för att snurra landskapet</li>
+      <li><span>🔍</span>Scrolla eller nyp för att zooma</li>
+      <li><span>✨</span>Klicka på de lysande punkterna</li>
+    </ul>
+    <div class="intro-actions">
+      <button class="btn primary" id="introTour">⚛️ Följ kolatomen Kolle</button>
+      <button class="btn ghost" id="introExplore">Utforska själv</button>
+    </div>
+  </div>
+</div>
+<div id="err">Det gick inte att visa 3D-landskapet i den här webbläsaren. Prova en annan webbläsare eller dator.</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+(function(){
+'use strict';
+const $ = s => document.querySelector(s);
+if (!window.THREE || !window.gsap) { $('#err').style.display='grid'; return; }
+
+/* ================= CONTENT ================= */
+const CONCEPTS = [
+  { id:'fotosyntes', title:'Fotosyntes', icon:'🌳', color:'#2f9e44', soft:'rgba(47,158,68,.14)',
+    pos:[-10,9.9,-2], cam:{p:[-0.5,9,11], t:[-10,6.5,-2]},
+    text:'Växter är som små fabriker som drivs av solljus. Genom små öppningar i bladen tar de in koldioxid från luften, och med rötterna suger de upp vatten. Med hjälp av solens energi gör växten om koldioxid och vatten till socker, som är växtens mat. Kolet blir en del av växten när den växer. Samtidigt släpper växten ut syre, som vi och djuren andas.',
+    facts:['Ett stort träd kan ta upp ungefär 20 kilo koldioxid på ett år.','Bladen är gröna för att de innehåller klorofyll. Det är klorofyllet som fångar solljuset.','Nästan allt syre i luften kommer från fotosyntes hos växter och alger.'] },
+  { id:'cellandning', title:'Cellandning', icon:'🦌', color:'#e64980', soft:'rgba(230,73,128,.13)',
+    pos:[-3,3.9,3], cam:{p:[2.5,4.5,11], t:[-3.5,1.6,3]},
+    text:'Alla levande varelser behöver energi för att röra sig, växa och hålla värmen. Energin får de från maten. Inne i kroppens celler bryts maten ner med hjälp av syre. Det kallas cellandning. Då bildas koldioxid, som vi andas ut. Både djur, människor och växter gör cellandning, dygnet runt.',
+    facts:['Du andas ut ungefär 1 kilo koldioxid varje dag.','Cellandning är nästan som fotosyntes baklänges: syre och socker blir koldioxid och vatten.','Energin som rådjuret får från bladen kom från början från solen.'] },
+  { id:'nedbrytning', title:'Nedbrytning', icon:'🍄', color:'#e8590c', soft:'rgba(232,89,12,.13)',
+    pos:[-7,2.4,8.5], cam:{p:[-2,4.5,16], t:[-7,0.6,8.5]},
+    text:'När växter och djur dör tar nedbrytarna över. Svampar, bakterier, maskar och småkryp äter upp de döda resterna bit för bit. Då frigörs kolet. En del blir koldioxid som går ut i luften, och en del blir mullrik jord som nya växter kan växa i. Utan nedbrytare skulle skogen vara full av döda löv och djur!',
+    facts:['I en enda handfull jord finns fler bakterier än det finns människor på hela jorden.','Ett nedfallet löv kan bli till jord på ett par år.','Den största delen av en svamp är gömd under marken, som ett nät av tunna trådar.'] },
+  { id:'fossila', title:'Fossila bränslen', icon:'🛢️', color:'#7048e8', soft:'rgba(112,72,232,.13)',
+    pos:[-5,-5.6,12.7], cam:{p:[-4,-3.5,27], t:[-5,-4.8,12]},
+    text:'Ibland bryts döda växter och djur inte ner helt. De hamnar på platser där det nästan inte finns något syre, till exempel på botten av träsk och hav. Under miljontals år täcks de av lager på lager av sand och lera som trycker ihop dem. Långsamt förvandlas de till stenkol, olja och naturgas. De kallas fossila bränslen och är fulla av kol som har varit gömt mycket länge.',
+    facts:['Mycket av stenkolet bildades av jätteskogar för ungefär 300 miljoner år sedan, före dinosaurierna.','Olja bildades mest av pyttesmå plankton som levde i haven.','Fossila bränslen tar miljontals år att bildas, men kan brinna upp på några sekunder.'] },
+  { id:'forbranning', title:'Förbränning', icon:'🏭', color:'#e03131', soft:'rgba(224,49,49,.12)',
+    pos:[6,10,-8.6], cam:{p:[15,8,6], t:[6,4.5,-7]},
+    text:'När vi eldar kol, olja och naturgas i fabriker, kraftverk och bilar får vi energi. Men då släpps kolet, som legat gömt i marken i miljontals år, ut som koldioxid. Det blir mer koldioxid i luften än vad växterna och haven hinner ta upp. Koldioxiden fungerar som ett täcke runt jorden som håller kvar värmen. Därför blir jorden varmare.',
+    facts:['Bensin och diesel tillverkas av olja.','Elbilar, vindkraft och solceller kan ersätta fossila bränslen.','Det finns mer koldioxid i luften idag än på flera hundra tusen år.'] },
+  { id:'havet', title:'Havets upptag', icon:'🌊', color:'#1c7ed6', soft:'rgba(28,126,214,.13)',
+    pos:[22,1.8,5], cam:{p:[26,6,24], t:[22,-1.5,4]},
+    text:'Havet är jordens största kolförråd. Koldioxid från luften löses i vattnet, ungefär som bubblorna i en läsk. Pyttesmå alger, växtplankton, gör fotosyntes precis som träden. Djur som musslor och koraller använder kol för att bygga sina skal. När de dör kan skalen sjunka till botten och efter mycket lång tid bli kalksten.',
+    facts:['Havet har tagit upp ungefär en fjärdedel av all koldioxid som människor har släppt ut.','Växtplankton är så små att de knappt syns, men de gör ungefär hälften av allt syre på jorden.','När havet tar upp mycket koldioxid blir vattnet surare. Det gör det svårare för djur med skal.'] }
+];
+
+const STEPS = [
+  { title:'Kolle svävar i luften', icon:'☁️', oxy:true, at:[0,14,3],
+    cam:{p:[7,18,27], t:[0,12,0]},
+    time:'⏱ Kol kan sväva i luften i flera år',
+    text:'Hej! Jag heter Kolle och jag är en <strong>kolatom</strong>. Just nu sitter jag ihop med två syreatomer. Tillsammans är vi en <strong>koldioxid</strong>-molekyl som svävar runt i luften. Följ med på min resa!' },
+  { title:'Fotosyntes: in i ett blad', icon:'🌳', oxy:false,
+    path:[[0,14,3],[-4,12.5,2.5],[-8,9.5,1.8],[-10,6.4,1.0]], cam:{p:[-1.5,9,11], t:[-9.5,6.5,0]},
+    time:'⏱ Fotosyntesen går på några sekunder',
+    text:'Wiiish! Ett träd drog in mig genom en liten öppning i ett blad. Med hjälp av <strong>solljus</strong> gjorde trädet om mig till socker. Mina syrekompisar släpptes ut i luften. Nu är jag en del av ett grönt blad!' },
+  { title:'Uppäten av ett rådjur', icon:'🦌', oxy:false,
+    path:[[-10,6.4,1.0],[-8,4.8,2.6],[-5.5,2.4,3.8],[-3,1.9,3.9]], cam:{p:[2,4.2,11], t:[-3.5,1.6,3]},
+    time:'⏱ Maten smälts på ungefär ett dygn',
+    text:'Mums! Ett hungrigt rådjur åt upp bladet. Nu är jag inne i rådjurets kropp. Rådjuret använder kolet i maten som <strong>energi</strong> och som <strong>byggmaterial</strong> när det växer.' },
+  { title:'Två vägar: andas ut eller ner i jorden', icon:'🍄', oxy:false,
+    path:[[-3,1.9,3.9],[-4,1.4,7],[-5,0.4,11],[-5,-1.6,12.5]], cam:{p:[-3,1.5,23], t:[-4.5,-0.6,10]},
+    time:'⏱ Nedbrytning tar månader eller år',
+    text:'Härifrån finns två vägar. <strong>Väg 1:</strong> rådjuret gör cellandning och andas ut mig som koldioxid. Då är jag tillbaka i luften direkt! <strong>Väg 2:</strong> den här gången stannade jag i kroppen. När rådjuret dog bröt svampar och bakterier ner det, och jag hamnade i jorden.' },
+  { title:'Miljontals år under jorden', icon:'🛢️', oxy:false, years:true,
+    path:[[-5,-1.6,12.5],[-3.5,-3.5,12.5],[0,-5,12.6],[1.5,-5.6,12.6]], cam:{p:[-1.5,-3,25], t:[-1.5,-4.4,12]},
+    time:'⏱ Att bli olja tar miljontals år',
+    text:'Jag hamnade där det nästan inte fanns syre, så jag bröts aldrig ner helt. Nya lager av sand och lera la sig ovanpå, år efter år. Jag trycktes längre och längre ner. Till slut blev jag en del av <strong>olja</strong>, ett fossilt bränsle. Här nere är det mörkt, varmt och väldigt trångt!' },
+  { title:'Uppumpad och bränd', icon:'🏭', oxy:true,
+    path:[[1.5,-5.6,12.6],[2.2,-3,12.5],[2.2,0.6,12.4],[2.2,1.6,10],[3.5,1.6,1],[5,2,-4],[5.5,2.2,-5.8]], cam:{p:[14,7,9], t:[4.5,2,-4]},
+    time:'⏱ Oljan brinner upp på några sekunder',
+    text:'Människor borrade ett hål och pumpade upp oljan. Den fraktades till en fabrik och eldades upp för att ge energi. Vid <strong>förbränningen</strong> fick jag två nya syrekompisar. Jag blev koldioxid igen!' },
+  { title:'Tillbaka i luften', icon:'🌬️', oxy:true,
+    path:[[5.5,2.2,-5.8],[4.8,5,-8.2],[4.8,8.8,-8.6],[4,12,-6],[2,14,-1],[0,14,3]], cam:{p:[10,14,18], t:[2,10,-3]},
+    time:'⏱ Hela resan tog miljontals år',
+    text:'Swoosh! Jag flög ut genom skorstenen och upp i luften igen. Kretsloppet är slutet! Snart kanske ett träd drar in mig igen, eller så löser jag mig i <strong>havet</strong>. Kolet tar aldrig slut, det flyttar bara runt.' }
+];
+
+/* ================= SCENE SETUP ================= */
+const canvas = $('#scene');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({canvas, antialias:true}); }
+catch(e){ $('#err').style.display='grid'; return; }
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+(function sky(){
+  const c=document.createElement('canvas'); c.width=4; c.height=256;
+  const g=c.getContext('2d'), gr=g.createLinearGradient(0,0,0,256);
+  gr.addColorStop(0,'#4fb3f0'); gr.addColorStop(.6,'#a6dcfa'); gr.addColorStop(1,'#e3f6ff');
+  g.fillStyle=gr; g.fillRect(0,0,4,256);
+  const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; scene.background=t;
+})();
+scene.fog = new THREE.Fog(0xcdeeff, 75, 170);
+
+const camera = new THREE.PerspectiveCamera(45, innerWidth/innerHeight, 0.1, 400);
+const controls = new THREE.OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.minDistance = 5; controls.maxDistance = 85;
+controls.maxPolarAngle = Math.PI*0.62;
+
+scene.add(new THREE.HemisphereLight(0xe6f6ff, 0x6b8e4e, 0.8));
+const sunLight = new THREE.DirectionalLight(0xfff1d6, 1.05);
+sunLight.position.set(-22,42,26);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048,2048);
+Object.assign(sunLight.shadow.camera,{left:-42,right:42,top:42,bottom:-42,near:1,far:130});
+sunLight.shadow.bias = -0.0008;
+scene.add(sunLight);
+
+/* helpers */
+const matCache = {};
+function mat(color, opts){
+  const key = color + JSON.stringify(opts||{});
+  if (!opts && matCache[key]) return matCache[key];
+  const m = new THREE.MeshStandardMaterial(Object.assign({color, roughness:.85, metalness:0, flatShading:true}, opts||{}));
+  if (!opts) matCache[key]=m;
+  return m;
+}
+function mesh(geo, material, x, y, z, parent, shadow){
+  const m = new THREE.Mesh(geo, material);
+  m.position.set(x||0,y||0,z||0);
+  if (shadow!==false){ m.castShadow=true; m.receiveShadow=true; }
+  (parent||scene).add(m); return m;
+}
+function cylBetween(a,b,r,material,parent){
+  const d=new THREE.Vector3().subVectors(b,a), len=d.length();
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(r*.45,r,len,6), material);
+  m.position.copy(a).addScaledVector(d,.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), d.clone().normalize());
+  (parent||scene).add(m); return m;
+}
+function rng(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+const rand = rng(42);
+const V = a => new THREE.Vector3(a[0],a[1],a[2]);
+
+const glowTex = (function(){
+  const c=document.createElement('canvas'); c.width=c.height=128;
+  const g=c.getContext('2d'), gr=g.createRadialGradient(64,64,0,64,64,64);
+  gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(.25,'rgba(255,255,255,.7)'); gr.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=gr; g.fillRect(0,0,128,128); return new THREE.CanvasTexture(c);
+})();
+function glow(color, size){
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false}));
+  s.scale.setScalar(size); return s;
+}
+function makeLabel(text, bg, fg, h){
+  const c=document.createElement('canvas'), g=c.getContext('2d');
+  const font='700 44px Lexend, system-ui, sans-serif'; g.font=font;
+  const w=Math.ceil(g.measureText(text).width)+48; c.width=w; c.height=76;
+  g.font=font; g.fillStyle=bg; const r=30;
+  g.beginPath(); g.moveTo(r,4); g.lineTo(w-r,4); g.quadraticCurveTo(w-4,4,w-4,38); g.quadraticCurveTo(w-4,72,w-r,72);
+  g.lineTo(r,72); g.quadraticCurveTo(4,72,4,38); g.quadraticCurveTo(4,4,r,4); g.fill();
+  g.fillStyle=fg; g.textBaseline='middle'; g.fillText(text,24,40);
+  const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; t.anisotropy=4;
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));
+  const hh=h||0.9; s.scale.set(hh*w/76,hh,1); return s;
+}
+
+/* ================= LAND & UNDERGROUND ================= */
+const LW=34, LCX=-5, LD=26, LCZ=-1, FRONT=12;
+mesh(new THREE.BoxGeometry(LW,.5,LD), mat('#6cc04a'), LCX,-.25,LCZ);
+mesh(new THREE.BoxGeometry(LW,2.5,LD), mat('#8b5a2b'), LCX,-1.75,LCZ);
+mesh(new THREE.BoxGeometry(LW,5,LD), mat('#5e3f27'), LCX,-5.5,LCZ);
+mesh(new THREE.BoxGeometry(LW,1,LD), mat('#4b4b57'), LCX,-8.5,LCZ);
+// sediment stripes on front face
+[[-3.6,'#6d4b31'],[-4.5,'#73513a'],[-7.1,'#4f3524'],[-2.2,'#7a4f28']].forEach(([y,c])=>{
+  mesh(new THREE.BoxGeometry(LW,.14,.06), mat(c), LCX,y,FRONT+.03, null, false);
+});
+// sand strip near the sea
+mesh(new THREE.BoxGeometry(1.6,.06,LD), mat('#f1dfa6'), 11.2,.02,LCZ);
+// stones in soil
+for(let i=0;i<26;i++){
+  const s=.15+rand()*.3;
+  mesh(new THREE.DodecahedronGeometry(s,0), mat(rand()<.5?'#9a9a9a':'#7b7b84'), -21+rand()*33, -1-rand()*6.5, FRONT+.05, null,false);
+}
+// coal seam
+mesh(new THREE.BoxGeometry(9,.8,.5), mat('#1f1f22',{roughness:.6}), -13,-6.3,FRONT-.05);
+for(let i=0;i<8;i++) mesh(new THREE.DodecahedronGeometry(.25+rand()*.2,0), mat('#2a2a2e',{roughness:.4}), -17+rand()*8,-6.3+(rand()-.5)*.7,FRONT+.2,null,false);
+// oil pocket
+const oil = mesh(new THREE.SphereGeometry(1,24,16), new THREE.MeshStandardMaterial({color:'#121212',roughness:.15,metalness:.35}), 1.5,-5.6,FRONT-.1, null,false);
+oil.scale.set(3.6,1.1,.5);
+// fossil shells
+for(let i=0;i<9;i++){
+  const sh=mesh(new THREE.SphereGeometry(.18,8,6), mat('#f3ead8'), -10+rand()*16, -3.8-rand()*1.4, FRONT+.05, null,false);
+  sh.scale.set(1.3,.7,.4);
+}
+// worm
+const worm = mesh(new THREE.TorusGeometry(.35,.09,6,14,Math.PI*1.3), mat('#f08c9b'), -9.5,-1.2,FRONT+.08,null,false);
+worm.rotation.z=.4;
+// oil pipe
+mesh(new THREE.CylinderGeometry(.18,.18,5.6,10), mat('#868e96',{metalness:.4,roughness:.4,flatShading:false}), 2.2,-2.6,FRONT+.12,null,false);
+
+/* ================= OCEAN ================= */
+const OCX=23, OW=22;
+mesh(new THREE.BoxGeometry(OW,4,LD), mat('#e9d8a6'), OCX,-7,LCZ);
+const waterSide = new THREE.Mesh(new THREE.BoxGeometry(OW,4.5,LD),
+  new THREE.MeshStandardMaterial({color:'#2a8fe0',transparent:true,opacity:.42,roughness:.2,depthWrite:false}));
+waterSide.position.set(OCX,-2.75,LCZ); scene.add(waterSide);
+const waveGeo = new THREE.PlaneGeometry(OW,LD,24,28); waveGeo.rotateX(-Math.PI/2);
+const waterTop = new THREE.Mesh(waveGeo, new THREE.MeshStandardMaterial({color:'#3aa6f2',transparent:true,opacity:.72,roughness:.15,metalness:.1,flatShading:true}));
+waterTop.position.set(OCX,-.5,LCZ); waterTop.receiveShadow=true; scene.add(waterTop);
+const wavePos = waveGeo.attributes.position, waveBase = Float32Array.from(wavePos.array);
+
+const seaweeds=[];
+for(let i=0;i<16;i++){
+  const g=new THREE.Group(); g.position.set(13+rand()*20,-5,LCZ-11+rand()*22.5);
+  const h=1.2+rand()*1.8;
+  mesh(new THREE.BoxGeometry(.18,h,.06), mat(rand()<.5?'#2b8a3e':'#5c940d'), 0,h/2,0,g,false);
+  g.userData.ph=rand()*6; scene.add(g); seaweeds.push(g);
+}
+const fishList=[];
+const fishColors=['#ff922b','#fcc419','#ff6b6b','#74c0fc','#ffa8a8'];
+for(let i=0;i<9;i++){
+  const g=new THREE.Group(), col=fishColors[i%fishColors.length];
+  const b=mesh(new THREE.SphereGeometry(.4,10,8), mat(col), 0,0,0,g,false); b.scale.set(1.2,.6,.4);
+  const t=mesh(new THREE.ConeGeometry(.28,.45,4), mat(col), -.6,0,0,g,false); t.rotation.z=Math.PI/2;
+  mesh(new THREE.SphereGeometry(.06,6,4), mat('#111'), .3,.08,.15,g,false);
+  const sc=.7+rand()*.6; g.scale.setScalar(sc);
+  g.position.set(14+rand()*18, -1.6-rand()*2.8, LCZ-8+rand()*20);
+  g.userData={sp:(rand()<.5?-1:1)*(.8+rand()*1.2), ph:rand()*6};
+  scene.add(g); fishList.push(g);
+}
+// plankton dots
+const plankton = new THREE.InstancedMesh(new THREE.SphereGeometry(.06,5,4), new THREE.MeshBasicMaterial({color:'#8ce99a'}), 80);
+const dm=new THREE.Object3D();
+for(let i=0;i<80;i++){ dm.position.set(13+rand()*20,-.8-rand()*1.2,LCZ-12+rand()*24); dm.updateMatrix(); plankton.setMatrixAt(i,dm.matrix); }
+scene.add(plankton);
+// shells & coral on seabed
+for(let i=0;i<10;i++){
+  const c=mesh(new THREE.ConeGeometry(.25,.5,5), mat(['#ffa8a8','#fff3bf','#faa2c1'][i%3]), 13.5+rand()*19,-4.75,LCZ-11+rand()*23,null,false);
+}
+
+/* ================= FOREST ================= */
+function roundTree(x,z,s,parent){
+  const g=new THREE.Group(); g.position.set(x,0,z); g.scale.setScalar(s);
+  mesh(new THREE.CylinderGeometry(.22,.35,2.6,7), mat('#8b5a2b'), 0,1.3,0,g);
+  const greens=['#40c057','#37b24d','#51cf66','#2f9e44'];
+  [[0,3.3,0,1.5],[.9,2.9,.4,1.1],[-.8,3,-.3,1.1],[.1,4.1,.1,1.0]].forEach((f,i)=>{
+    mesh(new THREE.IcosahedronGeometry(f[3],1), mat(greens[i]), f[0],f[1],f[2],g);
+  });
+  (parent||scene).add(g); return g;
+}
+function pineTree(x,z,s){
+  const g=new THREE.Group(); g.position.set(x,0,z); g.scale.setScalar(s);
+  mesh(new THREE.CylinderGeometry(.18,.28,1.6,6), mat('#7a4a24'), 0,.8,0,g);
+  [[1.5,2.0,1.4],[1.2,1.7,2.4],[.85,1.4,3.3]].forEach((c,i)=>mesh(new THREE.ConeGeometry(c[0],c[1],7), mat(['#2b8a3e','#2f9e44','#37b24d'][i]), 0,c[2],0,g));
+  scene.add(g); return g;
+}
+const bigTree = roundTree(-10,-2,1.9);
+for(let x=-21;x<=-5.5;x+=2.9){
+  for(let z=-13;z<=6;z+=2.9){
+    const jx=x+(rand()-.5)*1.4, jz=z+(rand()-.5)*1.4;
+    if (Math.hypot(jx+10,jz+2)<4.6) continue;
+    if (jx>-7.5 && jz>0) continue;
+    if (rand()<.18) continue;
+    const s=.75+rand()*.45;
+    rand()<.45 ? pineTree(jx,jz,s) : roundTree(jx,jz,s*.95);
+  }
+}
+// trees at the front edge with visible roots
+const rootMat=mat('#a0703f');
+[[-15.5,10.6,1.1],[-19.5,10.8,1],[-12,10.9,.85]].forEach(([x,z,s],i)=>{
+  i===1 ? pineTree(x,z,s) : roundTree(x,z,s);
+  const top=new THREE.Vector3(x,-.45,FRONT+.06);
+  [[-1.3,-1.8],[-.4,-2.6],[.5,-2.3],[1.4,-1.5]].forEach(([dx,dy])=>{
+    const mid=new THREE.Vector3(x+dx*.5,-.45+dy*.55,FRONT+.07);
+    cylBetween(top,mid,.13*s,rootMat);
+    cylBetween(mid,new THREE.Vector3(x+dx,-.45+dy,FRONT+.07),.09*s,rootMat);
+  });
+});
+// grass tufts & flowers
+const tuftGeo=new THREE.ConeGeometry(.14,.5,4), tuftMat=mat('#5fae3c');
+for(let i=0;i<170;i++){
+  const x=-21.5+rand()*32.5, z=-13.5+rand()*25;
+  if (x>1.5 && x<10.5 && z>-11.5 && z<-4.5) continue;
+  if (x>-.5 && z>-4 && z<-2) continue;
+  mesh(tuftGeo,tuftMat,x,.2,z,null,false);
+}
+for(let i=0;i<40;i++){
+  const x=-6+rand()*14, z=-1+rand()*12;
+  mesh(new THREE.SphereGeometry(.12,6,4), mat(['#ffd43b','#ff8787','#e599f7','#ffffff'][i%4]), x,.12,z,null,false);
+}
+
+/* ================= ANIMAL ================= */
+const deer=new THREE.Group(); deer.position.set(-3,0,3); scene.add(deer);
+const fur=mat('#b8692a'), light=mat('#f1d3a7'), dark=mat('#2b1d14');
+const body=mesh(new THREE.SphereGeometry(1,14,10), fur, 0,1.75,0,deer); body.scale.set(1.45,.72,.62);
+const belly=mesh(new THREE.SphereGeometry(.9,10,8), light, 0,1.5,0,deer); belly.scale.set(1.2,.5,.5);
+[[-.85,.3],[-.85,-.3],[.85,.3],[.85,-.3]].forEach(([x,z])=>{
+  mesh(new THREE.CylinderGeometry(.09,.07,1.35,6), fur, x,.68,z,deer);
+  mesh(new THREE.CylinderGeometry(.09,.09,.12,6), dark, x,.04,z,deer);
+});
+mesh(new THREE.SphereGeometry(.18,8,6), mat('#ffffff'), 1.45,1.95,0,deer);
+const neck=new THREE.Group(); neck.position.set(-1.05,2.0,0); deer.add(neck);
+const nk=mesh(new THREE.CylinderGeometry(.16,.22,1.1,7), fur, -.25,.42,0,neck); nk.rotation.z=.5;
+const head=mesh(new THREE.SphereGeometry(.32,10,8), fur, -.58,.92,0,neck); head.scale.set(1.45,.9,.9);
+const nose=mesh(new THREE.SphereGeometry(.09,6,5), dark, -1.02,.86,0,neck);
+mesh(new THREE.SphereGeometry(.055,6,4), dark, -.68,1.03,.22,neck);
+mesh(new THREE.SphereGeometry(.055,6,4), dark, -.68,1.03,-.22,neck);
+[.2,-.2].forEach(z=>{ const e=mesh(new THREE.ConeGeometry(.1,.32,5), fur, -.38,1.22,z*1.3,neck); e.rotation.x=z>0?-.6:.6; });
+const antler=mat('#e2cfa8');
+[.13,-.13].forEach(z=>{
+  const b=new THREE.Vector3(-.5,1.15,z), t1=new THREE.Vector3(-.35,1.8,z*2.6);
+  cylBetween(b,t1,.05,antler,neck);
+  cylBetween(new THREE.Vector3(-.42,1.5,z*2),new THREE.Vector3(-.75,1.85,z*2.3),.035,antler,neck);
+  cylBetween(t1,new THREE.Vector3(-.05,2.05,z*2.8),.035,antler,neck);
+});
+const bush=mesh(new THREE.IcosahedronGeometry(.75,1), mat('#37b24d'), -5.3,.55,3);
+for(let i=0;i<6;i++) mesh(new THREE.SphereGeometry(.09,6,4), mat('#e03131'), -5.3+(rand()-.5)*1.1,.5+rand()*.6,3+(rand()-.5)*1.1,null,false);
+
+/* ================= DECOMPOSITION ================= */
+const log=mesh(new THREE.CylinderGeometry(.45,.5,3.4,9), mat('#6b4423'), -7,.45,8.5);
+log.rotation.set(0,.45,Math.PI/2);
+function mushroom(x,z,s,cap){
+  const g=new THREE.Group(); g.position.set(x,0,z); g.scale.setScalar(s);
+  mesh(new THREE.CylinderGeometry(.08,.11,.45,7), mat('#f8f0e3'), 0,.22,0,g);
+  const c=mesh(new THREE.SphereGeometry(.28,10,6,0,Math.PI*2,0,Math.PI/2), mat(cap), 0,.42,0,g);
+  if(cap==='#e03131') for(let i=0;i<4;i++) mesh(new THREE.SphereGeometry(.04,5,4), mat('#fff'), Math.cos(i*1.6)*.15,.6,Math.sin(i*1.6)*.15,g,false);
+  scene.add(g);
+}
+mushroom(-6.2,9.3,1.2,'#e03131'); mushroom(-5.8,9.1,.8,'#e03131'); mushroom(-8.3,7.8,1,'#c08552'); mushroom(-7.7,9.4,.7,'#c08552');
+for(let i=0;i<14;i++){ const l=mesh(new THREE.BoxGeometry(.32,.03,.2), mat(['#a0522d','#cd853f','#8b4513'][i%3]), -9+rand()*4.5,.03,7+rand()*3.5,null,false); l.rotation.y=rand()*3; }
+
+/* ================= FACTORY, CITY & CAR ================= */
+const FX=6, FZ=-8;
+mesh(new THREE.BoxGeometry(5,3,3.5), mat('#ced4da'), FX,1.5,FZ);
+mesh(new THREE.BoxGeometry(5.2,.3,3.7), mat('#868e96'), FX,3.15,FZ);
+mesh(new THREE.BoxGeometry(3,2,2.8), mat('#adb5bd'), FX+3.8,1,FZ+.2);
+for(let i=0;i<4;i++) mesh(new THREE.BoxGeometry(.6,.6,.05), new THREE.MeshStandardMaterial({color:'#ffe066',emissive:'#ffd43b',emissiveIntensity:.5}), FX-1.8+i*1.2,1.9,FZ+1.77,null,false);
+mesh(new THREE.BoxGeometry(1,1.4,.05), mat('#495057'), FX,.7,FZ+1.77,null,false);
+const chimneys=[[FX-1.2,8,FZ-.6],[FX+1.2,7,FZ-.6]];
+chimneys.forEach(([x,h,z])=>{
+  mesh(new THREE.CylinderGeometry(.42,.52,h,12), mat('#c92a2a',{flatShading:false}), x,h/2,z);
+  mesh(new THREE.CylinderGeometry(.44,.44,.5,12), mat('#ffffff',{flatShading:false}), x,h-1,z,null,false);
+});
+function house(x,z,c,r){
+  mesh(new THREE.BoxGeometry(1.8,1.4,1.6), mat(c), x,.7,z);
+  const roof=mesh(new THREE.ConeGeometry(1.5,1,4), mat(r), x,1.9,z); roof.rotation.y=Math.PI/4;
+  mesh(new THREE.BoxGeometry(.4,.5,.05), mat('#fff3bf'), x+.4,.85,z+.81,null,false);
+}
+house(8.5,2.5,'#ffd8a8','#c92a2a'); house(8.8,6.3,'#d0ebff','#5c3d2e'); house(5.6,4.6,'#fff3bf','#a61e4d');
+mesh(new THREE.BoxGeometry(13,.05,1.7), mat('#495057'), 5.5,.03,-3,null,false);
+for(let i=0;i<6;i++) mesh(new THREE.BoxGeometry(.8,.06,.12), mat('#ffffff'), .5+i*2.1,.05,-3,null,false);
+const car=new THREE.Group(); car.position.set(1,0,-3.35); scene.add(car);
+mesh(new THREE.BoxGeometry(1.5,.45,.8), mat('#1c7ed6'), 0,.4,0,car);
+mesh(new THREE.BoxGeometry(.8,.38,.7), mat('#a5d8ff'), -.1,.8,0,car);
+[[-.5,.4],[.5,.4],[-.5,-.4],[.5,-.4]].forEach(([x,z])=>{ const w=mesh(new THREE.CylinderGeometry(.18,.18,.12,10), mat('#222'), x,.18,z,car); w.rotation.x=Math.PI/2; });
+car.userData.dir=1;
+// pumpjack
+const pump=new THREE.Group(); pump.position.set(2.2,0,10.6); scene.add(pump);
+mesh(new THREE.BoxGeometry(2.6,.25,.9), mat('#495057'), 0,.12,0,pump);
+cylBetween(new THREE.Vector3(-.3,.2,.35),new THREE.Vector3(0,1.7,0),.07,mat('#343a40'),pump);
+cylBetween(new THREE.Vector3(.3,.2,-.35),new THREE.Vector3(0,1.7,0),.07,mat('#343a40'),pump);
+cylBetween(new THREE.Vector3(-.3,.2,-.35),new THREE.Vector3(0,1.7,0),.07,mat('#343a40'),pump);
+const beam=new THREE.Group(); beam.position.set(0,1.75,0); pump.add(beam);
+mesh(new THREE.BoxGeometry(2.6,.2,.22), mat('#f08c00'), 0,0,0,beam);
+mesh(new THREE.BoxGeometry(.35,.6,.26), mat('#f08c00'), 1.35,-.18,0,beam);
+mesh(new THREE.CylinderGeometry(.08,.08,1.2,6), mat('#868e96'), 1.4,-.9,0,pump);
+
+/* ================= SKY: SUN & CLOUDS ================= */
+const sun=new THREE.Mesh(new THREE.SphereGeometry(3.2,24,16), new THREE.MeshBasicMaterial({color:'#ffe066',fog:false}));
+sun.position.set(-32,30,-38); scene.add(sun);
+const sunGlow=glow('#ffd43b',18); sunGlow.material.fog=false; sunGlow.position.copy(sun.position); scene.add(sunGlow);
+const clouds=[];
+for(let i=0;i<7;i++){
+  const g=new THREE.Group();
+  for(let j=0;j<5;j++) mesh(new THREE.IcosahedronGeometry(1+rand()*.9,1), new THREE.MeshStandardMaterial({color:'#ffffff',roughness:1,flatShading:true}), j*1.3-2.6,rand()*.6,(rand()-.5)*1.2,g,false);
+  g.position.set(-25+rand()*55, 18+rand()*5, -16+rand()*24); g.userData.sp=.3+rand()*.4;
+  scene.add(g); clouds.push(g);
+}
+
+/* ================= CO2 MOLECULES ================= */
+const cGeo=new THREE.SphereGeometry(.35,12,10), oGeo=new THREE.SphereGeometry(.27,12,10);
+const cMat=new THREE.MeshStandardMaterial({color:'#3b3b3b',roughness:.5}), oMat=new THREE.MeshStandardMaterial({color:'#e03131',roughness:.5});
+function makeCO2(){
+  const g=new THREE.Group();
+  g.add(new THREE.Mesh(cGeo,cMat));
+  const a=new THREE.Mesh(oGeo,oMat); a.position.x=.52; g.add(a);
+  const b=new THREE.Mesh(oGeo,oMat); b.position.x=-.52; g.add(b);
+  return g;
+}
+const airMols=[];
+for(let i=0;i<46;i++){
+  const m=makeCO2(); const s=.75+rand()*.45; m.scale.setScalar(s);
+  m.userData={base:new THREE.Vector3(-22+rand()*56, 10+rand()*11, -14+rand()*26), ph:rand()*6, rs:(rand()-.5)};
+  m.position.copy(m.userData.base); scene.add(m); airMols.push(m);
+}
+// pooled particles (CO2 + smoke)
+const pool=[], live=[];
+function spawnCO2(pos, vel, life, size){
+  const g=pool.pop()||makeCO2(); g.visible=true; g.position.copy(pos); g.scale.setScalar(.001);
+  if(!g.parent) scene.add(g);
+  live.push({g, vel, life, size, age:0, kind:'co2'});
+}
+const smokePool=[];
+function spawnSmoke(pos){
+  let m=smokePool.pop();
+  if(!m){ m=new THREE.Mesh(new THREE.IcosahedronGeometry(.5,1), new THREE.MeshStandardMaterial({color:'#9aa1a8',transparent:true,opacity:.7,roughness:1,flatShading:true,depthWrite:false})); scene.add(m); }
+  m.visible=true; m.position.copy(pos).add(new THREE.Vector3((rand()-.5)*.3,0,(rand()-.5)*.3));
+  live.push({g:m, vel:new THREE.Vector3(.35+rand()*.3,1.3+rand()*.4,.15), life:4.5, size:1, age:0, kind:'smoke'});
+}
+
+/* ================= MARKERS ================= */
+const markerLayer=$('#markers'), markers=[], hitTargets=[];
+CONCEPTS.forEach((c,i)=>{
+  const p=V(c.pos);
+  const node=mesh(new THREE.SphereGeometry(.42,16,12), new THREE.MeshBasicMaterial({color:c.color}), p.x,p.y,p.z,null,false);
+  node.userData.idx=i; hitTargets.push(node);
+  const h=glow(c.color,2.6); h.position.copy(p); scene.add(h);
+  const btn=document.createElement('button');
+  btn.className='marker'; btn.style.setProperty('--c',c.color);
+  btn.innerHTML='<span class="dot"></span><span class="name">'+c.icon+' '+c.title+'</span>';
+  btn.setAttribute('aria-label','Läs om '+c.title);
+  btn.addEventListener('click',()=>openConcept(i));
+  markerLayer.appendChild(btn);
+  markers.push({btn,p,halo:h,node});
+});
+
+/* ================= CARBON ATOM (KOLLE) ================= */
+const atom=new THREE.Group(), atomInner=new THREE.Group(); atom.add(atomInner); scene.add(atom);
+const core=new THREE.Mesh(new THREE.SphereGeometry(.42,20,16), new THREE.MeshStandardMaterial({color:'#ffd43b',emissive:'#ffb000',emissiveIntensity:.9,roughness:.3}));
+atomInner.add(core);
+const atomHalo=glow('#ffd43b',3.2); atomInner.add(atomHalo);
+const atomLight=new THREE.PointLight(0xffc94d,1.2,7); atomInner.add(atomLight);
+const oxys=[-.75,.75].map(x=>{ const o=new THREE.Mesh(new THREE.SphereGeometry(.3,14,10), oMat); o.position.x=x; atomInner.add(o); return o; });
+let kolleTag=null;
+atom.visible=false;
+const trail=[]; const trailPts=[];
+for(let i=0;i<22;i++){ const s=glow('#ffd43b',.9*(1-i/22)); s.visible=false; scene.add(s); trail.push(s); }
+
+function buildLabels(){
+  const add=(t,pos,bg,fg,h)=>{ const s=makeLabel(t,bg||'rgba(255,255,255,.92)',fg||'#1d2b36',h); s.position.set(pos[0],pos[1],pos[2]); scene.add(s); return s; };
+  add('Mull och rötter',[-17,-1.5,FRONT+.5]);
+  add('Stenkol',[-13,-7.3,FRONT+.5],'#1f1f22','#ffffff');
+  add('Olja',[1.5,-7.2,FRONT+.5],'#1f1f22','#ffd43b');
+  add('Havsbotten',[27,-6,FRONT+.4]);
+  add('Atmosfären (luften)',[-15,22.5,4],'rgba(255,255,255,.85)','#1c5d99',1.1);
+  kolleTag=makeLabel('Kolle','#ffd43b','#4a3300',.7); kolleTag.position.y=1.15; atomInner.add(kolleTag);
+}
+(document.fonts && document.fonts.load ? document.fonts.load('700 44px Lexend') : Promise.resolve()).then(buildLabels, buildLabels);
+
+/* ================= CAMERA / VIEW ================= */
+const HOME={p:[4,21,42], t:[4,-1,0]};
+const viewShift={x:0,y:0};
+function camFactor(){ const a=innerWidth/innerHeight; return a<.75?1.75:a<1.1?1.3:1; }
+function applyView(){
+  const W=innerWidth,H=innerHeight;
+  camera.aspect=W/H;
+  camera.setViewOffset(W,H,viewShift.x,viewShift.y,W,H);
+}
+function shiftView(x,y){ gsap.to(viewShift,{x,y,duration:.9,ease:'power2.out',onUpdate:applyView}); }
+function flyTo(view,dur){
+  const t=V(view.t), p=V(view.p);
+  p.sub(t).multiplyScalar(camFactor()).add(t);
+  gsap.killTweensOf(camera.position); gsap.killTweensOf(controls.target);
+  controls.enabled=false;
+  gsap.to(camera.position,{x:p.x,y:p.y,z:p.z,duration:dur||1.8,ease:'power2.inOut'});
+  gsap.to(controls.target,{x:t.x,y:t.y,z:t.z,duration:dur||1.8,ease:'power2.inOut',
+    onUpdate:()=>controls.update(), onComplete:()=>{controls.enabled=true;}});
+}
+{ const t=V(HOME.t), p=V(HOME.p).sub(t).multiplyScalar(camFactor()*1.25).add(t); camera.position.copy(p); controls.target.copy(t); controls.update(); }
+applyView();
+
+/* ================= CONCEPT CARD ================= */
+const card=$('#card'); let current=-1;
+function openConcept(i){
+  current=i; const c=CONCEPTS[i];
+  card.style.setProperty('--c',c.color); card.style.setProperty('--c-soft',c.soft);
+  $('#cardIcon').textContent=c.icon; $('#cardTitle').textContent=c.title;
+  $('#cardNum').textContent='Process '+(i+1)+' av '+CONCEPTS.length;
+  $('#cardText').textContent=c.text;
+  $('#cardFacts').innerHTML=c.facts.map(f=>'<li>'+f+'</li>').join('');
+  card.classList.add('open'); card.setAttribute('aria-hidden','false'); card.scrollTop=0;
+  flyTo(c.cam);
+  innerWidth<760 ? shiftView(0,innerHeight*.24) : shiftView(Math.min(200,innerWidth*.14),0);
+  setTimeout(()=>$('#cardClose').focus({preventScroll:true}),50);
+}
+function closeConcept(){
+  if(current<0) return; current=-1;
+  card.classList.remove('open'); card.setAttribute('aria-hidden','true'); shiftView(0,0);
+}
+$('#cardClose').onclick=closeConcept;
+$('#cardNext').onclick=()=>openConcept((current+1)%CONCEPTS.length);
+$('#cardPrev').onclick=()=>openConcept((current-1+CONCEPTS.length)%CONCEPTS.length);
+
+/* ================= TOUR ================= */
+const tour=$('#tour'); let step=0, touring=false, atomTween=null;
+const stepsEl=$('#tourSteps');
+stepsEl.innerHTML=STEPS.map(s=>'<li title="'+s.title+'">'+s.icon+'</li>').join('');
+function setOxy(on,delay){ oxys.forEach(o=>gsap.to(o.scale,{x:on?1:0.001,y:on?1:0.001,z:on?1:0.001,duration:.6,delay:delay||0,ease:'back.out(2)'})); }
+function moveAtom(points){
+  const curve=new THREE.CatmullRomCurve3(points.map(V));
+  const st={t:0}; if(atomTween) atomTween.kill();
+  const dur=Math.min(3.4,1.3+curve.getLength()*.075);
+  atomTween=gsap.to(st,{t:1,duration:dur,ease:'power1.inOut',onUpdate:()=>atom.position.copy(curve.getPoint(st.t))});
+  return dur;
+}
+let yearsTween=null;
+function renderStep(){
+  const s=STEPS[step];
+  $('#tourCount').textContent='Steg '+(step+1)+' av '+STEPS.length;
+  $('#tourTitle').textContent=s.title;
+  $('#tourText').innerHTML=s.text;
+  $('#tourTime').textContent=s.time;
+  [...stepsEl.children].forEach((li,i)=>{ li.className=i<step?'done':i===step?'now':''; });
+  $('#tourPrev').disabled=step===0; $('#tourPrev').style.visibility=step===0?'hidden':'visible';
+  $('#tourNext').textContent=step===STEPS.length-1?'🔁 Börja om':'Nästa steg ▶';
+  const y=$('#tourYears');
+  if(yearsTween) yearsTween.kill();
+  if(s.years){
+    y.hidden=false; const o={v:0};
+    yearsTween=gsap.to(o,{v:100000000,duration:3,ease:'power2.in',onUpdate:()=>{ y.textContent='📅 '+Math.round(o.v).toLocaleString('sv-SE')+' år senare…'; }});
+  } else y.hidden=true;
+  flyTo(s.cam,2);
+}
+function goStep(n){
+  if(n<0) return;
+  if(n>=STEPS.length){ // restart loop
+    step=0; setOxy(true); renderStep(); return;
+  }
+  const prev=step; step=n;
+  let dur=.8;
+  if(n>prev) dur=moveAtom(STEPS[n].path);
+  else if(n<prev) dur=moveAtom(STEPS[prev].path.slice().reverse());
+  setOxy(STEPS[n].oxy, n===5 ? dur*.85 : dur*.7);
+  renderStep();
+}
+function startTour(){
+  closeConcept(); touring=true; step=0;
+  atom.visible=true; atom.position.copy(V(STEPS[0].at)); trailPts.length=0;
+  setOxy(true);
+  markers.forEach(m=>m.btn.classList.add('dim'));
+  tour.classList.add('open'); tour.setAttribute('aria-hidden','false');
+  shiftView(0, innerWidth<760 ? innerHeight*.22 : 95);
+  renderStep();
+  setTimeout(()=>$('#tourNext').focus({preventScroll:true}),60);
+}
+function endTour(){
+  if(!touring) return; touring=false;
+  if(atomTween) atomTween.kill();
+  atom.visible=false; trail.forEach(t=>t.visible=false);
+  markers.forEach(m=>m.btn.classList.remove('dim'));
+  tour.classList.remove('open'); tour.setAttribute('aria-hidden','true');
+  shiftView(0,0); flyTo(HOME);
+}
+$('#tourNext').onclick=()=>goStep(step+1);
+$('#tourPrev').onclick=()=>goStep(step-1);
+$('#tourClose').onclick=endTour;
+$('#btnTour').onclick=startTour;
+$('#btnHome').onclick=()=>{ closeConcept(); if(touring) endTour(); else flyTo(HOME); };
+
+/* ================= INTRO ================= */
+function hideIntro(){ $('#intro').classList.add('hide'); }
+$('#introTour').onclick=()=>{ hideIntro(); startTour(); };
+$('#introExplore').onclick=()=>{ hideIntro(); flyTo(HOME,2.2); };
+
+/* ================= INPUT ================= */
+const ray=new THREE.Raycaster(), mouse=new THREE.Vector2();
+let downAt=null;
+canvas.addEventListener('pointerdown',e=>{ downAt=[e.clientX,e.clientY]; });
+canvas.addEventListener('pointerup',e=>{
+  if(!downAt||Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>6||touring) return;
+  mouse.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1);
+  ray.setFromCamera(mouse,camera);
+  const hit=ray.intersectObjects(hitTargets)[0];
+  if(hit) openConcept(hit.object.userData.idx);
+});
+canvas.addEventListener('pointermove',e=>{
+  if(touring){ canvas.style.cursor=''; return; }
+  mouse.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1);
+  ray.setFromCamera(mouse,camera);
+  canvas.style.cursor=ray.intersectObjects(hitTargets).length?'pointer':'';
+});
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'){ if(!$('#intro').classList.contains('hide')) hideIntro(); else if(touring) endTour(); else closeConcept(); }
+  if(touring && e.key==='ArrowRight') goStep(step+1);
+  if(touring && e.key==='ArrowLeft') goStep(step-1);
+});
+addEventListener('resize',()=>{ renderer.setSize(innerWidth,innerHeight); applyView(); });
+
+/* ================= ANIMATION LOOP ================= */
+const clock=new THREE.Clock(), tmp=new THREE.Vector3();
+const timers={ch1:0,ch2:0,co2f:0,car:0,deer:0,log:0,sea:0,tree:0};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function every(k,dt,period,fn){ timers[k]+=dt; if(timers[k]>period){ timers[k]=0; fn(); } }
+
+function tick(){
+  const dt=Math.min(clock.getDelta(),.05), t=clock.elapsedTime;
+  // water waves
+  for(let i=0;i<wavePos.count;i++){
+    const x=waveBase[i*3], z=waveBase[i*3+2];
+    wavePos.array[i*3+1]=Math.sin(x*.55+t*1.4)*.12+Math.cos(z*.45+t*1.1)*.1;
+  }
+  wavePos.needsUpdate=true; waveGeo.computeVertexNormals();
+  seaweeds.forEach(s=>s.rotation.z=Math.sin(t*1.3+s.userData.ph)*.18);
+  fishList.forEach(f=>{
+    f.position.x+=f.userData.sp*dt;
+    if(f.position.x>32.5||f.position.x<13.5){ f.userData.sp*=-1; f.position.x=THREE.MathUtils.clamp(f.position.x,13.5,32.5); }
+    f.rotation.y=f.userData.sp>0?0:Math.PI;
+    f.position.y+=Math.sin(t*2+f.userData.ph)*.004;
+  });
+  clouds.forEach(c=>{ c.position.x+=c.userData.sp*dt; if(c.position.x>36) c.position.x=-30; });
+  airMols.forEach(m=>{
+    const u=m.userData; u.base.x+=.25*dt; if(u.base.x>34) u.base.x=-22;
+    m.position.set(u.base.x, u.base.y+Math.sin(t*.7+u.ph)*.5, u.base.z+Math.cos(t*.5+u.ph)*.3);
+    m.rotation.y+=u.rs*dt; m.rotation.z+=u.rs*dt*.6;
+  });
+  // deer eating cycle
+  const cyc=(t%6)/6, down=cyc<.5?0.5-0.5*Math.cos(cyc*2*Math.PI*2):0;
+  neck.rotation.z = cyc<.5 ? .95*(0.5-0.5*Math.cos(Math.min(cyc/.5,1)*Math.PI*2))*1 : 0;
+  // pumpjack & car
+  beam.rotation.z=Math.sin(t*1.6)*.28;
+  car.position.x+=car.userData.dir*2.6*dt;
+  if(car.position.x>11){ car.userData.dir=-1; car.position.z=-2.65; car.rotation.y=Math.PI; }
+  if(car.position.x<.2){ car.userData.dir=1; car.position.z=-3.35; car.rotation.y=0; }
+
+  // emitters
+  if(!reduce){
+    every('ch1',dt,.35,()=>spawnSmoke(tmp.set(chimneys[0][0],chimneys[0][1]+.3,chimneys[0][2])));
+    every('ch2',dt,.45,()=>spawnSmoke(tmp.set(chimneys[1][0],chimneys[1][1]+.3,chimneys[1][2])));
+    every('co2f',dt,1.1,()=>{ const c=chimneys[rand()<.5?0:1]; spawnCO2(new THREE.Vector3(c[0],c[1]+.5,c[2]),new THREE.Vector3(.4,1.6,.2),4.5,.8); });
+    every('car',dt,.9,()=>spawnCO2(car.localToWorld(new THREE.Vector3(-.85,.3,0)),new THREE.Vector3(-car.userData.dir*.3,.9,0),2.6,.45));
+    every('deer',dt,3,()=>{ if(neck.rotation.z<.1){ nose.getWorldPosition(tmp); spawnCO2(tmp.clone(),new THREE.Vector3(-.5,.8,.2),3,.5);} });
+    every('log',dt,1.8,()=>spawnCO2(new THREE.Vector3(-7+(rand()-.5)*2.5,.9,8.5+(rand()-.5)),new THREE.Vector3(0,1,0),3.2,.5));
+    every('sea',dt,.8,()=>spawnCO2(new THREE.Vector3(14+rand()*18,6.5,-8+rand()*18),new THREE.Vector3(0,-1.6,0),4.2,.7));
+    every('tree',dt,1.3,()=>{
+      const a=rand()*Math.PI*2, start=new THREE.Vector3(-10+Math.cos(a)*7,7+rand()*3,-2+Math.sin(a)*7);
+      const vel=new THREE.Vector3(-10,6.4,-2).sub(start).multiplyScalar(1/3.2);
+      spawnCO2(start,vel,3.2,.6);
+    });
+  }
+  for(let i=live.length-1;i>=0;i--){
+    const p=live[i]; p.age+=dt; const f=p.age/p.life;
+    p.g.position.addScaledVector(p.vel,dt);
+    if(p.kind==='co2'){ p.g.scale.setScalar(Math.max(.001,p.size*Math.min(1,Math.sin(Math.PI*f)*1.6))); p.g.rotation.y+=dt; }
+    else { p.g.scale.setScalar(.6+f*2.2); p.g.material.opacity=.7*(1-f); }
+    if(f>=1){ p.g.visible=false; (p.kind==='co2'?pool:smokePool).push(p.g); live.splice(i,1); }
+  }
+
+  // markers
+  const W=innerWidth,H=innerHeight;
+  markers.forEach((m,i)=>{
+    const s=1+Math.sin(t*3+i)*.25; m.halo.scale.setScalar(2.6*s);
+    tmp.copy(m.p).project(camera);
+    const vis=tmp.z<1&&tmp.x>-1.1&&tmp.x<1.1&&tmp.y>-1.1&&tmp.y<1.1;
+    m.btn.classList.toggle('off',!vis);
+    if(vis){ const x=(tmp.x*.5+.5)*W, y=(-tmp.y*.5+.5)*H; m.btn.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) translate(-13px,-50%)'; }
+  });
+
+  // atom
+  if(atom.visible){
+    atomInner.position.y=Math.sin(t*3)*.12;
+    atomInner.rotation.y+=dt*1.2;
+    atomHalo.scale.setScalar(3+Math.sin(t*5)*.4);
+    atomInner.getWorldPosition(tmp);
+    trailPts.unshift(tmp.clone()); if(trailPts.length>trail.length*2) trailPts.length=trail.length*2;
+    trail.forEach((s,i)=>{ const p=trailPts[i*2]; s.visible=!!p; if(p) s.position.copy(p); });
+  }
+
+  controls.update();
+  renderer.render(scene,camera);
+  requestAnimationFrame(tick);
+}
+tick();
+})();
+</script>
+</body>
+</html>

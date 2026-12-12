@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ljud i 3D – Hur ljud rör sig genom luften</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg-deep: #0a1020;
+    --bg-panel: rgba(16, 24, 44, 0.78);
+    --bg-panel-solid: #101a2e;
+    --ink: #e9ecf5;
+    --ink-dim: #98a2c0;
+    --ink-faint: #5f6a8a;
+    --accent: #ffb347;       /* warm amber */
+    --accent-soft: #ffd08a;
+    --accent-deep: #e08a2a;
+    --line: rgba(255, 179, 71, 0.22);
+    --line-soft: rgba(233, 236, 245, 0.08);
+    --good: #6ee7b7;
+    --danger: #ff6b6b;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+
+  body {
+    background: radial-gradient(ellipse at 50% 30%, #152043 0%, #0a1020 55%, #060a18 100%);
+    color: var(--ink);
+    font-family: 'Fraunces', Georgia, serif;
+    font-weight: 400;
+    letter-spacing: 0.01em;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* subtle grain */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.9  0 0 0 0 0.9  0 0 0 0 1  0 0 0 0.04 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    opacity: 0.6;
+    z-index: 5;
+    mix-blend-mode: overlay;
+  }
+
+  #scene { position: fixed; inset: 0; z-index: 1; }
+
+  /* ---------- Header ---------- */
+  .topbar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 10;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 22px 32px 16px;
+    pointer-events: none;
+  }
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+  }
+  .brand-mark {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--accent);
+    padding: 4px 10px;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+  }
+  .brand-title {
+    font-size: 22px;
+    font-weight: 600;
+    font-style: italic;
+    letter-spacing: -0.01em;
+  }
+  .brand-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-faint);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  /* ---------- Control panel ---------- */
+  .panel {
+    position: fixed;
+    left: 28px;
+    top: 90px;
+    width: 320px;
+    max-height: calc(100vh - 120px);
+    overflow-y: auto;
+    background: var(--bg-panel);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    border: 1px solid var(--line-soft);
+    border-radius: 6px;
+    padding: 22px 22px 26px;
+    z-index: 10;
+    box-shadow: 0 30px 80px -20px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+  .panel::-webkit-scrollbar { width: 6px; }
+  .panel::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+
+  .panel-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+
+  .play-btn {
+    width: 100%;
+    padding: 14px 18px;
+    background: var(--accent);
+    color: #1a1208;
+    border: none;
+    border-radius: 3px;
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    font-weight: 600;
+    font-style: italic;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: background 0.2s, transform 0.1s, box-shadow 0.3s;
+    box-shadow: 0 0 0 rgba(255, 179, 71, 0);
+  }
+  .play-btn:hover {
+    background: var(--accent-soft);
+    box-shadow: 0 0 30px rgba(255, 179, 71, 0.35);
+  }
+  .play-btn:active { transform: translateY(1px); }
+  .play-btn.is-playing {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+  }
+  .play-btn .dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: #1a1208;
+    transition: background 0.2s;
+  }
+  .play-btn.is-playing .dot {
+    background: var(--accent);
+    animation: pulse 0.8s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.85); }
+  }
+
+  .control-block { margin-top: 24px; }
+  .control-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+  }
+  .control-name {
+    font-size: 16px;
+    font-weight: 600;
+    font-style: italic;
+  }
+  .control-name small {
+    font-style: normal;
+    font-weight: 400;
+    color: var(--ink-dim);
+    font-size: 12px;
+    margin-left: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.05em;
+  }
+  .control-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  /* Custom sliders */
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    background: linear-gradient(to right, var(--accent) 0%, var(--accent) var(--fill, 50%), rgba(255,255,255,0.08) var(--fill, 50%), rgba(255,255,255,0.08) 100%);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--accent);
+    cursor: grab;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    transition: transform 0.15s;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+  input[type="range"]::-webkit-slider-thumb:active { cursor: grabbing; }
+  input[type="range"]::-moz-range-thumb {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--accent);
+    cursor: grab;
+  }
+
+  .slider-ticks {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--ink-faint);
+    margin-top: 8px;
+    letter-spacing: 0.08em;
+  }
+
+  .descriptor {
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--ink-dim);
+    font-style: italic;
+    min-height: 18px;
+    transition: color 0.3s;
+  }
+  .descriptor strong {
+    color: var(--accent-soft);
+    font-weight: 600;
+    font-style: normal;
+  }
+
+  /* ---------- Info panel (right) ---------- */
+  .info {
+    position: fixed;
+    right: 28px;
+    top: 90px;
+    width: 320px;
+    background: var(--bg-panel);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    border: 1px solid var(--line-soft);
+    border-radius: 6px;
+    padding: 22px;
+    z-index: 10;
+    box-shadow: 0 30px 80px -20px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+  .info h2 {
+    font-family: 'Fraunces', serif;
+    font-size: 20px;
+    font-weight: 600;
+    font-style: italic;
+    margin: 6px 0 14px;
+    letter-spacing: -0.01em;
+  }
+  .info h2 .accent {
+    color: var(--accent);
+    font-style: normal;
+  }
+  .info p {
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--ink-dim);
+    margin: 0 0 12px;
+  }
+  .info p strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .info-diagram {
+    margin: 14px 0 10px;
+    padding: 14px 12px;
+    background: rgba(255, 179, 71, 0.05);
+    border-left: 2px solid var(--accent);
+    border-radius: 2px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-dim);
+    letter-spacing: 0.04em;
+    line-height: 1.8;
+  }
+  .info-diagram .row { display: flex; align-items: center; gap: 10px; }
+  .info-diagram .dots { color: var(--accent); letter-spacing: 0.2em; }
+
+  .info-steps {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    counter-reset: step;
+  }
+  .info-steps li {
+    counter-increment: step;
+    position: relative;
+    padding-left: 28px;
+    font-size: 13px;
+    color: var(--ink-dim);
+    line-height: 1.5;
+    margin-bottom: 10px;
+  }
+  .info-steps li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0; top: 0;
+    width: 20px; height: 20px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+  }
+
+  /* ---------- Legend (bottom) ---------- */
+  .legend {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    display: flex;
+    gap: 26px;
+    padding: 10px 20px;
+    background: var(--bg-panel);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--line-soft);
+    border-radius: 40px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+  .legend-item { display: flex; align-items: center; gap: 8px; }
+  .legend-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+  }
+  .legend-dot.rest { background: #4a5578; box-shadow: 0 0 0 1px rgba(255,255,255,0.1); }
+  .legend-dot.active { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .legend-dot.source {
+    background: #fff;
+    box-shadow: 0 0 12px #fff, 0 0 20px var(--accent);
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 900px) {
+    .topbar { padding: 14px 16px 10px; flex-direction: column; gap: 4px; align-items: flex-start; }
+    .panel, .info {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      width: auto;
+    }
+    .panel { top: 80px; max-height: 45vh; }
+    .info { bottom: 70px; top: auto; max-height: 35vh; overflow-y: auto; }
+    .legend { gap: 14px; padding: 8px 14px; font-size: 9px; bottom: 14px; }
+    .brand-title { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="scene"></canvas>
+
+<div class="topbar">
+  <div class="brand">
+    <span class="brand-mark">Fysik · 01</span>
+    <span class="brand-title">Ljud i tre dimensioner</span>
+  </div>
+  <div class="brand-sub">Longitudinella vågor · Luftmolekyler</div>
+</div>
+
+<!-- Controls -->
+<section class="panel" aria-label="Kontroller">
+  <div class="panel-label">Kontrollpanel</div>
+
+  <button id="playBtn" class="play-btn" type="button">
+    <span class="dot"></span>
+    <span id="playLabel">Spela upp ljud</span>
+  </button>
+
+  <div class="control-block">
+    <div class="control-head">
+      <div class="control-name">Frekvens <small>Tonhöjd</small></div>
+      <div class="control-value"><span id="freqVal">220</span> Hz</div>
+    </div>
+    <input type="range" id="freq" min="80" max="880" step="1" value="220" />
+    <div class="slider-ticks">
+      <span>Mörk</span>
+      <span>Ljus</span>
+    </div>
+    <div class="descriptor" id="freqDesc">En <strong>medeldjup</strong> ton – som en basgitarr.</div>
+  </div>
+
+  <div class="control-block">
+    <div class="control-head">
+      <div class="control-name">Amplitud <small>Ljudstyrka</small></div>
+      <div class="control-value"><span id="ampVal">50</span>%</div>
+    </div>
+    <input type="range" id="amp" min="0" max="100" step="1" value="50" />
+    <div class="slider-ticks">
+      <span>Tyst</span>
+      <span>Högt</span>
+    </div>
+    <div class="descriptor" id="ampDesc">En <strong>normal</strong> ljudstyrka – knuffen är lagom hård.</div>
+  </div>
+</section>
+
+<!-- Info -->
+<aside class="info" aria-label="Information">
+  <div class="panel-label">Vad ser du?</div>
+  <h2>Ljud är <span class="accent">energi</span> som rör sig genom luften.</h2>
+  <p>Luften är full av små <strong>molekyler</strong>. När högtalaren vibrerar <em>knuffar</em> den molekylerna framför sig. De knuffar sina grannar, som knuffar sina grannar – och så fortsätter det.</p>
+
+  <div class="info-diagram" aria-hidden="true">
+    <div class="row">
+      <span>⬜</span>
+      <span class="dots">• • •  •••  • • •  •••</span>
+    </div>
+    <div style="color: var(--ink-faint); margin-top: 4px;">källa &nbsp;&nbsp; gles · tät · gles · tät</div>
+  </div>
+
+  <ol class="info-steps">
+    <li>Högtalaren <strong>knuffar</strong> luften.</li>
+    <li>Molekylerna <strong>krockar</strong> med varandra.</li>
+    <li>Vågen sprider sig – men molekylerna stannar nästan kvar!</li>
+    <li>Örat fångar upp knuffarna och din hjärna hör ljud.</li>
+  </ol>
+</aside>
+
+<!-- Legend -->
+<div class="legend" aria-label="Teckenförklaring">
+  <div class="legend-item"><span class="legend-dot source"></span><span>Källa</span></div>
+  <div class="legend-item"><span class="legend-dot active"></span><span>Knuffad molekyl</span></div>
+  <div class="legend-item"><span class="legend-dot rest"></span><span>Vilande molekyl</span></div>
+</div>
+
+<!-- Three.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+
+<script>
+/* =========================================================
+   LJUD I 3D  —  En pedagogisk visualisering
+   ========================================================= */
+
+// ---------- Audio ----------
+const audio = {
+  ctx: null,
+  osc: null,
+  gain: null,
+  playing: false,
+  targetGain: 0,
+};
+
+function ensureAudio() {
+  if (audio.ctx) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  audio.ctx = new AC();
+  audio.gain = audio.ctx.createGain();
+  audio.gain.gain.value = 0;
+  audio.gain.connect(audio.ctx.destination);
+
+  audio.osc = audio.ctx.createOscillator();
+  audio.osc.type = 'sine';
+  audio.osc.frequency.value = 220;
+  audio.osc.connect(audio.gain);
+  audio.osc.start();
+}
+
+function setAudioPlaying(on) {
+  if (!audio.ctx) return;
+  audio.playing = on;
+  const t = audio.ctx.currentTime;
+  audio.gain.gain.cancelScheduledValues(t);
+  audio.gain.gain.setTargetAtTime(on ? audio.targetGain : 0, t, 0.04);
+}
+
+// ---------- Three.js setup ----------
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0x000000, 0);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x0a1020, 18, 48);
+
+const camera = new THREE.PerspectiveCamera(
+  42, window.innerWidth / window.innerHeight, 0.1, 200
+);
+camera.position.set(6, 4.2, 14);
+camera.lookAt(4, 0, 0);
+
+// Lights
+scene.add(new THREE.AmbientLight(0x6a7aa8, 0.55));
+
+const keyLight = new THREE.DirectionalLight(0xffd8a8, 0.9);
+keyLight.position.set(-6, 8, 10);
+scene.add(keyLight);
+
+const rim = new THREE.PointLight(0xffb347, 1.1, 30);
+rim.position.set(-2, 2, 0);
+scene.add(rim);
+
+const fill = new THREE.PointLight(0x7aa8ff, 0.4, 40);
+fill.position.set(14, -2, 6);
+scene.add(fill);
+
+// ---------- Ground grid (subtle floor) ----------
+const gridGeo = new THREE.PlaneGeometry(40, 24, 20, 12);
+const gridMat = new THREE.MeshBasicMaterial({
+  color: 0x1a2240,
+  wireframe: true,
+  transparent: true,
+  opacity: 0.18,
+});
+const grid = new THREE.Mesh(gridGeo, gridMat);
+grid.rotation.x = -Math.PI / 2;
+grid.position.y = -4;
+scene.add(grid);
+
+// ---------- Source (speaker cone) ----------
+const sourceGroup = new THREE.Group();
+
+// Outer ring
+const ringGeo = new THREE.TorusGeometry(1.1, 0.08, 16, 48);
+const ringMat = new THREE.MeshStandardMaterial({
+  color: 0xffb347,
+  emissive: 0xffb347,
+  emissiveIntensity: 0.3,
+  metalness: 0.6,
+  roughness: 0.35,
+});
+const ring = new THREE.Mesh(ringGeo, ringMat);
+ring.rotation.y = Math.PI / 2;
+sourceGroup.add(ring);
+
+// Cone
+const coneGeo = new THREE.ConeGeometry(1.0, 0.6, 48, 1, true);
+const coneMat = new THREE.MeshStandardMaterial({
+  color: 0xe9ecf5,
+  emissive: 0xffb347,
+  emissiveIntensity: 0.15,
+  metalness: 0.2,
+  roughness: 0.5,
+  side: THREE.DoubleSide,
+});
+const cone = new THREE.Mesh(coneGeo, coneMat);
+cone.rotation.z = -Math.PI / 2;
+cone.position.x = -0.3;
+sourceGroup.add(cone);
+
+// Inner dome
+const domeGeo = new THREE.SphereGeometry(0.35, 32, 32);
+const domeMat = new THREE.MeshStandardMaterial({
+  color: 0xffffff,
+  emissive: 0xffffff,
+  emissiveIntensity: 0.5,
+  metalness: 0.8,
+  roughness: 0.2,
+});
+const dome = new THREE.Mesh(domeGeo, domeMat);
+dome.position.x = 0;
+sourceGroup.add(dome);
+
+sourceGroup.position.set(-0.5, 0, 0);
+scene.add(sourceGroup);
+
+// Glow halo around source
+const haloGeo = new THREE.SphereGeometry(1.4, 32, 32);
+const haloMat = new THREE.MeshBasicMaterial({
+  color: 0xffb347,
+  transparent: true,
+  opacity: 0.0,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false,
+});
+const halo = new THREE.Mesh(haloGeo, haloMat);
+sourceGroup.add(halo);
+
+// ---------- Molecules (instanced spheres) ----------
+const GRID_X = 22;   // along propagation (right)
+const GRID_Y = 6;
+const GRID_Z = 6;
+const SPACING = 0.75;
+
+const TOTAL = GRID_X * GRID_Y * GRID_Z;
+
+const moleculeGeo = new THREE.SphereGeometry(0.14, 16, 16);
+const moleculeMat = new THREE.MeshStandardMaterial({
+  color: 0xe9ecf5,
+  emissive: 0x000000,
+  emissiveIntensity: 1.0,
+  metalness: 0.2,
+  roughness: 0.55,
+});
+
+const molecules = new THREE.InstancedMesh(moleculeGeo, moleculeMat, TOTAL);
+molecules.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+
+// Per-instance colors for "push" glow
+const colorArray = new Float32Array(TOTAL * 3);
+const baseColor = new THREE.Color(0x9fb0d8);
+const pushColor = new THREE.Color(0xffb347);
+
+// Data arrays
+const restX = new Float32Array(TOTAL);
+const restY = new Float32Array(TOTAL);
+const restZ = new Float32Array(TOTAL);
+
+const idx = (ix, iy, iz) => ix + iy * GRID_X + iz * GRID_X * GRID_Y;
+
+const dummy = new THREE.Object3D();
+let i = 0;
+for (let iz = 0; iz < GRID_Z; iz++) {
+  for (let iy = 0; iy < GRID_Y; iy++) {
+    for (let ix = 0; ix < GRID_X; ix++) {
+      const x = ix * SPACING + 1.2;
+      const y = (iy - (GRID_Y - 1) / 2) * SPACING;
+      const z = (iz - (GRID_Z - 1) / 2) * SPACING;
+      restX[i] = x; restY[i] = y; restZ[i] = z;
+
+      dummy.position.set(x, y, z);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      molecules.setMatrixAt(i, dummy.matrix);
+
+      colorArray[i * 3]     = baseColor.r;
+      colorArray[i * 3 + 1] = baseColor.g;
+      colorArray[i * 3 + 2] = baseColor.b;
+      i++;
+    }
+  }
+}
+molecules.instanceColor = new THREE.InstancedBufferAttribute(colorArray, 3);
+molecules.instanceColor.setUsage(THREE.DynamicDrawUsage);
+scene.add(molecules);
+
+// ---------- Simulation state ----------
+// Each molecule has a displacement along x that we drive with a traveling
+// longitudinal wave originating from the source (x ≈ 0).
+//
+// displacement(x, t) = A * sin(kx - ωt) * decay(x)
+// The wave only exists when playing; we ramp amplitude smoothly.
+
+let waveAmp = 0;          // current visual amplitude (smoothed)
+let targetAmp = 0;
+let phase = 0;            // running phase
+let lastTime = performance.now();
+
+const controls = {
+  freq: 220,           // Hz (audio)
+  amp: 0.5,            // 0..1
+};
+
+// Visual wave speed: we DON'T use real speed of sound. We pick a speed that
+// looks pedagogically clear. Wavelength should be visibly shorter at high freq.
+//
+// We map audio freq (80-880 Hz) to a visual "freq" that controls the spatial
+// wavelength inside the grid. Also controls how fast molecules oscillate
+// visually — we actually slow visual oscillation vs audio so students can see it.
+
+function visualFreq(hz) {
+  // Map 80-880 Hz → visual oscillations per second 0.8 .. 3.2
+  const t = (hz - 80) / (880 - 80);
+  return 0.8 + t * 2.4;
+}
+function visualWavenumber(hz) {
+  // Higher freq → shorter wavelength in grid. Units: rad per world unit.
+  const t = (hz - 80) / (880 - 80);
+  // low: k=0.6 (wavelength ~10), high: k=2.4 (wavelength ~2.6)
+  return 0.6 + t * 1.8;
+}
+
+// ---------- Render loop ----------
+const _c = new THREE.Color();
+
+function animate() {
+  const now = performance.now();
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  // Smooth amplitude toward target (starts/stops smoothly)
+  waveAmp += (targetAmp - waveAmp) * Math.min(1, dt * 4);
+
+  const vFreq = visualFreq(controls.freq);
+  const k = visualWavenumber(controls.freq);
+  const omega = 2 * Math.PI * vFreq;
+
+  phase += omega * dt;
+
+  // Source oscillation (piston motion)
+  const sourceDisp = waveAmp * 0.35 * Math.sin(phase);
+  sourceGroup.position.x = -0.5 + sourceDisp;
+
+  // Source glow pulse
+  const glowPulse = Math.max(0, Math.sin(phase)) * waveAmp;
+  halo.material.opacity = 0.04 + glowPulse * 0.22;
+  halo.scale.setScalar(1 + glowPulse * 0.25);
+  dome.material.emissiveIntensity = 0.5 + glowPulse * 1.2;
+  ring.material.emissiveIntensity = 0.3 + glowPulse * 0.7;
+
+  // Update molecules
+  const maxDisp = 0.28;
+  for (let i = 0; i < TOTAL; i++) {
+    const rx = restX[i];
+    const ry = restY[i];
+    const rz = restZ[i];
+
+    // Distance from source along propagation axis
+    const dx = rx; // source at ~0
+
+    // Traveling longitudinal wave: only displace along x.
+    // Add small damping with distance for realism.
+    const damping = Math.exp(-dx * 0.045);
+    // Wave front: only propagate once phase has advanced enough to reach here.
+    // We'll use a smooth onset factor so it doesn't look instantaneous.
+    const wavePhase = k * dx - phase;
+    const rawDisp = Math.sin(wavePhase);
+
+    const disp = waveAmp * maxDisp * rawDisp * damping;
+
+    dummy.position.set(rx + disp, ry, rz);
+
+    // Scale slightly with compression (when neighbors get closer visually)
+    // Approximate local density by using -cos(wavePhase) which peaks where
+    // molecules are pushed together.
+    const compression = -Math.cos(wavePhase) * waveAmp * damping;
+    const scale = 1 + Math.max(0, compression) * 0.55;
+    dummy.scale.setScalar(scale);
+
+    dummy.updateMatrix();
+    molecules.setMatrixAt(i, dummy.matrix);
+
+    // Color: base → amber when compressed
+    const glow = Math.max(0, compression);
+    _c.copy(baseColor).lerp(pushColor, Math.min(1, glow * 1.6));
+    colorArray[i * 3]     = _c.r;
+    colorArray[i * 3 + 1] = _c.g;
+    colorArray[i * 3 + 2] = _c.b;
+  }
+
+  molecules.instanceMatrix.needsUpdate = true;
+  molecules.instanceColor.needsUpdate = true;
+
+  // Gentle camera drift for depth
+  const tSec = now / 1000;
+  camera.position.x = 6 + Math.sin(tSec * 0.15) * 0.4;
+  camera.position.y = 4.2 + Math.sin(tSec * 0.12) * 0.25;
+  camera.lookAt(5, 0, 0);
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+}
+animate();
+
+// ---------- Resize ----------
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ---------- UI wiring ----------
+const playBtn   = document.getElementById('playBtn');
+const playLabel = document.getElementById('playLabel');
+const freqEl    = document.getElementById('freq');
+const ampEl     = document.getElementById('amp');
+const freqVal   = document.getElementById('freqVal');
+const ampVal    = document.getElementById('ampVal');
+const freqDesc  = document.getElementById('freqDesc');
+const ampDesc   = document.getElementById('ampDesc');
+
+function updateSliderFill(el) {
+  const min = +el.min, max = +el.max, val = +el.value;
+  const pct = ((val - min) / (max - min)) * 100;
+  el.style.setProperty('--fill', pct + '%');
+}
+updateSliderFill(freqEl);
+updateSliderFill(ampEl);
+
+function describeFreq(hz) {
+  if (hz < 150) return 'En <strong>mycket mörk</strong> ton – som en stor bastrumma.';
+  if (hz < 260) return 'En <strong>medeldjup</strong> ton – som en basgitarr.';
+  if (hz < 440) return 'En <strong>mellanton</strong> – som en mansröst.';
+  if (hz < 660) return 'En <strong>ljus</strong> ton – som en visselpipa.';
+  return 'En <strong>mycket ljus</strong> ton – som en fågels sång.';
+}
+
+function describeAmp(p) {
+  if (p < 15) return 'Nästan <strong>tyst</strong> – knuffarna är väldigt svaga.';
+  if (p < 40) return 'En <strong>svag</strong> ljudstyrka – små knuffar.';
+  if (p < 70) return 'En <strong>normal</strong> ljudstyrka – knuffen är lagom hård.';
+  return 'En <strong>kraftfull</strong> ljudstyrka – hårda knuffar!';
+}
+
+function applyAudio() {
+  if (!audio.ctx) return;
+  audio.osc.frequency.setTargetAtTime(controls.freq, audio.ctx.currentTime, 0.02);
+  // Amplitude mapped to a safe gain range. Use quadratic curve for perceived loudness.
+  const lin = controls.amp;
+  audio.targetGain = 0.0005 + Math.pow(lin, 1.7) * 0.18;
+  if (audio.playing) {
+    audio.gain.gain.setTargetAtTime(audio.targetGain, audio.ctx.currentTime, 0.04);
+  }
+}
+
+freqEl.addEventListener('input', () => {
+  const v = +freqEl.value;
+  controls.freq = v;
+  freqVal.textContent = v;
+  freqDesc.innerHTML = describeFreq(v);
+  updateSliderFill(freqEl);
+  applyAudio();
+});
+
+ampEl.addEventListener('input', () => {
+  const v = +ampEl.value;
+  controls.amp = v / 100;
+  ampVal.textContent = v;
+  ampDesc.innerHTML = describeAmp(v);
+  updateSliderFill(ampEl);
+  applyAudio();
+  if (audio.playing) targetAmp = controls.amp;
+});
+
+playBtn.addEventListener('click', () => {
+  ensureAudio();
+  if (audio.ctx.state === 'suspended') audio.ctx.resume();
+
+  const on = !audio.playing;
+  if (on) {
+    playBtn.classList.add('is-playing');
+    playLabel.textContent = 'Stoppa ljudet';
+    targetAmp = controls.amp;
+    applyAudio();
+    setAudioPlaying(true);
+  } else {
+    playBtn.classList.remove('is-playing');
+    playLabel.textContent = 'Spela upp ljud';
+    targetAmp = 0;
+    setAudioPlaying(false);
+  }
+});
+
+// Initialize visible amp based on slider
+targetAmp = 0;
+</script>
+
+</body>
+</html>

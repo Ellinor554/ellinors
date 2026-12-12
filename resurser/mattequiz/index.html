@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mattequizen</title>
+<style>
+  :root {
+    --paper: #FBF7EE;
+    --ink: #26324B;
+    --grid: #D9CFB8;
+    --accent: #E0693D;
+    --accent-2: #3E8E7E;
+    --gold: #E8B23B;
+    --card-shadow: rgba(38, 50, 75, 0.18);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 16px 60px;
+    font-family: 'Georgia', 'Iowan Old Style', serif;
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 32px 32px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 32px 32px,
+      var(--paper);
+    color: var(--ink);
+  }
+
+  /* ---- Screens ---- */
+  #screen-grade,
+  #screen-topic,
+  #screen-quiz {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+  }
+
+  /* ---- Header ---- */
+  .header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  .header .kicker {
+    font-family: 'Trebuchet MS', sans-serif;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    font-size: 12px;
+    color: var(--accent-2);
+    font-weight: 700;
+  }
+
+  .header h1 {
+    font-size: clamp(28px, 6vw, 42px);
+    margin: 6px 0 0;
+    font-weight: 700;
+    position: relative;
+    display: inline-block;
+  }
+
+  .header h1::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0;
+    bottom: -6px;
+    height: 8px;
+    background: var(--gold);
+    opacity: 0.55;
+    z-index: -1;
+    transform: skewX(-6deg);
+  }
+
+  /* ---- Back button ---- */
+  .back-btn {
+    align-self: flex-start;
+    margin-bottom: 24px;
+    font-family: 'Trebuchet MS', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 8px 18px;
+    border-radius: 10px;
+    border: 2px solid var(--ink);
+    background: #fff;
+    color: var(--ink);
+    cursor: pointer;
+    box-shadow: 3px 3px 0 var(--card-shadow);
+    transition: transform 0.12s, box-shadow 0.12s;
+  }
+  .back-btn:active {
+    transform: translate(1px, 1px);
+    box-shadow: 2px 2px 0 var(--card-shadow);
+  }
+
+  /* ---- Grade selection ---- */
+  #screen-grade { max-width: 580px; }
+
+  .grade-grid {
+    display: flex;
+    gap: 16px;
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .grade-card {
+    position: relative;
+    flex: 1;
+    min-width: 140px;
+    max-width: 170px;
+    padding: 36px 16px 28px;
+    background: #fff;
+    border: 2.5px solid var(--ink);
+    border-radius: 18px;
+    box-shadow: 6px 6px 0 var(--card-shadow);
+    cursor: pointer;
+    text-align: center;
+    transition: transform 0.12s, box-shadow 0.12s;
+    user-select: none;
+  }
+
+  .grade-card:hover:not(.coming-soon) {
+    transform: translate(-1px, -1px);
+    box-shadow: 7px 7px 0 var(--card-shadow);
+  }
+
+  .grade-card:active:not(.coming-soon) {
+    transform: translate(2px, 2px);
+    box-shadow: 4px 4px 0 var(--card-shadow);
+  }
+
+  .grade-card.coming-soon {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .grade-card .grade-label {
+    font-family: 'Trebuchet MS', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink);
+    opacity: 0.55;
+    margin-bottom: 4px;
+  }
+
+  .grade-card .grade-number {
+    font-size: 60px;
+    font-weight: 700;
+    line-height: 1;
+    margin: 0;
+  }
+
+  .grade-card .grade-sub {
+    font-family: 'Trebuchet MS', sans-serif;
+    font-size: 12px;
+    opacity: 0.5;
+    margin-top: 10px;
+  }
+
+  .grade-card.grade-4 .grade-number { color: var(--accent-2); }
+  .grade-card.grade-5 .grade-number { color: var(--accent); }
+  .grade-card.grade-6 .grade-number { color: var(--gold); }
+
+  .soon-tag {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: #fff;
+    font-family: 'Trebuchet MS', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    padding: 3px 12px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* ---- Topic selection ---- */
+  #screen-topic { max-width: 520px; }
+
+  .topic-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+    width: 100%;
+  }
+
+  .topic-card {
+    padding: 24px 16px 20px;
+    background: #fff;
+    border: 2.5px solid var(--ink);
+    border-radius: 16px;
+    box-shadow: 5px 5px 0 var(--card-shadow);
+    cursor: pointer;
+    text-align: center;
+    transition: transform 0.12s, box-shadow 0.12s;
+    user-select: none;
+  }
+
+  .topic-card:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 6px 6px 0 var(--card-shadow);
+  }
+
+  .topic-card:active {
+    transform: translate(2px, 2px);
+    box-shadow: 3px 3px 0 var(--card-shadow);
+  }
+
+  .topic-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    margin: 0 auto 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 700;
+    font-family: 'Trebuchet MS', sans-serif;
+    border: 2px solid var(--ink);
+    letter-spacing: -1px;
+  }
+
+  .topic-name {
+    font-weight: 700;
+    font-size: 16px;
+    margin: 0;
+  }
+
+  .topic-count {
+    font-family: 'Trebuchet MS', sans-serif;
+    font-size: 12px;
+    opacity: 0.5;
+    margin-top: 5px;
+  }
+
+  /* ---- Quiz ---- */
+  .progress-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 22px;
+    font-family: 'Trebuchet MS', sans-serif;
+  }
+
+  .dots { display: flex; gap: 6px; }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--grid);
+    border: 1.5px solid var(--ink);
+    transition: background 0.25s;
+  }
+  .dot.done    { background: var(--accent-2); }
+  .dot.current { background: var(--accent); }
+
+  .counter {
+    font-size: 13px;
+    opacity: 0.7;
+    margin-left: 4px;
+  }
+
+  .stage {
+    width: 100%;
+    max-width: 480px;
+  }
+
+  .card {
+    position: relative;
+    min-height: 300px;
+    background: #fff;
+    border: 2.5px solid var(--ink);
+    border-radius: 18px;
+    box-shadow: 6px 6px 0 var(--card-shadow);
+    padding: 34px 28px 28px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    transition: transform 0.15s ease;
+    user-select: none;
+  }
+
+  .card:active { transform: translate(2px, 2px); box-shadow: 4px 4px 0 var(--card-shadow); }
+
+  .tag {
+    position: absolute;
+    top: -14px;
+    left: 24px;
+    background: var(--accent);
+    color: #fff;
+    font-family: 'Trebuchet MS', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 5px 14px;
+    border-radius: 999px;
+    border: 2px solid var(--ink);
+  }
+
+  .question {
+    font-size: clamp(19px, 4.6vw, 24px);
+    line-height: 1.45;
+    font-weight: 700;
+    margin: 10px 0 6px;
+  }
+
+  .hint {
+    font-family: 'Trebuchet MS', sans-serif;
+    font-size: 13px;
+    opacity: 0.55;
+    margin-top: 18px;
+  }
+
+  .question-img {
+    margin: 12px 0 4px;
+    line-height: 0;
+  }
+
+  .answer-wrap {
+    display: none;
+    width: 100%;
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 2px dashed var(--grid);
+  }
+  .answer-wrap.show { display: block; }
+
+  .answer-label {
+    font-family: 'Trebuchet MS', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent-2);
+    margin-bottom: 6px;
+  }
+
+  .answer {
+    font-size: clamp(19px, 4.8vw, 25px);
+    font-weight: 700;
+    color: var(--accent-2);
+  }
+
+  .explain {
+    font-family: 'Trebuchet MS', sans-serif;
+    font-size: 14.5px;
+    opacity: 0.85;
+    margin-top: 10px;
+    line-height: 1.5;
+  }
+
+  .nav-row {
+    display: flex;
+    gap: 12px;
+    margin-top: 26px;
+    width: 100%;
+    max-width: 480px;
+  }
+
+  button.nav {
+    flex: 1;
+    font-family: 'Trebuchet MS', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    padding: 13px 10px;
+    border-radius: 12px;
+    border: 2.5px solid var(--ink);
+    background: #fff;
+    color: var(--ink);
+    cursor: pointer;
+    box-shadow: 4px 4px 0 var(--card-shadow);
+    transition: transform 0.12s, box-shadow 0.12s;
+  }
+  button.nav:active  { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--card-shadow); }
+  button.nav.primary { background: var(--accent); color: #fff; }
+  button.nav:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  /* ---- Done screen ---- */
+  .done-screen {
+    display: none;
+    text-align: center;
+    max-width: 480px;
+  }
+  .done-screen.show { display: block; }
+  .done-screen .big  { font-size: 54px; margin-bottom: 6px; }
+  .done-screen h2    { font-size: 26px; margin: 0 0 8px; }
+  .done-screen p     { font-family: 'Trebuchet MS', sans-serif; opacity: 0.75; margin: 0 0 24px; }
+
+  .done-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+  .btn-gold, .btn-plain {
+    font-family: 'Trebuchet MS', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    padding: 13px 22px;
+    border-radius: 12px;
+    border: 2.5px solid var(--ink);
+    cursor: pointer;
+    box-shadow: 4px 4px 0 var(--card-shadow);
+    transition: transform 0.12s, box-shadow 0.12s;
+  }
+  .btn-gold  { background: var(--gold); color: var(--ink); }
+  .btn-plain { background: #fff; color: var(--ink); }
+  .btn-gold:active, .btn-plain:active {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 var(--card-shadow);
+  }
+
+  @media (max-width: 420px) {
+    .card { padding: 26px 18px 22px; min-height: 260px; }
+    .topic-grid { grid-template-columns: 1fr 1fr; }
+    .grade-card { max-width: 140px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== Screen 1: Grade ===== -->
+<div id="screen-grade">
+  <div class="header">
+    <div class="kicker">Matematik · Välj din klass</div>
+    <h1>Mattequizen</h1>
+  </div>
+
+  <div class="grade-grid">
+    <div class="grade-card grade-4 coming-soon">
+      <span class="soon-tag">Kommer snart</span>
+      <div class="grade-label">Årkurs</div>
+      <div class="grade-number">4</div>
+      <div class="grade-sub">Välj klass</div>
+    </div>
+
+    <div class="grade-card grade-5" onclick="selectGrade(5)">
+      <div class="grade-label">Årkurs</div>
+      <div class="grade-number">5</div>
+      <div class="grade-sub">Välj klass</div>
+    </div>
+
+    <div class="grade-card grade-6 coming-soon">
+      <span class="soon-tag">Kommer snart</span>
+      <div class="grade-label">Årkurs</div>
+      <div class="grade-number">6</div>
+      <div class="grade-sub">Välj klass</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Screen 2: Topic ===== -->
+<div id="screen-topic">
+  <button class="back-btn" onclick="showGradeScreen()">&#8592; Tillbaka</button>
+  <div class="header">
+    <div class="kicker" id="topicKicker"></div>
+    <h1>Välj ämne</h1>
+  </div>
+  <div class="topic-grid" id="topicGrid"></div>
+</div>
+
+<!-- ===== Screen 3: Quiz ===== -->
+<div id="screen-quiz">
+  <button class="back-btn" onclick="showTopicScreen()">&#8592; Ämnen</button>
+
+  <div class="header">
+    <div class="kicker" id="quizKicker"></div>
+    <h1 id="quizTitle"></h1>
+  </div>
+
+  <div class="progress-row" id="progressRow">
+    <div class="dots" id="dots"></div>
+    <span class="counter" id="counter"></span>
+  </div>
+
+  <div class="stage">
+    <div class="card" id="card" onclick="revealAnswer()">
+      <div class="tag" id="tag"></div>
+      <div class="question" id="questionText"></div>
+      <div class="question-img" id="questionImg" style="display:none"></div>
+      <div class="hint" id="hintText">Klicka på kortet för att visa svaret</div>
+      <div class="answer-wrap" id="answerWrap">
+        <div class="answer-label">Svar</div>
+        <div class="answer" id="answerText"></div>
+        <div class="explain" id="explainText"></div>
+      </div>
+    </div>
+
+    <div class="done-screen" id="doneScreen">
+      <div class="big">🎉</div>
+      <h2>Bra jobbat!</h2>
+      <p id="doneText"></p>
+      <div class="done-btns">
+        <button class="btn-gold"  onclick="restartQuiz()">Kör igen</button>
+        <button class="btn-plain" onclick="showTopicScreen()">Byt ämne</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav-row" id="navRow">
+    <button class="nav" id="prevBtn" onclick="prevCard()">&#9664; Föregående</button>
+    <button class="nav primary" id="nextBtn" onclick="nextCard()">Nästa &#9654;</button>
+  </div>
+</div>
+
+<script>
+  // ============================================================
+  //  SVG HELPERS FOR FRACTION IMAGES
+  // ============================================================
+  function makePie(n, d) {
+    const cx = 70, cy = 70, r = 56, W = 140;
+    let paths = '';
+    for (let i = 0; i < d; i++) {
+      const a0 = (i / d) * 2 * Math.PI - Math.PI / 2;
+      const a1 = ((i + 1) / d) * 2 * Math.PI - Math.PI / 2;
+      const x0 = (cx + r * Math.cos(a0)).toFixed(2);
+      const y0 = (cy + r * Math.sin(a0)).toFixed(2);
+      const x1 = (cx + r * Math.cos(a1)).toFixed(2);
+      const y1 = (cy + r * Math.sin(a1)).toFixed(2);
+      const large = (1 / d) > 0.5 ? 1 : 0;
+      const fill = i < n ? '#E0693D' : '#fff';
+      paths += `<path d="M${cx},${cy} L${x0},${y0} A${r},${r} 0 ${large},1 ${x1},${y1} Z" fill="${fill}" stroke="#26324B" stroke-width="2"/>`;
+    }
+    return `<svg width="${W}" height="${W}" viewBox="0 0 ${W} ${W}" style="display:block;margin:0 auto">${paths}<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#26324B" stroke-width="2.5"/></svg>`;
+  }
+
+  function makeRect(n, d, color = '#3E8E7E') {
+    const W = 210, H = 56;
+    const pw = W / d;
+    let rects = '';
+    for (let i = 0; i < d; i++) {
+      const x = (i * pw).toFixed(2);
+      const fill = i < n ? color : '#fff';
+      rects += `<rect x="${x}" y="0.5" width="${pw.toFixed(2)}" height="${H - 1}" fill="${fill}" stroke="#26324B" stroke-width="2"/>`;
+    }
+    return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;margin:0 auto">${rects}</svg>`;
+  }
+
+  // ============================================================
+  //  DATA
+  // ============================================================
+  const gradeData = {
+    5: {
+      topics: [
+        {
+          id: 'huvudrakning',
+          label: 'Huvudräkning',
+          icon: '123',
+          color: '#FFF0EB',
+          questions: [
+            { q: 'Vad är 7 × 8?', a: '56', e: 'Tänk 7 × 4 = 28, sedan dubbla: 28 + 28 = 56.' },
+            { q: 'Hur mycket är 64 ÷ 8?', a: '8', e: '8 × 8 = 64, därför är 64 ÷ 8 = 8.' },
+            { q: 'Vad är 15 × 4?', a: '60', e: '10 × 4 = 40 och 5 × 4 = 20. Sedan 40 + 20 = 60.' },
+            { q: 'Räkna ut: 300 − 75', a: '225', e: '300 − 100 = 200, lägg sedan tillbaka 25: 200 + 25 = 225.' },
+            { q: 'Vad är 25 × 4?', a: '100', e: 'Fyra kvart är en hel. 25 + 25 + 25 + 25 = 100.' },
+            { q: 'Hur mycket är 90 ÷ 6?', a: '15', e: '6 × 10 = 60 och 6 × 5 = 30. Sedan 60 + 30 = 90, alltså 90 ÷ 6 = 15.' },
+            { q: 'Vad är 13 × 5?', a: '65', e: '10 × 5 = 50 och 3 × 5 = 15. Sedan 50 + 15 = 65.' },
+            { q: 'Räkna ut: 450 + 270', a: '720', e: '400 + 200 = 600 och 50 + 70 = 120. Sedan 600 + 120 = 720.' },
+          ]
+        },
+        {
+          id: 'multiplikation',
+          label: 'Multiplikation',
+          icon: '×',
+          color: '#EBF5F3',
+          questions: [
+            { q: 'Räkna ut: 23 × 4', a: '92', e: '20 × 4 = 80 och 3 × 4 = 12. Sedan 80 + 12 = 92.' },
+            { q: 'Vad är 15 × 12?', a: '180', e: '15 × 10 = 150 och 15 × 2 = 30. Sedan 150 + 30 = 180.' },
+            { q: 'Räkna ut: 36 × 5', a: '180', e: '36 × 10 = 360. Sedan halvera: 360 ÷ 2 = 180.' },
+            { q: 'Vad är 48 × 3?', a: '144', e: '40 × 3 = 120 och 8 × 3 = 24. Sedan 120 + 24 = 144.' },
+            { q: 'Räkna ut: 25 × 8', a: '200', e: '25 × 4 = 100. Dubbla: 100 × 2 = 200.' },
+            { q: 'Vad är 17 × 6?', a: '102', e: '10 × 6 = 60 och 7 × 6 = 42. Sedan 60 + 42 = 102.' },
+            { q: 'Räkna ut: 43 × 7', a: '301', e: '40 × 7 = 280 och 3 × 7 = 21. Sedan 280 + 21 = 301.' },
+            { q: 'Vad är 24 × 25?', a: '600', e: '24 × 100 = 2400. Sedan dela med 4: 2400 ÷ 4 = 600.' },
+          ]
+        },
+        {
+          id: 'division',
+          label: 'Division',
+          icon: '÷',
+          color: '#FDF5E4',
+          questions: [
+            { q: 'Räkna ut: 84 ÷ 4', a: '21', e: '80 ÷ 4 = 20 och 4 ÷ 4 = 1. Sedan 20 + 1 = 21.' },
+            { q: 'Vad är 144 ÷ 12?', a: '12', e: '12 × 12 = 144. Multiplikationstabellen hjälper!' },
+            { q: 'Räkna ut: 96 ÷ 6', a: '16', e: '60 ÷ 6 = 10 och 36 ÷ 6 = 6. Sedan 10 + 6 = 16.' },
+            { q: 'Dela 105 med 5.', a: '21', e: '100 ÷ 5 = 20 och 5 ÷ 5 = 1. Sedan 20 + 1 = 21.' },
+            { q: 'Vad är resten när 29 delas med 4?', a: 'Rest 1  (4 × 7 = 28, 29 − 28 = 1)', e: '4 × 7 = 28. Eftersom 29 − 28 = 1 är resten 1.' },
+            { q: 'Räkna ut: 180 ÷ 9', a: '20', e: '9 × 20 = 180. Eller: 18 ÷ 9 = 2, sedan gånger 10 = 20.' },
+            { q: 'Vad är 75 ÷ 5?', a: '15', e: '50 ÷ 5 = 10 och 25 ÷ 5 = 5. Sedan 10 + 5 = 15.' },
+            { q: 'Dela 126 med 6.', a: '21', e: '120 ÷ 6 = 20 och 6 ÷ 6 = 1. Sedan 20 + 1 = 21.' },
+          ]
+        },
+        {
+          id: 'decimaltal',
+          label: 'Decimaltal',
+          icon: '0,5',
+          color: '#F0EBF8',
+          questions: [
+            { q: 'Vad heter siffran direkt efter decimalkommat, som i talet 4,7?', a: 'Tiondelar', e: 'Den första siffran efter kommat visar hur många tiondelar (1/10) vi har. I 4,7 har vi 7 tiondelar.' },
+            { q: 'Skriv talet fyra och trettiofem hundradelar med siffror.', a: '4,35', e: 'Hundradelar är de två sista siffrorna efter kommat. Fyra hela plus 35 hundradelar = 4,35.' },
+            { q: 'Vilket tal är störst: 0,4 eller 0,25?', a: '0,4', e: 'Jämför tiondelarna: 0,4 har 4 tiondelar och 0,25 har bara 2 tiondelar. Därför är 0,4 störst.' },
+            { q: 'Räkna ut: 2,3 + 1,5', a: '3,8', e: 'Heltal: 2 + 1 = 3. Tiondelar: 3 + 5 = 8. Svaret är 3,8.' },
+            { q: 'Räkna ut: 5,6 − 2,2', a: '3,4', e: 'Heltal: 5 − 2 = 3. Tiondelar: 6 − 2 = 4. Svaret är 3,4.' },
+            { q: 'Vad blir 0,1 + 0,1 + 0,1?', a: '0,3', e: 'Tre tiondelar = 3 tiondelar = 0,3.' },
+            { q: 'Runda 3,68 till närmaste tiondel.', a: '3,7', e: 'Hundradelssiffran är 8, som är ≥ 5, så vi rundar upp: 3,7.' },
+            { q: 'Vilket tal är detsamma som 3/10?', a: '0,3', e: '3/10 = 3 tiondelar = 0,3. Tiondelar skrivs direkt efter kommat.' },
+            { q: 'Sortera från minst till störst: 1,05 · 1,5 · 1,15', a: '1,05 < 1,15 < 1,5', e: 'Alla har 1 helt. Tiondel: 0, 1, 5. Minst: 1,05, sedan 1,15, störst: 1,5.' },
+            { q: 'En chokladkaka väger 0,25 kg. Hur många gram är det?', a: '250 gram', e: '1 kg = 1000 gram. 0,25 × 1000 = 250 gram.' },
+          ]
+        },
+        {
+          id: 'brak',
+          label: 'Bråk',
+          icon: '½',
+          color: '#EBF0FF',
+          questions: [
+            { q: 'Räkna ut: 1/4 + 2/4', a: '3/4', e: 'Nämnarna är lika, så lägg ihop täljarna: 1 + 2 = 3. Svaret är 3/4.' },
+            { q: 'Vilket är störst: 2/3 eller 3/4?', a: '3/4', e: 'Gemensam nämnare 12: 2/3 = 8/12 och 3/4 = 9/12. Alltså är 3/4 störst.' },
+            { q: 'Hur mycket är 3/5 av 20?', a: '12', e: '20 ÷ 5 = 4. Sedan 4 × 3 = 12.' },
+            { q: 'Förenkla: 6/8', a: '3/4', e: 'Dela täljare och nämnare med 2: 6 ÷ 2 = 3 och 8 ÷ 2 = 4. Alltså 3/4.' },
+            { q: 'Räkna ut: 5/6 − 2/6', a: '1/2', e: '5/6 − 2/6 = 3/6. Förenkla: 3/6 = 1/2.' },
+            { q: 'Skriv bråket 3/4 som ett decimaltal.', a: '0,75', e: '3 ÷ 4 = 0,75. Eller: 3/4 = 75/100 = 0,75.' },
+            { q: 'Sara har ätit 2/8 av en pizza. Hur stor del är kvar?', a: '3/4', e: 'Hela = 8/8. Kvar: 8/8 − 2/8 = 6/8. Förenkla: 6/8 = 3/4.' },
+            { q: 'Vad är hälften av 3/4?', a: '3/8', e: '3/4 ÷ 2 = 3/8. Vi dubblar nämnaren: 4 × 2 = 8.' },
+          ]
+        },
+        {
+          id: 'mult-10-100-1000',
+          label: '× 10, 100, 1000',
+          icon: '10×',
+          color: '#E8F5E9',
+          questions: [
+            { q: 'Vad är 3,4 × 10?', a: '34', e: 'När du multiplicerar med 10 flyttar kommat ett steg åt höger: 3,4 → 34.' },
+            { q: 'Vad är 0,56 × 100?', a: '56', e: 'Med 100 flyttar kommat två steg åt höger: 0,56 → 56.' },
+            { q: 'Vad är 2,7 × 1000?', a: '2700', e: 'Med 1000 flyttar kommat tre steg åt höger: 2,7 → 2 700. Vi fyller på med nollor.' },
+            { q: 'Räkna ut: 0,8 × 10', a: '8', e: 'Kommat ett steg åt höger: 0,8 → 8.' },
+            { q: 'Vad är 4,35 × 100?', a: '435', e: 'Kommat två steg åt höger: 4,35 → 435.' },
+            { q: 'Räkna ut: 0,045 × 1000', a: '45', e: 'Kommat tre steg åt höger: 0,045 → 045 = 45.' },
+            { q: 'Vad är 12,5 × 10?', a: '125', e: 'Kommat ett steg åt höger: 12,5 → 125.' },
+            { q: 'En vara kostar 3,50 kr. Hur mycket kostar 100 sådana varor?', a: '350 kr', e: '3,50 × 100 = 350. Kommat två steg åt höger: 3,50 → 350.' },
+            { q: 'Räkna ut: 0,7 × 1000', a: '700', e: 'Kommat tre steg åt höger: 0,7 → 700. Vi lägger till nollor som platshållare.' },
+            { q: 'Vad är 6,08 × 100?', a: '608', e: 'Kommat två steg åt höger: 6,08 → 608. Nollan i mitten är kvar!' },
+          ]
+        },
+        {
+          id: 'brak-bilder',
+          label: 'Se bråket',
+          icon: '<svg width="22" height="22" viewBox="0 0 22 22"><path d="M11,11 L11,1 A10,10 0 1,1 1,11 Z" fill="#E0693D" stroke="#26324B" stroke-width="1.5"/><circle cx="11" cy="11" r="10" fill="none" stroke="#26324B" stroke-width="1.5"/></svg>',
+          color: '#FFF3E0',
+          questions: [
+            { q: 'Vilket bråk visar cirkeln?',                            svg: makePie(1, 4),       a: '1/4',       e: 'Cirkeln är delad i 4 lika delar och 1 är färgad. Det är 1/4.' },
+            { q: 'Vilket bråk visar cirkeln?',                            svg: makePie(1, 2),       a: '1/2',       e: 'Cirkeln är delad i 2 lika delar och 1 är färgad. Det är 1/2.' },
+            { q: 'Vilket bråk visar stapeln?',                            svg: makeRect(2, 3),      a: '2/3',       e: 'Stapeln är delad i 3 lika delar och 2 är färgade. Det är 2/3.' },
+            { q: 'Vilket bråk visar cirkeln?',                            svg: makePie(3, 8),       a: '3/8',       e: 'Cirkeln har 8 lika delar och 3 är färgade. Det är 3/8.' },
+            { q: 'Vilket bråk visar stapeln?',                            svg: makeRect(4, 5),      a: '4/5',       e: 'Stapeln är delad i 5 delar och 4 är färgade. Det är 4/5.' },
+            { q: 'Vilket bråk visar cirkeln? Kan du förenkla det?',       svg: makePie(2, 6),       a: '2/6 = 1/3', e: '2 av 6 delar är färgade = 2/6. Förenkla: 2÷2 och 6÷2 ger 1/3.' },
+            { q: 'Vilket bråk visar stapeln?',                            svg: makeRect(3, 4),      a: '3/4',       e: 'Stapeln har 4 delar och 3 är färgade. Det är 3/4.' },
+            { q: 'Vilket bråk visar cirkeln?',                            svg: makePie(5, 8),       a: '5/8',       e: '5 av 8 lika delar är färgade. Det är 5/8.' },
+            { q: 'Vilket bråk visar stapeln?',                            svg: makeRect(7, 10),     a: '7/10',      e: '7 av 10 delar är färgade. Det är 7/10.' },
+            { q: 'Vilket bråk visar cirkeln? Kan du förenkla det?',       svg: makePie(4, 6),       a: '4/6 = 2/3', e: '4 av 6 delar är färgade = 4/6. Förenkla: 4÷2 och 6÷2 ger 2/3.' },
+          ]
+        },
+      ]
+    }
+  };
+
+  // ============================================================
+  //  STATE
+  // ============================================================
+  let selectedGrade = null;
+  let selectedTopic = null;
+  let currentQ = 0;
+  let revealed = false;
+
+  // ============================================================
+  //  SCREEN HELPERS
+  // ============================================================
+  function showScreen(id) {
+    ['screen-grade', 'screen-topic', 'screen-quiz'].forEach(s => {
+      document.getElementById(s).style.display = 'none';
+    });
+    document.getElementById(id).style.display = 'flex';
+  }
+
+  // ============================================================
+  //  GRADE SCREEN
+  // ============================================================
+  function selectGrade(grade) {
+    if (!gradeData[grade]) return;
+    selectedGrade = grade;
+    buildTopicGrid(grade);
+    showScreen('screen-topic');
+  }
+
+  function showGradeScreen() {
+    showScreen('screen-grade');
+  }
+
+  // ============================================================
+  //  TOPIC SCREEN
+  // ============================================================
+  function buildTopicGrid(grade) {
+    document.getElementById('topicKicker').textContent = `Åk ${grade} · Välj ett ämne`;
+    const grid = document.getElementById('topicGrid');
+    grid.innerHTML = '';
+    gradeData[grade].topics.forEach(topic => {
+      const card = document.createElement('div');
+      card.className = 'topic-card';
+      card.innerHTML = `
+        <div class="topic-icon" style="background:${topic.color}">${topic.icon}</div>
+        <div class="topic-name">${topic.label}</div>
+        <div class="topic-count">${topic.questions.length} frågor</div>
+      `;
+      card.onclick = () => startQuiz(topic);
+      grid.appendChild(card);
+    });
+  }
+
+  function showTopicScreen() {
+    showScreen('screen-topic');
+  }
+
+  // ============================================================
+  //  QUIZ
+  // ============================================================
+  const dotsEl      = document.getElementById('dots');
+  const counterEl   = document.getElementById('counter');
+  const tagEl       = document.getElementById('tag');
+  const questionEl  = document.getElementById('questionText');
+  const imgEl       = document.getElementById('questionImg');
+  const hintEl      = document.getElementById('hintText');
+  const answerWrapEl= document.getElementById('answerWrap');
+  const answerEl    = document.getElementById('answerText');
+  const explainEl   = document.getElementById('explainText');
+  const prevBtn     = document.getElementById('prevBtn');
+  const nextBtn     = document.getElementById('nextBtn');
+  const cardEl      = document.getElementById('card');
+  const doneScreen  = document.getElementById('doneScreen');
+  const progressRow = document.getElementById('progressRow');
+  const navRow      = document.getElementById('navRow');
+
+  function startQuiz(topic) {
+    selectedTopic = topic;
+    currentQ = 0;
+    document.getElementById('quizKicker').textContent = `Åk ${selectedGrade} · ${topic.label}`;
+    document.getElementById('quizTitle').textContent = topic.label;
+    buildDots();
+    renderCard();
+    showScreen('screen-quiz');
+  }
+
+  function buildDots() {
+    dotsEl.innerHTML = '';
+    selectedTopic.questions.forEach(() => {
+      const d = document.createElement('div');
+      d.className = 'dot';
+      dotsEl.appendChild(d);
+    });
+  }
+
+  function updateDots() {
+    Array.from(dotsEl.children).forEach((d, i) => {
+      d.className = 'dot' + (i < currentQ ? ' done' : i === currentQ ? ' current' : '');
+    });
+    counterEl.textContent = `Fråga ${currentQ + 1} av ${selectedTopic.questions.length}`;
+  }
+
+  function renderCard() {
+    if (currentQ >= selectedTopic.questions.length) { showDone(); return; }
+
+    cardEl.style.display = 'flex';
+    doneScreen.classList.remove('show');
+    progressRow.style.display = 'flex';
+    navRow.style.display = 'flex';
+
+    const item = selectedTopic.questions[currentQ];
+    tagEl.textContent = `FRÅGA ${currentQ + 1}`;
+    questionEl.textContent = item.q;
+    if (item.svg) { imgEl.innerHTML = item.svg; imgEl.style.display = 'block'; }
+    else { imgEl.innerHTML = ''; imgEl.style.display = 'none'; }
+    answerEl.textContent = item.a;
+    explainEl.textContent = item.e;
+    revealed = false;
+    answerWrapEl.classList.remove('show');
+    hintEl.style.display = 'block';
+
+    prevBtn.disabled = currentQ === 0;
+    nextBtn.textContent = currentQ === selectedTopic.questions.length - 1 ? 'Avsluta ▶' : 'Nästa ▶';
+    updateDots();
+  }
+
+  function revealAnswer() {
+    if (revealed) return;
+    revealed = true;
+    answerWrapEl.classList.add('show');
+    hintEl.style.display = 'none';
+  }
+
+  function nextCard() {
+    if (!revealed) { revealAnswer(); return; }
+    currentQ++;
+    renderCard();
+  }
+
+  function prevCard() {
+    if (currentQ === 0) return;
+    currentQ--;
+    renderCard();
+  }
+
+  function showDone() {
+    cardEl.style.display = 'none';
+    progressRow.style.display = 'none';
+    navRow.style.display = 'none';
+    doneScreen.classList.add('show');
+    document.getElementById('doneText').textContent =
+      `Du har gått igenom alla ${selectedTopic.questions.length} frågor om ${selectedTopic.label.toLowerCase()}. Bra kämpat!`;
+  }
+
+  function restartQuiz() {
+    currentQ = 0;
+    buildDots();
+    renderCard();
+  }
+
+  // ---- Init ----
+  showScreen('screen-grade');
+</script>
+</body>
+</html>

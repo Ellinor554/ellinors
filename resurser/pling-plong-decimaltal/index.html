@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pling Plong</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px 16px;
+            user-select: none;
+        }
+
+        /* ── Setup screen ── */
+        .setup-overlay {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            z-index: 300;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .setup-overlay.hidden { display: none; }
+
+        .setup-box {
+            text-align: center;
+            padding: 48px 56px;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 28px;
+            max-width: 420px;
+            width: 100%;
+        }
+
+        .setup-title {
+            font-size: 3rem;
+            letter-spacing: 8px;
+            font-weight: 800;
+            background: linear-gradient(90deg, #f7971e, #ffd200);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 36px;
+        }
+
+        .setup-label {
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            opacity: 0.55;
+            margin-bottom: 16px;
+        }
+
+        .picker {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .picker-btn {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.25);
+            background: rgba(255,255,255,0.08);
+            color: white;
+            font-size: 1.5em;
+            cursor: pointer;
+            transition: background 0.2s;
+            line-height: 1;
+        }
+
+        .picker-btn:hover:not(:disabled) { background: rgba(255,255,255,0.18); }
+        .picker-btn:disabled { opacity: 0.25; cursor: default; }
+
+        .picker-val {
+            font-size: 3.5rem;
+            font-weight: 700;
+            min-width: 56px;
+            text-align: center;
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 14px 52px;
+            border-radius: 14px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            letter-spacing: 1px;
+            transition: filter 0.2s, transform 0.1s;
+        }
+
+        .btn-start:hover  { filter: brightness(1.12); }
+        .btn-start:active { transform: scale(0.97); }
+
+        /* ── Game ── */
+        h1 {
+            text-align: center;
+            font-size: clamp(2rem, 5vw, 3.2rem);
+            letter-spacing: 8px;
+            text-transform: uppercase;
+            background: linear-gradient(90deg, #f7971e, #ffd200, #f7971e);
+            background-size: 200%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shimmer 3s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes shimmer {
+            from { background-position: 0% }
+            to   { background-position: 200% }
+        }
+
+        .scoreboard {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+
+        .team-card {
+            background: rgba(255,255,255,0.07);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px;
+            padding: 12px 26px;
+            text-align: center;
+            min-width: 96px;
+            transition: box-shadow 0.4s;
+        }
+
+        .team-card.flash { box-shadow: 0 0 32px rgba(255,210,0,0.55); }
+
+        .team-card-name {
+            font-size: 0.75em;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            opacity: 0.5;
+            margin-bottom: 4px;
+        }
+
+        .team-card-pts {
+            font-size: 2.4em;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        /* ── Grid ── */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            max-width: 660px;
+            margin: 0 auto 22px;
+        }
+
+        .tile {
+            aspect-ratio: 1;
+            background: linear-gradient(145deg, #1a1758, #2d2988);
+            border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(0.95rem, 2.2vw, 1.7rem);
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+        }
+
+        .tile:hover {
+            transform: translateY(-4px) scale(1.05);
+            box-shadow: 0 10px 28px rgba(0,0,0,0.5);
+            border-color: rgba(255,255,255,0.3);
+        }
+
+        .tile.used {
+            background: rgba(255,255,255,0.03);
+            border-color: rgba(255,255,255,0.04);
+            color: rgba(255,255,255,0.1);
+            cursor: default;
+            transform: none !important;
+            box-shadow: none;
+        }
+
+        .footer { text-align: center; }
+
+        .btn-reset {
+            background: rgba(255,255,255,0.07);
+            border: 1px solid rgba(255,255,255,0.18);
+            color: rgba(255,255,255,0.6);
+            padding: 10px 26px;
+            border-radius: 10px;
+            font-size: 0.9em;
+            cursor: pointer;
+            letter-spacing: 1px;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .btn-reset:hover { background: rgba(255,255,255,0.14); color: white; }
+
+        /* ── Question modal ── */
+        .overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.72);
+            backdrop-filter: blur(5px);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .overlay.open { display: flex; }
+
+        .modal {
+            background: #1c1c42;
+            border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 24px;
+            padding: 36px 40px;
+            max-width: 480px;
+            width: 100%;
+            text-align: center;
+            position: relative;
+            animation: pop 0.2s ease-out;
+        }
+
+        @keyframes pop {
+            from { transform: scale(0.88); opacity: 0; }
+            to   { transform: scale(1);    opacity: 1; }
+        }
+
+        .modal.pp {
+            border-color: #ffd200;
+            background: #1e1500;
+            box-shadow: 0 0 50px rgba(255,210,0,0.2), 0 0 100px rgba(255,210,0,0.07);
+        }
+
+        .close-x {
+            position: absolute;
+            top: 14px; right: 18px;
+            background: none;
+            border: none;
+            color: rgba(255,255,255,0.28);
+            font-size: 1.4em;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 6px;
+            transition: color 0.2s;
+            line-height: 1;
+        }
+
+        .close-x:hover { color: rgba(255,255,255,0.8); }
+
+        .pp-badge {
+            display: none;
+            background: linear-gradient(90deg, #f7971e, #ffd200);
+            color: #1a0d00;
+            font-weight: 800;
+            font-size: 0.95em;
+            letter-spacing: 3px;
+            padding: 6px 22px;
+            border-radius: 20px;
+            margin-bottom: 14px;
+            animation: glow 0.9s ease-in-out infinite alternate;
+        }
+
+        .modal.pp .pp-badge { display: inline-block; }
+
+        @keyframes glow {
+            from { box-shadow: 0 0 10px rgba(255,210,0,0.4); transform: scale(1); }
+            to   { box-shadow: 0 0 28px rgba(255,210,0,0.8); transform: scale(1.03); }
+        }
+
+        .q-hint {
+            font-size: 0.72em;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            opacity: 0.45;
+            margin-bottom: 8px;
+        }
+
+        .modal.pp .q-hint { color: #ffd200; opacity: 0.8; }
+
+        .q-text {
+            font-size: clamp(1.8rem, 5vw, 2.6rem);
+            font-weight: 700;
+            letter-spacing: 2px;
+            margin: 4px 0 22px;
+        }
+
+        /* Steps */
+        .step { display: none; }
+        .step.show { display: block; }
+
+        .step-label {
+            font-size: 0.75em;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            opacity: 0.45;
+            margin-bottom: 14px;
+        }
+
+        .answer-section { display: none; margin-top: 0; }
+        .answer-section.show { display: block; }
+
+        .answer-val {
+            font-size: clamp(1.5rem, 4vw, 2.2rem);
+            color: #4ade80;
+            font-weight: 700;
+            margin-bottom: 20px;
+            letter-spacing: 1px;
+        }
+
+        /* Buttons */
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 11px 20px;
+            border-radius: 12px;
+            border: none;
+            font-size: 0.95em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.1s, filter 0.15s;
+        }
+
+        .btn:hover  { filter: brightness(1.1); }
+        .btn:active { transform: scale(0.95); }
+
+        .btn-visa {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-solo {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: #1a0a00;
+        }
+
+        .btn-help {
+            background: linear-gradient(135deg, #60a5fa, #3b82f6);
+            color: white;
+        }
+
+        .btn-none {
+            background: rgba(255,255,255,0.08);
+            color: rgba(255,255,255,0.6);
+            border: 1px solid rgba(255,255,255,0.12);
+        }
+
+        .btn-back {
+            margin-top: 10px;
+            background: none;
+            border: 1px solid rgba(255,255,255,0.18);
+            color: rgba(255,255,255,0.45);
+            padding: 8px 16px;
+            font-size: 0.85em;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Setup screen -->
+<div class="setup-overlay" id="setup-overlay">
+    <div class="setup-box">
+        <div class="setup-title">PLING PLONG</div>
+        <div class="setup-label">Antal lag</div>
+        <div class="picker">
+            <button class="picker-btn" id="dec-btn" onclick="changeTeams(-1)" disabled>−</button>
+            <div class="picker-val" id="team-count-display">2</div>
+            <button class="picker-btn" id="inc-btn" onclick="changeTeams(1)">+</button>
+        </div>
+        <button class="btn-start" onclick="startGame()">Starta spel →</button>
+    </div>
+</div>
+
+<!-- Game -->
+<h1>Pling Plong</h1>
+<div class="scoreboard" id="scoreboard"></div>
+<div class="grid" id="grid"></div>
+<div class="footer">
+    <button class="btn-reset" onclick="goToSetup()">↺ Nytt spel</button>
+</div>
+
+<!-- Question modal -->
+<div class="overlay" id="overlay">
+    <div class="modal" id="modal">
+        <button class="close-x" id="close-x" onclick="closeEarly()">✕</button>
+        <div class="pp-badge">⚡ PLING PLONG ⚡</div>
+        <div class="q-hint" id="q-hint"></div>
+        <div class="q-text" id="q-text"></div>
+
+        <!-- Step 0: visa frågan -->
+        <div class="step show" id="step0">
+            <div class="btn-row">
+                <button class="btn btn-visa" onclick="revealAnswer()">Visa svar</button>
+            </div>
+        </div>
+
+        <!-- Svar + steg 1 & 2 -->
+        <div class="answer-section" id="answer-section">
+            <div class="answer-val" id="answer-val"></div>
+
+            <!-- Step 1: ensam eller med hjälp -->
+            <div class="step show" id="step1">
+                <div class="step-label">Hur svarade laget?</div>
+                <div class="btn-row">
+                    <button class="btn btn-solo" id="btn-solo" onclick="pickMode('solo')"></button>
+                    <button class="btn btn-help" id="btn-help" onclick="pickMode('help')"></button>
+                    <button class="btn btn-none" onclick="closeModal()">Ingen poäng</button>
+                </div>
+            </div>
+
+            <!-- Step 2: välj lag -->
+            <div class="step" id="step2">
+                <div class="step-label">Vilket lag fick poängen?</div>
+                <div class="btn-row" id="team-btn-row"></div>
+                <div class="btn-row">
+                    <button class="btn btn-back" onclick="goBack()">← Tillbaka</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const QUESTIONS = [
+    { q: "45,67 + 78,9",    a: "124,57"  },
+    { q: "156,3 − 48,75",   a: "107,55"  },
+    { q: "3,6 × 4,5",       a: "16,2"    },
+    { q: "27,6 ÷ 4",        a: "6,9"     },
+    { q: "234,5 + 67,89",   a: "302,39"  },
+    { q: "100 − 34,56",     a: "65,44"   },
+    { q: "7,4 × 3,5",       a: "25,9"    },
+    { q: "48,6 ÷ 6",        a: "8,1"     },
+    { q: "89,34 + 45,6",    a: "134,94"  },
+    { q: "73,2 − 29,45",    a: "43,75"   },
+    { q: "5,6 × 8,5",       a: "47,6"    },
+    { q: "63,9 ÷ 9",        a: "7,1"     },
+    { q: "312,7 + 98,34",   a: "411,04"  },
+    { q: "200 − 67,8",      a: "132,2"   },
+    { q: "6,5 × 7,2",       a: "46,8"    },
+    { q: "14,85 + 23,7",    a: "38,55"   },
+    { q: "150 − 78,45",     a: "71,55"   },
+    { q: "9,6 × 5,5",       a: "52,8"    },
+    { q: "75,6 ÷ 12",       a: "6,3"     },
+    { q: "45,8 + 123,45",   a: "169,25"  },
+];
+
+const TEAM_COLORS = ['#38ef7d','#fc6767','#60a5fa','#f59e0b','#e879f9','#34d399'];
+const TEAM_BG     = [
+    'linear-gradient(135deg,#11998e,#38ef7d)',
+    'linear-gradient(135deg,#fc466b,#ef4444)',
+    'linear-gradient(135deg,#60a5fa,#3b82f6)',
+    'linear-gradient(135deg,#f59e0b,#d97706)',
+    'linear-gradient(135deg,#e879f9,#9333ea)',
+    'linear-gradient(135deg,#34d399,#059669)',
+];
+const TEAM_TEXT   = ['#003d2e','#fff','#fff','#1a0a00','#fff','#003d2e'];
+
+let numTeams = 2;
+let scores   = [];
+let ppSet    = new Set();
+let curIdx   = -1;
+let curTile  = null;
+let curMode  = null;
+
+// ── Setup ──
+function changeTeams(delta) {
+    numTeams = Math.max(2, Math.min(6, numTeams + delta));
+    document.getElementById('team-count-display').textContent = numTeams;
+    document.getElementById('dec-btn').disabled = numTeams <= 2;
+    document.getElementById('inc-btn').disabled = numTeams >= 6;
+}
+
+function startGame() {
+    document.getElementById('setup-overlay').classList.add('hidden');
+    scores = Array(numTeams).fill(0);
+    buildScoreboard();
+    buildGrid();
+}
+
+function goToSetup() {
+    closeModal();
+    document.getElementById('setup-overlay').classList.remove('hidden');
+}
+
+// ── Board ──
+function buildScoreboard() {
+    const sb = document.getElementById('scoreboard');
+    sb.innerHTML = '';
+    for (let i = 0; i < numTeams; i++) {
+        const card = document.createElement('div');
+        card.className = 'team-card';
+        card.id = `tc${i}`;
+        card.innerHTML = `<div class="team-card-name">Lag ${i+1}</div>
+                          <div class="team-card-pts" id="pts${i}" style="color:${TEAM_COLORS[i]}">0</div>`;
+        sb.appendChild(card);
+    }
+}
+
+function buildGrid() {
+    const grid = document.getElementById('grid');
+    grid.innerHTML = '';
+    ppSet = new Set(shuffle([...Array(20).keys()]).slice(0, 5));
+    for (let i = 0; i < 20; i++) {
+        const t = document.createElement('div');
+        t.className = 'tile';
+        t.textContent = i + 1;
+        t.addEventListener('click', () => openTile(i, t));
+        grid.appendChild(t);
+    }
+}
+
+function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+}
+
+// ── Modal flow ──
+function openTile(i, el) {
+    if (el.classList.contains('used')) return;
+    curIdx  = i;
+    curTile = el;
+    curMode = null;
+
+    const isPP  = ppSet.has(i);
+    const soloP = isPP ? 7 : 3;
+    const helpP = isPP ? 3 : 1;
+
+    document.getElementById('modal').className         = isPP ? 'modal pp' : 'modal';
+    document.getElementById('q-hint').textContent      = `Ensam: +${soloP}p   ·   Med hjälp: +${helpP}p`;
+    document.getElementById('q-text').textContent      = QUESTIONS[i].q;
+    document.getElementById('answer-val').textContent  = '= ' + QUESTIONS[i].a;
+    document.getElementById('btn-solo').textContent    = `Ensam  +${soloP}p`;
+    document.getElementById('btn-help').textContent    = `Med hjälp  +${helpP}p`;
+
+    document.getElementById('close-x').style.display   = '';
+    document.getElementById('step0').className          = 'step show';
+    document.getElementById('answer-section').className = 'answer-section';
+    document.getElementById('step1').className          = 'step show';
+    document.getElementById('step2').className          = 'step';
+
+    document.getElementById('overlay').classList.add('open');
+    if (isPP) playPP();
+}
+
+function revealAnswer() {
+    curTile.classList.add('used');
+    document.getElementById('close-x').style.display   = 'none';
+    document.getElementById('step0').className          = 'step';
+    document.getElementById('answer-section').className = 'answer-section show';
+}
+
+function pickMode(mode) {
+    curMode = mode;
+
+    // Build team buttons
+    const row = document.getElementById('team-btn-row');
+    row.innerHTML = '';
+    const pts = calcPts(mode);
+    for (let i = 0; i < numTeams; i++) {
+        const btn = document.createElement('button');
+        btn.className = 'btn';
+        btn.style.background = TEAM_BG[i];
+        btn.style.color = TEAM_TEXT[i];
+        btn.textContent = `Lag ${i+1}  +${pts}p`;
+        btn.addEventListener('click', () => award(i));
+        row.appendChild(btn);
+    }
+
+    document.getElementById('step1').className = 'step';
+    document.getElementById('step2').className = 'step show';
+}
+
+function goBack() {
+    document.getElementById('step2').className = 'step';
+    document.getElementById('step1').className = 'step show';
+    curMode = null;
+}
+
+function award(teamIdx) {
+    const pts = calcPts(curMode);
+    scores[teamIdx] += pts;
+    document.getElementById(`pts${teamIdx}`).textContent = scores[teamIdx];
+    const card = document.getElementById(`tc${teamIdx}`);
+    card.classList.add('flash');
+    setTimeout(() => card.classList.remove('flash'), 700);
+    closeModal();
+}
+
+function calcPts(mode) {
+    const isPP = ppSet.has(curIdx);
+    return isPP ? (mode === 'solo' ? 7 : 3) : (mode === 'solo' ? 3 : 1);
+}
+
+function closeEarly() {
+    document.getElementById('overlay').classList.remove('open');
+    curIdx = -1; curTile = null;
+}
+
+function closeModal() {
+    document.getElementById('overlay').classList.remove('open');
+    curIdx = -1; curTile = null; curMode = null;
+}
+
+// ── Sound ──
+function playPP() {
+    try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const tone = (freq, t0, dur) => {
+            const osc = ctx.createOscillator();
+            const env = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            env.gain.setValueAtTime(0, t0);
+            env.gain.linearRampToValueAtTime(0.4, t0 + 0.02);
+            env.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+            osc.connect(env);
+            env.connect(ctx.destination);
+            osc.start(t0);
+            osc.stop(t0 + dur);
+        };
+        const now = ctx.currentTime;
+        tone(1047, now,        0.5);
+        tone(523,  now + 0.35, 0.7);
+    } catch (_) {}
+}
+</script>
+</body>
+</html>

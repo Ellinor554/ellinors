@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Speak Up — English Oral Presentation Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,800;0,9..144,900;1,9..144,400&family=JetBrains+Mono:wght@400;500&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f3eee5;
+    --paper: #faf6ec;
+    --ink: #1a1814;
+    --ink-soft: #4a463d;
+    --accent: #c63a17;
+    --accent-soft: #e85d3a;
+    --highlight: #f5d547;
+    --rule: #1a1814;
+    --grid: rgba(26, 24, 20, 0.06);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter Tight', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body {
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 32px 32px;
+    background-position: -1px -1px;
+    padding: 32px 24px 80px;
+  }
+
+  .stage {
+    max-width: 1100px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  .masthead {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 24px;
+    align-items: end;
+    padding-bottom: 18px;
+    border-bottom: 3px double var(--ink);
+    margin-bottom: 28px;
+  }
+
+  .masthead-left {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    line-height: 1.6;
+  }
+
+  .masthead-title { text-align: center; }
+
+  .masthead-title h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 900;
+    font-size: clamp(40px, 7vw, 88px);
+    line-height: 0.9;
+    letter-spacing: -0.04em;
+    font-variation-settings: "opsz" 144;
+  }
+
+  .masthead-title h1 em {
+    font-style: italic;
+    font-weight: 400;
+    color: var(--accent);
+  }
+
+  .masthead-title .sub {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-top: 6px;
+    letter-spacing: 0.02em;
+  }
+
+  .masthead-right {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    text-align: right;
+    line-height: 1.6;
+  }
+
+  .masthead-right .issue {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 18px;
+    color: var(--accent);
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  .meta-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .meta-bar .dot {
+    width: 6px;
+    height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    display: inline-block;
+    margin: 0 8px;
+    vertical-align: middle;
+  }
+
+  .card {
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    position: relative;
+    padding: 0;
+    box-shadow: 8px 8px 0 var(--ink);
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle at 1px 1px, rgba(26,24,20,0.08) 1px, transparent 0);
+    background-size: 4px 4px;
+    pointer-events: none;
+    opacity: 0.4;
+    mix-blend-mode: multiply;
+  }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 28px;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .card-header .header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .card-header .category {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .card-header .category::before {
+    content: "■";
+    color: var(--highlight);
+    font-size: 14px;
+  }
+
+  .card-header .level-badge {
+    padding: 3px 10px;
+    background: var(--accent);
+    color: var(--paper);
+    border-radius: 999px;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+  }
+
+  .card-header .counter { color: var(--accent-soft); }
+
+  .prompt-section {
+    padding: 56px 48px 40px;
+    position: relative;
+    border-bottom: 1px solid rgba(26,24,20,0.15);
+  }
+
+  .prompt-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .prompt-label::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--ink);
+    opacity: 0.2;
+  }
+
+  .prompt {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: clamp(28px, 4.2vw, 52px);
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+    font-variation-settings: "opsz" 144;
+    transition: opacity 0.3s ease;
+  }
+
+  .prompt .accent-mark {
+    color: var(--accent);
+    font-style: italic;
+    font-weight: 400;
+  }
+
+  .quote-marks {
+    position: absolute;
+    top: 24px;
+    right: 36px;
+    font-family: 'Fraunces', serif;
+    font-size: 120px;
+    line-height: 1;
+    color: var(--accent);
+    opacity: 0.15;
+    font-weight: 900;
+    pointer-events: none;
+  }
+
+  .help-section {
+    padding: 36px 48px 48px;
+    position: relative;
+  }
+
+  .help-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 22px;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed rgba(26,24,20,0.3);
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .help-title {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 22px;
+    font-weight: 600;
+  }
+
+  .se-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .se-toggle .flag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 14px;
+    color: var(--ink);
+  }
+
+  .se-toggle .switch {
+    position: relative;
+    width: 44px;
+    height: 22px;
+    background: var(--paper);
+    border: 1.5px solid var(--ink);
+    border-radius: 999px;
+    transition: background 0.2s ease;
+  }
+
+  .se-toggle .switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    background: var(--ink);
+    border-radius: 50%;
+    transition: transform 0.2s ease, background 0.2s ease;
+  }
+
+  .se-toggle input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .se-toggle input:checked + .switch { background: var(--accent); }
+  .se-toggle input:checked + .switch::after {
+    transform: translateX(22px);
+    background: var(--paper);
+  }
+
+  .help-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    border-top: 1px solid var(--ink);
+    border-left: 1px solid var(--ink);
+  }
+
+  .help-word {
+    border-right: 1px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+    padding: 18px 16px;
+    background: var(--paper);
+    position: relative;
+    transition: background 0.2s ease, transform 0.2s ease;
+    cursor: default;
+    min-height: 92px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .help-word:hover {
+    background: var(--highlight);
+    transform: scale(1.02);
+    z-index: 2;
+    box-shadow: 0 4px 0 var(--ink);
+  }
+
+  .help-word .num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+  }
+
+  .help-word .word {
+    font-family: 'Fraunces', serif;
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+  }
+
+  .help-word .sv {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-weight: 400;
+    color: var(--ink-soft);
+    font-size: 13px;
+    line-height: 1.3;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dotted rgba(26,24,20,0.25);
+    display: none;
+  }
+
+  .help-word .sv::before {
+    content: "SV · ";
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+  }
+
+  body.show-swedish .help-word .sv { display: block; }
+
+  .controls {
+    margin-top: 36px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .controls-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .filter-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .filter-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+
+  .filter-label::before {
+    content: "→ ";
+    color: var(--accent);
+  }
+
+  .btn-new {
+    appearance: none;
+    border: 2px solid var(--ink);
+    background: var(--accent);
+    color: var(--paper);
+    font-family: 'Fraunces', serif;
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: -0.01em;
+    padding: 20px 44px;
+    cursor: pointer;
+    position: relative;
+    box-shadow: 6px 6px 0 var(--ink);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .btn-new:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 8px 8px 0 var(--ink);
+  }
+
+  .btn-new:active {
+    transform: translate(4px, 4px);
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+
+  .btn-new svg { transition: transform 0.4s ease; }
+  .btn-new:hover svg { transform: rotate(180deg); }
+
+  .pill-group {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .filter-pill {
+    appearance: none;
+    background: transparent;
+    border: 1.5px solid var(--ink);
+    padding: 10px 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+    color: var(--ink);
+    transition: all 0.15s ease;
+  }
+
+  .filter-pill:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .filter-pill.active {
+    background: var(--ink);
+    color: var(--highlight);
+  }
+
+  /* level pills get an accent dot */
+  .filter-pill.level-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .filter-pill.level-pill::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ink);
+    opacity: 0.4;
+  }
+
+  .filter-pill.level-pill[data-level="4"]::before { background: #5b9e3a; opacity: 1; }
+  .filter-pill.level-pill[data-level="5"]::before { background: #d68f1a; opacity: 1; }
+  .filter-pill.level-pill[data-level="6"]::before { background: #c63a17; opacity: 1; }
+  .filter-pill.level-pill[data-level="all"]::before { background: var(--ink); opacity: 1; }
+
+  .fade-in {
+    animation: fadeUp 0.5s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .help-word.fade-in:nth-child(1) { animation-delay: 0.05s; }
+  .help-word.fade-in:nth-child(2) { animation-delay: 0.10s; }
+  .help-word.fade-in:nth-child(3) { animation-delay: 0.15s; }
+  .help-word.fade-in:nth-child(4) { animation-delay: 0.20s; }
+  .help-word.fade-in:nth-child(5) { animation-delay: 0.25s; }
+  .help-word.fade-in:nth-child(6) { animation-delay: 0.30s; }
+  .help-word.fade-in:nth-child(7) { animation-delay: 0.35s; }
+  .help-word.fade-in:nth-child(8) { animation-delay: 0.40s; }
+
+  .footer {
+    margin-top: 48px;
+    padding-top: 24px;
+    border-top: 1px solid var(--ink);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .footer em {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--accent);
+    font-size: 13px;
+  }
+
+  .empty-state {
+    padding: 48px 24px;
+    text-align: center;
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 18px;
+    color: var(--ink-soft);
+  }
+
+  @media (max-width: 760px) {
+    body { padding: 16px 12px 60px; }
+    .masthead { grid-template-columns: 1fr; text-align: left; }
+    .masthead-title { text-align: left; }
+    .masthead-right { text-align: left; }
+    .prompt-section { padding: 36px 24px 28px; }
+    .help-section { padding: 24px 24px 32px; }
+    .help-grid { grid-template-columns: repeat(2, 1fr); }
+    .quote-marks { font-size: 80px; top: 12px; right: 16px; }
+    .btn-new { font-size: 18px; padding: 16px 28px; width: 100%; justify-content: center; }
+    .controls-row { width: 100%; }
+    .filter-group { width: 100%; }
+    .pill-group { width: 100%; }
+    .filter-pill { flex: 1; text-align: center; padding: 10px 8px; justify-content: center; }
+    .card-header { padding: 12px 16px; font-size: 9px; }
+    .card-header .header-left { gap: 8px; }
+  }
+
+  @media (max-width: 420px) {
+    .help-grid { grid-template-columns: 1fr; }
+    .filter-pill { font-size: 9px; letter-spacing: 0.08em; }
+  }
+</style>
+</head>
+<body>
+  <div class="stage">
+
+    <header class="masthead">
+      <div class="masthead-left">
+        Vol. 02<br>
+        For Swedish<br>
+        Students of English
+      </div>
+      <div class="masthead-title">
+        <h1>Speak <em>Up</em></h1>
+        <div class="sub">— a generator for English oral presentations —</div>
+      </div>
+      <div class="masthead-right">
+        <div class="issue">№ <span id="issueNum">001</span></div>
+        Press random<br>
+        to begin
+      </div>
+    </header>
+
+    <div class="meta-bar">
+      <div>
+        <span id="dateLabel">Today</span>
+        <span class="dot"></span>
+        Classroom Edition
+        <span class="dot"></span>
+        English / Engelska
+      </div>
+      <div>Talk · Discuss · Present</div>
+    </div>
+
+    <section class="card">
+      <div class="card-header">
+        <div class="header-left">
+          <div class="category" id="categoryLabel">Memories</div>
+          <div class="level-badge" id="levelBadge">Grade 6</div>
+        </div>
+        <div class="counter">Topic <span id="topicCount">01</span> / <span id="topicTotal">40</span></div>
+      </div>
+
+      <div class="prompt-section">
+        <div class="prompt-label">The Question</div>
+        <div class="quote-marks">"</div>
+        <div class="prompt" id="prompt">Press <span class="accent-mark">New Topic</span> to get started.</div>
+      </div>
+
+      <div class="help-section">
+        <div class="help-header">
+          <div class="help-title">Help words &amp; phrases</div>
+          <label class="se-toggle" title="Press S to toggle">
+            <input type="checkbox" id="svToggle">
+            <span class="switch"></span>
+            <span class="flag">🇸🇪 Show Swedish</span>
+          </label>
+        </div>
+        <div class="help-grid" id="helpGrid"></div>
+      </div>
+    </section>
+
+    <div class="controls">
+      <div class="controls-row">
+        <button class="btn-new" id="newBtn">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.8 1 6.5 2.6L21 8"/>
+            <polyline points="21 3 21 8 16 8"/>
+          </svg>
+          New Topic
+        </button>
+      </div>
+
+      <div class="controls-row">
+        <div class="filter-group">
+          <span class="filter-label">Level</span>
+          <div class="pill-group">
+            <button class="filter-pill level-pill active" data-level="all">All levels</button>
+            <button class="filter-pill level-pill" data-level="4">Grade 4 · Easy</button>
+            <button class="filter-pill level-pill" data-level="5">Grade 5 · Medium</button>
+            <button class="filter-pill level-pill" data-level="6">Grade 6 · Advanced</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <div class="filter-group">
+          <span class="filter-label">Theme</span>
+          <div class="pill-group">
+            <button class="filter-pill active" data-cat="all">All themes</button>
+            <button class="filter-pill" data-cat="memories">Memories</button>
+            <button class="filter-pill" data-cat="opinions">Opinions</button>
+            <button class="filter-pill" data-cat="hypothetical">What if</button>
+            <button class="filter-pill" data-cat="personal">About you</button>
+            <button class="filter-pill" data-cat="society">Society</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <div>Speak Up · For the classroom</div>
+      <div><em>Don't be afraid to make mistakes — that's how you learn.</em></div>
+    </footer>
+
+  </div>
+
+<script>
+const topics = [
+  /* ========================================================
+     GRADE 4 — Basics & My World (Easy)
+     ======================================================== */
+  // ABOUT YOU / personal — Grade 4
+  { cat: "personal", level: 4, prompt: "What is your <span class='accent-mark'>name</span> and how old are you?",
+    help: [["My name is", "Jag heter"],["I am ... years old", "Jag är ... år gammal"],["I live in", "Jag bor i"],["I go to", "Jag går i / på"],["nice to meet you", "trevligt att träffas"],["actually", "faktiskt"],["I was born in", "Jag är född i"],["how about you?", "och du?"]] },
+  { cat: "personal", level: 4, prompt: "What is your favorite <span class='accent-mark'>color</span>?",
+    help: [["my favorite color is", "min favoritfärg är"],["I love", "jag älskar"],["bright", "ljus / klar"],["dark", "mörk"],["reminds me of", "påminner mig om"],["I wear", "jag har på mig"],["because", "för att / eftersom"],["it makes me feel", "det får mig att känna"]] },
+  { cat: "personal", level: 4, prompt: "Do you have a <span class='accent-mark'>pet</span>? If not, what pet would you like?",
+    help: [["I have a", "jag har en"],["his/her name is", "hans/hennes namn är"],["I would like", "jag skulle vilja ha"],["cute", "söt"],["furry", "fluffig"],["takes care of", "tar hand om"],["plays with", "leker med"],["one day", "en dag"]] },
+  { cat: "personal", level: 4, prompt: "What is the name of your <span class='accent-mark'>school</span>?",
+    help: [["my school is called", "min skola heter"],["I'm in grade", "jag går i klass / årskurs"],["it's near", "det ligger nära"],["there are", "det finns"],["my classroom", "mitt klassrum"],["my teacher", "min lärare"],["I like it because", "jag gillar det för att"],["every day", "varje dag"]] },
+  { cat: "personal", level: 4, prompt: "What is your favorite <span class='accent-mark'>fruit</span>?",
+    help: [["my favorite fruit", "min favoritfrukt"],["sweet", "söt"],["sour", "sur"],["juicy", "saftig"],["I eat", "jag äter"],["for breakfast", "till frukost"],["yummy", "mums / gott"],["I don't like", "jag tycker inte om"]] },
+  { cat: "personal", level: 4, prompt: "Can you describe your <span class='accent-mark'>school bag</span>?",
+    help: [["it is", "den är"],["the color", "färgen"],["big / small", "stor / liten"],["heavy", "tung"],["inside", "inuti"],["my pencil case", "mitt pennfodral"],["my books", "mina böcker"],["I got it from", "jag fick den från"]] },
+  { cat: "personal", level: 4, prompt: "What is your favorite <span class='accent-mark'>game</span> to play?",
+    help: [["I love playing", "jag älskar att spela"],["with my friends", "med mina kompisar"],["the rules are", "reglerna är"],["fun", "kul"],["exciting", "spännande"],["we usually play", "vi brukar spela"],["winner", "vinnare"],["never boring", "aldrig tråkigt"]] },
+  { cat: "personal", level: 4, prompt: "Do you like <span class='accent-mark'>pizza or hamburgers</span> better?",
+    help: [["I prefer", "jag föredrar"],["because", "eftersom / för att"],["tasty", "gott / läckert"],["toppings", "pålägg / toppings"],["with cheese", "med ost"],["sometimes", "ibland"],["my favorite is", "min favorit är"],["both", "båda"]] },
+  { cat: "society", level: 4, prompt: "What is the <span class='accent-mark'>weather</span> like today?",
+    help: [["today it is", "idag är det"],["sunny", "soligt"],["cloudy", "molnigt"],["raining", "regnar"],["cold", "kallt"],["warm", "varmt"],["I need", "jag behöver"],["a jacket", "en jacka"]] },
+  { cat: "personal", level: 4, prompt: "What are you <span class='accent-mark'>wearing</span> today?",
+    help: [["I'm wearing", "jag har på mig"],["a t-shirt", "en t-shirt"],["jeans", "jeans"],["sneakers", "sneakers / gympaskor"],["my favorite", "min favorit"],["comfortable", "bekväm"],["the color", "färgen"],["I got it from", "jag fick det från"]] },
+  { cat: "personal", level: 4, prompt: "How many <span class='accent-mark'>brothers or sisters</span> do you have?",
+    help: [["I have", "jag har"],["an older / younger", "en äldre / yngre"],["brother", "bror"],["sister", "syster"],["only child", "enda barnet"],["we play together", "vi leker tillsammans"],["sometimes we fight", "ibland bråkar vi"],["I love them", "jag älskar dem"]] },
+  { cat: "personal", level: 4, prompt: "What do you like to do on <span class='accent-mark'>Saturdays</span>?",
+    help: [["on Saturdays", "på lördagar"],["I usually", "jag brukar"],["sleep late", "sova länge"],["meet my friends", "träffa mina kompisar"],["watch TV", "titta på TV"],["play", "spela / leka"],["sometimes", "ibland"],["a lot of fun", "mycket roligt"]] },
+  { cat: "personal", level: 4, prompt: "Tell me about your favorite <span class='accent-mark'>toy</span>.",
+    help: [["my favorite toy", "min favoritleksak"],["I got it", "jag fick den"],["when I was", "när jag var"],["I play with it", "jag leker med den"],["the color is", "färgen är"],["it can", "den kan"],["I take it with me", "jag tar den med mig"],["I love it because", "jag älskar den för att"]] },
+  { cat: "personal", level: 4, prompt: "What is your favorite <span class='accent-mark'>animal</span> at the zoo?",
+    help: [["my favorite animal", "mitt favoritdjur"],["lives in", "lever i"],["eats", "äter"],["big / small", "stor / liten"],["it can", "den kan"],["I once saw", "jag såg en gång"],["amazing", "fantastiskt"],["I would like to", "jag skulle vilja"]] },
+  { cat: "personal", level: 4, prompt: "Name three things you can <span class='accent-mark'>see</span> in this room.",
+    help: [["I can see", "jag kan se"],["there is", "det finns"],["there are", "det finns (plural)"],["next to", "bredvid"],["in front of", "framför"],["on the wall", "på väggen"],["on the table", "på bordet"],["the color of", "färgen på"]] },
+  { cat: "personal", level: 4, prompt: "What is your favorite <span class='accent-mark'>subject</span> in school?",
+    help: [["my favorite subject is", "mitt favoritämne är"],["because", "för att / eftersom"],["fun", "kul"],["easy", "lätt"],["interesting", "intressant"],["the teacher", "läraren"],["I'm good at", "jag är bra på"],["I learn about", "jag lär mig om"]] },
+  { cat: "personal", level: 4, prompt: "What did you eat for <span class='accent-mark'>breakfast</span>?",
+    help: [["for breakfast", "till frukost"],["I had", "jag åt"],["I drank", "jag drack"],["cereal", "flingor"],["a sandwich", "en macka"],["yogurt", "yoghurt"],["yummy", "mums / gott"],["I was hungry", "jag var hungrig"]] },
+  { cat: "personal", level: 4, prompt: "Can you <span class='accent-mark'>swim</span>?",
+    help: [["I can swim", "jag kan simma"],["I can't swim yet", "jag kan inte simma än"],["learned when", "lärde mig när"],["in the pool", "i poolen"],["at the beach", "på stranden"],["I love", "jag älskar"],["a little scared", "lite rädd"],["I want to learn", "jag vill lära mig"]] },
+  { cat: "personal", level: 4, prompt: "What is your favorite <span class='accent-mark'>movie</span>?",
+    help: [["my favorite movie is", "min favoritfilm är"],["it's about", "den handlar om"],["the main character", "huvudpersonen"],["funny", "rolig"],["exciting", "spännande"],["I've watched it", "jag har sett den"],["times", "gånger"],["I'd recommend it", "jag rekommenderar den"]] },
+  { cat: "personal", level: 4, prompt: "Do you like to <span class='accent-mark'>sing or dance</span>?",
+    help: [["I love singing", "jag älskar att sjunga"],["I love dancing", "jag älskar att dansa"],["in my room", "i mitt rum"],["with friends", "med kompisar"],["I'm shy", "jag är blyg"],["my favorite song", "min favoritlåt"],["the rhythm", "rytmen"],["just for fun", "bara för skojs skull"]] },
+  { cat: "personal", level: 4, prompt: "What is the color of your <span class='accent-mark'>house</span>?",
+    help: [["my house is", "mitt hus är"],["I live in", "jag bor i"],["an apartment", "en lägenhet"],["the door", "dörren"],["the roof", "taket"],["next to", "bredvid"],["a garden", "en trädgård"],["I love it because", "jag älskar det för att"]] },
+  { cat: "personal", level: 4, prompt: "What time do you go to <span class='accent-mark'>bed</span>?",
+    help: [["I go to bed at", "jag går och lägger mig kl"],["I wake up at", "jag vaknar kl"],["usually", "vanligtvis"],["on weekends", "på helgen"],["I'm tired", "jag är trött"],["I read", "jag läser"],["I brush my teeth", "jag borstar tänderna"],["fall asleep", "somna"]] },
+  { cat: "personal", level: 4, prompt: "What is your favorite <span class='accent-mark'>ice cream</span> flavor?",
+    help: [["my favorite flavor", "min favoritsmak"],["chocolate", "choklad"],["vanilla", "vanilj"],["strawberry", "jordgubb"],["I love it because", "jag älskar den för att"],["with sprinkles", "med strössel"],["on a hot day", "på en varm dag"],["yummy", "mums / gott"]] },
+  { cat: "personal", level: 4, prompt: "Name <span class='accent-mark'>five colors</span> in English.",
+    help: [["red", "röd"],["blue", "blå"],["green", "grön"],["yellow", "gul"],["pink", "rosa"],["black", "svart"],["white", "vit"],["my favorite", "min favorit"]] },
+  { cat: "personal", level: 4, prompt: "What do you want for your <span class='accent-mark'>birthday</span>?",
+    help: [["for my birthday", "till min födelsedag"],["I want", "jag vill ha"],["I would love", "jag skulle älska"],["a new", "en ny / nytt"],["maybe", "kanske"],["I hope", "jag hoppas"],["I'm turning", "jag fyller"],["I will invite", "jag ska bjuda in"]] },
+  { cat: "personal", level: 4, prompt: "Who is your <span class='accent-mark'>best friend</span>?",
+    help: [["my best friend is", "min bästa kompis är"],["we met", "vi träffades"],["we are", "vi är"],["funny", "rolig"],["kind", "snäll"],["we always", "vi alltid"],["together", "tillsammans"],["I'm lucky", "jag har tur"]] },
+  { cat: "personal", level: 4, prompt: "Do you like <span class='accent-mark'>winter or summer</span>?",
+    help: [["I prefer", "jag föredrar"],["because", "för att / eftersom"],["snow", "snö"],["sun", "sol"],["warm", "varm"],["cold", "kall"],["I can", "jag kan"],["the best season", "den bästa årstiden"]] },
+  { cat: "personal", level: 4, prompt: "What can you do with a <span class='accent-mark'>ball</span>?",
+    help: [["I can", "jag kan"],["kick", "sparka"],["throw", "kasta"],["catch", "fånga"],["bounce", "studsa"],["play football", "spela fotboll"],["with friends", "med kompisar"],["it's fun", "det är kul"]] },
+  { cat: "personal", level: 4, prompt: "What is your favorite <span class='accent-mark'>candy</span>?",
+    help: [["my favorite candy", "mitt favoritgodis"],["sweet", "sött"],["sour", "surt"],["chocolate", "choklad"],["I usually buy", "jag brukar köpa"],["on Saturdays", "på lördagar"],["from the store", "från affären"],["I love the taste", "jag älskar smaken"]] },
+  { cat: "personal", level: 4, prompt: "How do you get to <span class='accent-mark'>school</span> (bus, bike, walking)?",
+    help: [["I go to school by", "jag tar mig till skolan med"],["I walk", "jag går"],["I ride my bike", "jag cyklar"],["the bus", "bussen"],["it takes", "det tar"],["minutes", "minuter"],["with my friend", "med min kompis"],["fun / boring", "roligt / tråkigt"]] },
+  { cat: "personal", level: 4, prompt: "What is your favorite <span class='accent-mark'>superhero</span>?",
+    help: [["my favorite superhero", "min favorithjälte"],["powers", "krafter"],["he/she can", "han/hon kan"],["fights", "slåss mot"],["bad guys", "skurkar"],["the costume", "dräkten"],["I would like to", "jag skulle vilja"],["because", "eftersom / för att"]] },
+  { cat: "personal", level: 4, prompt: "Name three things you like to do <span class='accent-mark'>outside</span>.",
+    help: [["I like to", "jag tycker om att"],["play", "leka / spela"],["run", "springa"],["ride my bike", "cykla"],["with my friends", "med mina kompisar"],["in the park", "i parken"],["when it's sunny", "när det är soligt"],["it's fun", "det är kul"]] },
+  { cat: "personal", level: 4, prompt: "Do you like to <span class='accent-mark'>draw</span>?",
+    help: [["I love drawing", "jag älskar att rita"],["I'm not so good", "jag är inte så bra"],["I draw", "jag ritar"],["people", "människor"],["animals", "djur"],["with pencils", "med pennor"],["colors", "färger"],["in my free time", "på fritiden"]] },
+
+  /* ========================================================
+     GRADE 5 — Preferences & Experiences (Medium)
+     ======================================================== */
+  { cat: "hypothetical", level: 5, prompt: "If you could have a <span class='accent-mark'>superpower</span>, what would it be?",
+    help: [["I would choose", "jag skulle välja"],["useful", "användbart"],["imagine", "föreställ dig"],["to be able to", "att kunna"],["the downside", "nackdelen"],["I would use it", "jag skulle använda den"],["instead of", "istället för"],["in everyday life", "i vardagen"]] },
+  { cat: "personal", level: 5, prompt: "Describe your <span class='accent-mark'>room</span>. What is in it?",
+    help: [["my room is", "mitt rum är"],["there is a", "det finns en"],["next to", "bredvid"],["on the wall", "på väggen"],["the color", "färgen"],["my favorite thing", "min favoritsak"],["I share it with", "jag delar det med"],["I feel", "jag känner"]] },
+  { cat: "opinions", level: 5, prompt: "What is the <span class='accent-mark'>best thing</span> about school?",
+    help: [["the best thing", "det bästa"],["my friends", "mina vänner"],["the teachers", "lärarna"],["I learn", "jag lär mig"],["breaks", "raster"],["for example", "till exempel"],["I love that", "jag älskar att"],["honestly", "ärligt talat"]] },
+  { cat: "memories", level: 5, prompt: "Tell me about a <span class='accent-mark'>movie</span> you saw recently.",
+    help: [["recently I watched", "nyligen såg jag"],["it's about", "den handlar om"],["the main character", "huvudpersonen"],["at the beginning", "i början"],["suddenly", "plötsligt"],["in the end", "till slut"],["I'd recommend", "jag rekommenderar"],["worth watching", "värt att se"]] },
+  { cat: "personal", level: 5, prompt: "What do you usually do <span class='accent-mark'>after school</span>?",
+    help: [["after school", "efter skolan"],["I usually", "jag brukar"],["first", "först"],["then", "sedan"],["my homework", "mina läxor"],["snack", "mellanmål"],["with friends", "med kompisar"],["in the evening", "på kvällen"]] },
+  { cat: "hypothetical", level: 5, prompt: "If you won a <span class='accent-mark'>million dollars</span>, what would you buy?",
+    help: [["the first thing", "det första"],["I would buy", "jag skulle köpa"],["save", "spara"],["travel to", "resa till"],["share with", "dela med"],["help", "hjälpa"],["I wouldn't", "jag skulle inte"],["in the end", "till slut"]] },
+  { cat: "personal", level: 5, prompt: "What is your favorite <span class='accent-mark'>sport</span> and why?",
+    help: [["my favorite sport", "min favoritsport"],["I play", "jag spelar / utövar"],["the rules", "reglerna"],["a team", "ett lag"],["exciting", "spännande"],["I'm good at", "jag är bra på"],["practise", "träna"],["because", "för att / eftersom"]] },
+  { cat: "personal", level: 5, prompt: "Describe your favorite piece of <span class='accent-mark'>clothing</span>.",
+    help: [["my favorite", "min favorit"],["the color", "färgen"],["soft", "mjuk"],["comfortable", "bekväm"],["I got it from", "jag fick den från"],["I wear it", "jag har den på mig"],["whenever", "när helst"],["makes me feel", "får mig att känna mig"]] },
+  { cat: "memories", level: 5, prompt: "What is the <span class='accent-mark'>funniest</span> thing that has happened to you?",
+    help: [["it all started", "det hela började"],["suddenly", "plötsligt"],["couldn't stop laughing", "kunde inte sluta skratta"],["embarrassing", "pinsamt"],["in front of", "framför"],["of course", "naturligtvis"],["to this day", "än idag"],["looking back", "när jag tänker tillbaka"]] },
+  { cat: "hypothetical", level: 5, prompt: "If you could <span class='accent-mark'>travel</span> anywhere, where would you go?",
+    help: [["I would go to", "jag skulle åka till"],["because", "för att / eftersom"],["the culture", "kulturen"],["the food", "maten"],["famous for", "känd för"],["I've always wanted", "jag har alltid velat"],["I'd see", "jag skulle se"],["one day", "en dag"]] },
+  { cat: "personal", level: 5, prompt: "What is your favorite <span class='accent-mark'>book</span>?",
+    help: [["my favorite book", "min favoritbok"],["it's about", "den handlar om"],["the main character", "huvudpersonen"],["exciting", "spännande"],["the author", "författaren"],["I read it", "jag läste den"],["the ending", "slutet"],["I'd recommend", "jag rekommenderar"]] },
+  { cat: "opinions", level: 5, prompt: "Do you prefer playing <span class='accent-mark'>video games or being outside</span>?",
+    help: [["I prefer", "jag föredrar"],["depends on", "beror på"],["the weather", "vädret"],["with friends", "med kompisar"],["video games", "TV-spel / dataspel"],["outside", "ute"],["fresh air", "frisk luft"],["both are fun", "båda är roliga"]] },
+  { cat: "opinions", level: 5, prompt: "What is the most <span class='accent-mark'>difficult</span> thing about English?",
+    help: [["the hardest part", "det svåraste"],["grammar", "grammatik"],["pronunciation", "uttal"],["spelling", "stavning"],["I struggle with", "jag har svårt med"],["for example", "till exempel"],["I'm getting better", "jag blir bättre"],["practice", "övning"]] },
+  { cat: "memories", level: 5, prompt: "Tell me about your last <span class='accent-mark'>summer holiday</span>.",
+    help: [["last summer", "förra sommaren"],["I went to", "jag åkte till"],["we stayed", "vi bodde"],["the weather", "vädret"],["the best part", "det bästa"],["we ate", "vi åt"],["fun activities", "roliga aktiviteter"],["I'd go back", "jag skulle åka tillbaka"]] },
+  { cat: "personal", level: 5, prompt: "What do you want to be when you <span class='accent-mark'>grow up</span>?",
+    help: [["I want to be", "jag vill bli"],["because", "för att / eftersom"],["interested in", "intresserad av"],["help people", "hjälpa människor"],["I would need to", "jag skulle behöva"],["study", "studera"],["my dream", "min dröm"],["in the future", "i framtiden"]] },
+  { cat: "hypothetical", level: 5, prompt: "If you were an <span class='accent-mark'>animal</span>, which one would you be?",
+    help: [["I would be", "jag skulle vara"],["because", "för att / eftersom"],["fast", "snabb"],["strong", "stark"],["free", "fri"],["I'd be able to", "jag skulle kunna"],["imagine", "föreställ dig"],["my favorite", "min favorit"]] },
+  { cat: "personal", level: 5, prompt: "What is your favorite <span class='accent-mark'>meal</span> that your parents cook?",
+    help: [["my favorite meal", "min favoriträtt"],["my mum/dad cooks", "min mamma/pappa lagar"],["with", "med"],["smells like", "luktar som"],["tastes amazing", "smakar fantastiskt"],["we eat it", "vi äter det"],["on Sundays", "på söndagar"],["reminds me of", "påminner mig om"]] },
+  { cat: "personal", level: 5, prompt: "Do you like to <span class='accent-mark'>help at home</span>? What do you do?",
+    help: [["I help with", "jag hjälper till med"],["the dishes", "disken"],["the laundry", "tvätten"],["cleaning", "städa"],["sometimes", "ibland"],["I'd rather", "jag skulle hellre"],["my parents", "mina föräldrar"],["honestly", "ärligt talat"]] },
+  { cat: "opinions", level: 5, prompt: "Which <span class='accent-mark'>season</span> is the best: Spring, Summer, Autumn, or Winter?",
+    help: [["my favorite season", "min favoritårstid"],["because", "för att / eftersom"],["the weather", "vädret"],["I love that", "jag älskar att"],["I can", "jag kan"],["holidays", "lov / helger"],["compared to", "jämfört med"],["honestly", "ärligt talat"]] },
+  { cat: "memories", level: 5, prompt: "What is the best <span class='accent-mark'>gift</span> you have ever received?",
+    help: [["the best gift", "den bästa presenten"],["I got from", "jag fick av"],["for my birthday", "till min födelsedag"],["I was so happy", "jag blev så glad"],["I had wanted", "jag hade önskat mig"],["I still use it", "jag använder den fortfarande"],["I'll never forget", "jag kommer aldrig glömma"],["meaningful", "betydelsefull"]] },
+  { cat: "personal", level: 5, prompt: "Describe a <span class='accent-mark'>famous person</span> you like.",
+    help: [["I really like", "jag tycker verkligen om"],["famous for", "känd för"],["talented", "talangfull"],["she/he is", "hon/han är"],["I admire", "jag beundrar"],["the way", "sättet"],["one day", "en dag"],["inspiring", "inspirerande"]] },
+  { cat: "personal", level: 5, prompt: "What is your favorite <span class='accent-mark'>holiday</span> (Christmas, Halloween, etc.)?",
+    help: [["my favorite holiday", "min favorithögtid"],["we celebrate", "vi firar"],["with my family", "med min familj"],["we usually", "vi brukar"],["the food", "maten"],["traditions", "traditioner"],["the best part", "det bästa"],["I look forward to", "jag ser fram emot"]] },
+  { cat: "hypothetical", level: 5, prompt: "If you could meet a <span class='accent-mark'>famous person</span>, who would it be?",
+    help: [["I would meet", "jag skulle träffa"],["because", "för att / eftersom"],["famous for", "känd för"],["I admire", "jag beundrar"],["I would ask", "jag skulle fråga"],["imagine if", "tänk om"],["amazing", "fantastiskt"],["one day", "en dag"]] },
+  { cat: "personal", level: 5, prompt: "What makes you <span class='accent-mark'>happy</span>?",
+    help: [["I'm happy when", "jag är glad när"],["my friends", "mina vänner"],["my family", "min familj"],["spending time", "spendera tid"],["small things", "små saker"],["for example", "till exempel"],["it makes me feel", "det får mig att känna"],["honestly", "ärligt talat"]] },
+  { cat: "personal", level: 5, prompt: "What makes you <span class='accent-mark'>angry</span>?",
+    help: [["I get angry when", "jag blir arg när"],["unfair", "orättvist"],["annoying", "irriterande"],["people who", "människor som"],["for example", "till exempel"],["I try to", "jag försöker"],["calm down", "lugna ner mig"],["honestly", "ärligt talat"]] },
+  { cat: "personal", level: 5, prompt: "Tell me about your favorite <span class='accent-mark'>YouTube channel</span> or TikToker.",
+    help: [["my favorite", "min favorit"],["I watch", "jag tittar på"],["funny", "rolig"],["he/she makes videos about", "hon/han gör videor om"],["I started watching", "jag började titta"],["every week", "varje vecka"],["my favorite video", "min favoritvideo"],["I'd recommend", "jag rekommenderar"]] },
+  { cat: "opinions", level: 5, prompt: "What is the best <span class='accent-mark'>food</span> in the school canteen?",
+    help: [["the best thing", "det bästa"],["they make", "de gör"],["I always", "jag alltid"],["tastes good", "smakar gott"],["honestly", "ärligt talat"],["I don't like", "jag tycker inte om"],["the worst is", "det sämsta är"],["I'd prefer", "jag skulle föredra"]] },
+  { cat: "opinions", level: 5, prompt: "Do you prefer <span class='accent-mark'>cats or dogs</span>? Why?",
+    help: [["I prefer", "jag föredrar"],["because", "för att / eftersom"],["cute", "söta"],["loyal", "lojala"],["playful", "lekfulla"],["independent", "självständiga"],["takes care", "tar hand om"],["allergic", "allergisk"]] },
+  { cat: "personal", level: 5, prompt: "What is your favorite <span class='accent-mark'>song</span> right now?",
+    help: [["my favorite song", "min favoritlåt"],["right now", "just nu"],["the artist", "artisten"],["the lyrics", "låttexten"],["catchy", "fängslande"],["I listen to it", "jag lyssnar på den"],["makes me feel", "får mig att känna"],["every day", "varje dag"]] },
+  { cat: "hypothetical", level: 5, prompt: "Describe your <span class='accent-mark'>dream house</span>.",
+    help: [["my dream house", "mitt drömhus"],["would have", "skulle ha"],["a huge", "ett stort"],["a swimming pool", "en swimmingpool"],["located", "ligger"],["near the beach", "nära stranden"],["I imagine", "jag föreställer mig"],["perfect", "perfekt"]] },
+  { cat: "personal", level: 5, prompt: "What do you do if you are <span class='accent-mark'>bored</span>?",
+    help: [["when I'm bored", "när jag är uttråkad"],["I usually", "jag brukar"],["I watch", "jag tittar på"],["I read", "jag läser"],["I call my friend", "jag ringer min kompis"],["go outside", "gå ut"],["honestly", "ärligt talat"],["never bored for long", "aldrig uttråkad länge"]] },
+  { cat: "personal", level: 5, prompt: "Name <span class='accent-mark'>three things</span> you are good at.",
+    help: [["I'm good at", "jag är bra på"],["for example", "till exempel"],["I started", "jag började"],["I practise", "jag övar"],["my friends say", "mina kompisar säger"],["I'm proud", "jag är stolt"],["honestly", "ärligt talat"],["I want to improve", "jag vill bli bättre"]] },
+  { cat: "memories", level: 5, prompt: "What is the most <span class='accent-mark'>beautiful place</span> you know?",
+    help: [["the most beautiful place", "den vackraste platsen"],["I've been to", "jag har varit på"],["located", "ligger"],["I went there", "jag åkte dit"],["the view", "utsikten"],["amazing", "fantastiskt"],["I'd love to go back", "jag skulle vilja åka tillbaka"],["unforgettable", "oförglömlig"]] },
+
+  /* ========================================================
+     GRADE 6 — Opinions & Discussions (Advanced)
+     Existing 40 topics live here, marked as level 6
+     ======================================================== */
+  { cat: "opinions", level: 6, prompt: "Is it <span class='accent-mark'>important</span> to learn English? Why or why not?",
+    help: [["useful", "användbart"],["international", "internationellt"],["career", "karriär"],["travel", "resa"],["I believe", "jag tror / anser"],["for example", "till exempel"],["on the other hand", "å andra sidan"],["in conclusion", "slutligen"]] },
+  { cat: "opinions", level: 6, prompt: "Would you rather live in a <span class='accent-mark'>big city</span> or in the countryside?",
+    help: [["pros and cons", "för- och nackdelar"],["fresh air", "frisk luft"],["more to do", "mer att göra"],["expensive", "dyrt"],["quiet", "lugnt / tyst"],["compared to", "jämfört med"],["I'd prefer", "jag skulle föredra"],["in the end", "till slut"]] },
+  { cat: "opinions", level: 6, prompt: "Should schools have <span class='accent-mark'>homework</span>? Explain your opinion.",
+    help: [["on the one hand", "å ena sidan"],["on the other hand", "å andra sidan"],["practise", "öva"],["stressful", "stressigt"],["free time", "fritid"],["in my opinion", "enligt mig"],["for example", "till exempel"],["to sum up", "sammanfattningsvis"]] },
+  { cat: "opinions", level: 6, prompt: "What is a <span class='accent-mark'>good friend</span> according to you?",
+    help: [["loyal", "lojal"],["honest", "ärlig"],["trustworthy", "pålitlig"],["supportive", "stöttande"],["for me", "för mig"],["above all", "framför allt"],["without", "utan"],["really matters", "är verkligen viktigt"]] },
+  { cat: "hypothetical", level: 6, prompt: "If you could change <span class='accent-mark'>one rule</span> at school, what would it be?",
+    help: [["the rule about", "regeln om"],["I think", "jag tycker"],["it would mean", "det skulle betyda"],["instead", "istället"],["fair", "rättvist"],["many students", "många elever"],["for example", "till exempel"],["the result", "resultatet"]] },
+  { cat: "opinions", level: 6, prompt: "Is it better to be very <span class='accent-mark'>smart</span> or very <span class='accent-mark'>athletic</span>?",
+    help: [["I'd rather be", "jag skulle hellre vara"],["because", "för att / eftersom"],["on the one hand", "å ena sidan"],["on the other hand", "å andra sidan"],["useful in life", "användbart i livet"],["a combination", "en kombination"],["depends on", "beror på"],["in conclusion", "slutligen"]] },
+  { cat: "society", level: 6, prompt: "What is the most important <span class='accent-mark'>invention</span> in the world?",
+    help: [["the most important", "den viktigaste"],["changed our lives", "förändrade våra liv"],["without it", "utan den"],["for example", "till exempel"],["nowadays", "nuförtiden"],["I would argue", "jag skulle hävda"],["compared to", "jämfört med"],["in my opinion", "enligt mig"]] },
+  { cat: "hypothetical", level: 6, prompt: "If you could go <span class='accent-mark'>back in time</span>, which year would you visit?",
+    help: [["I would go back to", "jag skulle åka tillbaka till"],["fascinating", "fascinerande"],["people lived", "människor levde"],["I'd love to see", "jag skulle gärna se"],["compared to today", "jämfört med idag"],["imagine", "föreställ dig"],["experience", "uppleva"],["one day", "en dag"]] },
+  { cat: "hypothetical", level: 6, prompt: "Do you think we will have <span class='accent-mark'>flying cars</span> in the future?",
+    help: [["in the future", "i framtiden"],["I think", "jag tror"],["technology", "teknik"],["possible", "möjligt"],["dangerous", "farligt"],["on the other hand", "å andra sidan"],["maybe", "kanske"],["a long way off", "långt borta"]] },
+  { cat: "opinions", level: 6, prompt: "What is the best way to spend a <span class='accent-mark'>rainy day</span>?",
+    help: [["the perfect day", "den perfekta dagen"],["I would", "jag skulle"],["cozy", "mysigt"],["with a book", "med en bok"],["a movie", "en film"],["hot chocolate", "varm choklad"],["with my family", "med min familj"],["honestly", "ärligt talat"]] },
+  { cat: "opinions", level: 6, prompt: "Is <span class='accent-mark'>social media</span> good or bad for kids?",
+    help: [["positive side", "positiva sidan"],["negative side", "negativa sidan"],["spend too much", "lägger för mycket"],["compare ourselves", "jämför oss"],["stay in touch", "hålla kontakten"],["however", "däremot / dock"],["personally", "personligen"],["balance", "balans"]] },
+  { cat: "hypothetical", level: 6, prompt: "If you were the <span class='accent-mark'>leader of Sweden</span> for one day, what would you do?",
+    help: [["I would", "jag skulle"],["change", "ändra"],["help", "hjälpa"],["the first thing", "det första"],["because", "för att / eftersom"],["important", "viktigt"],["for everyone", "för alla"],["a better country", "ett bättre land"]] },
+  { cat: "society", level: 6, prompt: "What is the biggest <span class='accent-mark'>difference</span> between Sweden and England?",
+    help: [["compared to", "jämfört med"],["the weather", "vädret"],["the food", "maten"],["the language", "språket"],["people", "människor"],["traditions", "traditioner"],["I've noticed", "jag har märkt"],["on the other hand", "å andra sidan"]] },
+  { cat: "opinions", level: 6, prompt: "Should children get <span class='accent-mark'>weekly money</span> (veckopeng)?",
+    help: [["I think", "jag tycker"],["learn about money", "lära sig om pengar"],["save", "spara"],["depends on", "beror på"],["the amount", "summan"],["responsibility", "ansvar"],["chores", "sysslor"],["in conclusion", "slutligen"]] },
+  { cat: "personal", level: 6, prompt: "Tell me about a <span class='accent-mark'>hobby</span> you would like to start.",
+    help: [["I would like to", "jag skulle vilja"],["I've always wanted", "jag har alltid velat"],["because", "för att / eftersom"],["I would need", "jag skulle behöva"],["interesting", "intressant"],["creative", "kreativ"],["my friend does it", "min kompis gör det"],["one day", "en dag"]] },
+  { cat: "opinions", level: 6, prompt: "What does it mean to be <span class='accent-mark'>brave</span>?",
+    help: [["being brave means", "att vara modig betyder"],["face your fears", "möta sina rädslor"],["even when scared", "även när man är rädd"],["for example", "till exempel"],["small things", "små saker"],["stand up for", "stå upp för"],["in my opinion", "enligt mig"],["everyone can", "alla kan"]] },
+  { cat: "hypothetical", level: 6, prompt: "If you could <span class='accent-mark'>live in another country</span>, which one would you choose?",
+    help: [["I would choose", "jag skulle välja"],["because", "för att / eftersom"],["the culture", "kulturen"],["the language", "språket"],["the food", "maten"],["I've always wanted", "jag har alltid velat"],["the people", "människorna"],["one day", "en dag"]] },
+  { cat: "hypothetical", level: 6, prompt: "What is the most important thing to bring to a <span class='accent-mark'>desert island</span>?",
+    help: [["I would bring", "jag skulle ta med"],["the most important", "det viktigaste"],["to survive", "för att överleva"],["water", "vatten"],["a knife", "en kniv"],["fire", "eld"],["because", "för att / eftersom"],["imagine", "föreställ dig"]] },
+  { cat: "society", level: 6, prompt: "Do you think life was <span class='accent-mark'>better 100 years ago</span>?",
+    help: [["100 years ago", "för 100 år sedan"],["compared to today", "jämfört med idag"],["technology", "teknik"],["nowadays", "nuförtiden"],["on the other hand", "å andra sidan"],["for example", "till exempel"],["I'd argue", "jag skulle hävda"],["in conclusion", "slutligen"]] },
+  { cat: "opinions", level: 6, prompt: "Is it important to be <span class='accent-mark'>famous</span>?",
+    help: [["I don't think so", "jag tror inte det"],["pros and cons", "för- och nackdelar"],["money", "pengar"],["no privacy", "ingen privatliv"],["pressure", "press"],["honestly", "ärligt talat"],["I'd rather", "jag skulle hellre"],["in the end", "till slut"]] },
+  { cat: "memories", level: 6, prompt: "Describe a <span class='accent-mark'>dream</span> you once had.",
+    help: [["I once dreamed", "jag drömde en gång"],["strange", "konstigt"],["I was flying", "jag flög"],["suddenly", "plötsligt"],["I woke up", "jag vaknade"],["scary", "läskigt"],["funny", "roligt"],["I'll never forget", "jag kommer aldrig glömma"]] },
+  { cat: "society", level: 6, prompt: "What can we do to help the <span class='accent-mark'>environment</span>?",
+    help: [["the problem", "problemet"],["we should", "vi borde"],["for example", "till exempel"],["small actions", "små handlingar"],["instead of", "istället för"],["in my opinion", "enligt mig"],["everyone", "alla"],["the future", "framtiden"]] },
+  { cat: "hypothetical", level: 6, prompt: "Would you rather be able to <span class='accent-mark'>fly</span> or be <span class='accent-mark'>invisible</span>?",
+    help: [["I would choose", "jag skulle välja"],["because", "för att / eftersom"],["imagine", "föreställ dig"],["useful", "användbart"],["the downside", "nackdelen"],["I could", "jag skulle kunna"],["on the other hand", "å andra sidan"],["in everyday life", "i vardagen"]] },
+  { cat: "opinions", level: 6, prompt: "What is the <span class='accent-mark'>best thing</span> about being a kid?",
+    help: [["the best thing", "det bästa"],["no responsibility", "inget ansvar"],["free time", "fritid"],["play", "leka"],["with friends", "med kompisar"],["honestly", "ärligt talat"],["compared to adults", "jämfört med vuxna"],["I enjoy", "jag njuter av"]] },
+  { cat: "opinions", level: 6, prompt: "What is the <span class='accent-mark'>hardest thing</span> about being a kid?",
+    help: [["the hardest part", "det svåraste"],["no one listens", "ingen lyssnar"],["school", "skolan"],["pressure", "press"],["nobody understands", "ingen förstår"],["sometimes", "ibland"],["honestly", "ärligt talat"],["adults forget", "vuxna glömmer"]] },
+  { cat: "hypothetical", level: 6, prompt: "If you could create a new <span class='accent-mark'>holiday</span>, what would we celebrate?",
+    help: [["I would create", "jag skulle skapa"],["to celebrate", "för att fira"],["it would be on", "den skulle vara den"],["everyone would", "alla skulle"],["traditions", "traditioner"],["the food", "maten"],["important because", "viktigt för att"],["I imagine", "jag föreställer mig"]] },
+  { cat: "opinions", level: 6, prompt: "Should school start <span class='accent-mark'>later</span> in the morning?",
+    help: [["tired", "trött"],["concentrate", "koncentrera sig"],["studies show", "studier visar"],["in my opinion", "enligt mig"],["however", "däremot / dock"],["schedule", "schema"],["would help", "skulle hjälpa"],["in conclusion", "slutligen"]] },
+  { cat: "memories", level: 6, prompt: "What is your favorite <span class='accent-mark'>memory</span> from primary school?",
+    help: [["my favorite memory", "mitt bästa minne"],["I remember", "jag minns"],["back then", "på den tiden"],["my teacher", "min lärare"],["unforgettable", "oförglömlig"],["we used to", "vi brukade"],["I'll never forget", "jag kommer aldrig glömma"],["looking back", "när jag tänker tillbaka"]] },
+  { cat: "society", level: 6, prompt: "Do you think <span class='accent-mark'>aliens</span> exist?",
+    help: [["I believe", "jag tror"],["the universe is huge", "universum är enormt"],["scientists", "forskare"],["evidence", "bevis"],["on the other hand", "å andra sidan"],["imagine if", "tänk om"],["intelligent life", "intelligent liv"],["one day", "en dag"]] },
+  { cat: "hypothetical", level: 6, prompt: "If you could <span class='accent-mark'>talk to animals</span>, what would you ask them?",
+    help: [["I would ask", "jag skulle fråga"],["my pet", "mitt husdjur"],["how do you feel", "hur mår du"],["what do you think", "vad tycker du"],["why do you", "varför du"],["imagine", "föreställ dig"],["fascinating", "fascinerande"],["I've always wondered", "jag har alltid undrat"]] },
+  { cat: "memories", level: 6, prompt: "What is the <span class='accent-mark'>scariest movie</span> you have ever seen?",
+    help: [["the scariest movie", "den läskigaste filmen"],["it's about", "den handlar om"],["I couldn't sleep", "jag kunde inte sova"],["the worst scene", "den värsta scenen"],["suddenly", "plötsligt"],["I screamed", "jag skrek"],["honestly", "ärligt talat"],["I'd never watch again", "jag skulle aldrig se den igen"]] },
+  { cat: "opinions", level: 6, prompt: "Why is it important to be <span class='accent-mark'>kind</span> to others?",
+    help: [["being kind", "att vara snäll"],["makes a difference", "gör skillnad"],["for example", "till exempel"],["small things", "små saker"],["it costs nothing", "det kostar inget"],["we all need", "vi alla behöver"],["in my opinion", "enligt mig"],["the world would be better", "världen skulle bli bättre"]] },
+  { cat: "hypothetical", level: 6, prompt: "If you wrote a <span class='accent-mark'>book</span>, what would it be about?",
+    help: [["I would write", "jag skulle skriva"],["the main character", "huvudpersonen"],["the plot", "handlingen"],["the setting", "miljön"],["adventure", "äventyr"],["mystery", "mysterium"],["because", "för att / eftersom"],["I imagine", "jag föreställer mig"]] },
+  { cat: "personal", level: 6, prompt: "What are you <span class='accent-mark'>looking forward to</span> in secondary school (högstadiet)?",
+    help: [["I'm looking forward to", "jag ser fram emot"],["new subjects", "nya ämnen"],["new friends", "nya vänner"],["a bit nervous", "lite nervös"],["I hope", "jag hoppas"],["I've heard that", "jag har hört att"],["more freedom", "mer frihet"],["a new chapter", "ett nytt kapitel"]] },
+
+  /* The original 40 topics from Vol. 01 — all Grade 6 level */
+  { cat: "memories", level: 6, prompt: "Talk about your <span class='accent-mark'>best</span> memory from when you were younger.",
+    help: [["remember", "minnas / komma ihåg"],["childhood", "barndom"],["felt like", "kändes som"],["back then", "på den tiden"],["unforgettable", "oförglömlig"],["as a kid", "som barn"],["I will never forget", "jag kommer aldrig att glömma"],["looking back", "när jag tänker tillbaka"]] },
+  { cat: "memories", level: 6, prompt: "Describe a holiday or trip that you still <span class='accent-mark'>think about</span>.",
+    help: [["travelled to", "reste till"],["stayed at", "bodde på"],["the weather was", "vädret var"],["what amazed me", "det som imponerade på mig"],["we went", "vi åkte / gick"],["the food", "maten"],["highlight", "höjdpunkt"],["I'd go back", "jag skulle åka tillbaka"]] },
+  { cat: "memories", level: 6, prompt: "Tell us about a time you were really <span class='accent-mark'>proud</span> of yourself.",
+    help: [["achieved", "uppnådde / klarade av"],["worked hard", "jobbade hårt"],["managed to", "lyckades med att"],["felt proud", "kände mig stolt"],["challenge", "utmaning"],["in the end", "till slut"],["thanks to", "tack vare"],["looking back", "när jag tänker tillbaka"]] },
+  { cat: "memories", level: 6, prompt: "Describe a teacher who <span class='accent-mark'>made a difference</span> in your life.",
+    help: [["taught me", "lärde mig"],["patient", "tålmodig"],["encouraged", "uppmuntrade"],["I learned that", "jag lärde mig att"],["always", "alltid"],["thanks to", "tack vare"],["her/his lessons", "hennes/hans lektioner"],["still remember", "kommer fortfarande ihåg"]] },
+  { cat: "memories", level: 6, prompt: "Tell us about your <span class='accent-mark'>first day</span> at a new school.",
+    help: [["nervous", "nervös"],["didn't know anyone", "kände ingen"],["wondered if", "undrade om"],["classroom", "klassrum"],["luckily", "som tur var"],["by the end of the day", "i slutet av dagen"],["felt strange", "kändes konstigt"],["got used to", "vande mig vid"]] },
+  { cat: "memories", level: 6, prompt: "Describe a moment when you felt really <span class='accent-mark'>scared</span>.",
+    help: [["heart was beating", "hjärtat slog hårt"],["didn't know what to do", "visste inte vad jag skulle göra"],["in the dark", "i mörkret"],["suddenly", "plötsligt"],["luckily", "som tur var"],["afterwards", "efteråt"],["ever since", "sedan dess"],["I learned that", "jag lärde mig att"]] },
+  { cat: "memories", level: 6, prompt: "Talk about your <span class='accent-mark'>favourite</span> birthday.",
+    help: [["turned", "fyllde (år)"],["we celebrated", "vi firade"],["invited", "bjöd in"],["presents", "presenter"],["the best part", "det bästa"],["everyone", "alla"],["I felt", "jag kände"],["still remember", "kommer fortfarande ihåg"]] },
+  { cat: "opinions", level: 6, prompt: "Should students be allowed to use their <span class='accent-mark'>phones</span> at school?",
+    help: [["I think", "jag tycker"],["on the one hand", "å ena sidan"],["on the other hand", "å andra sidan"],["however", "däremot / dock"],["for example", "till exempel"],["in my opinion", "enligt mig"],["it depends on", "det beror på"],["to sum up", "sammanfattningsvis"]] },
+  { cat: "opinions", level: 6, prompt: "What makes a <span class='accent-mark'>good</span> film or TV show?",
+    help: [["characters", "karaktärer"],["plot", "handling"],["the acting", "skådespelandet"],["in my opinion", "enligt mig"],["boring", "tråkig"],["exciting", "spännande"],["well-written", "välskriven"],["I'd recommend", "jag skulle rekommendera"]] },
+  { cat: "opinions", level: 6, prompt: "Should English be <span class='accent-mark'>compulsory</span> at school?",
+    help: [["useful", "användbart / nyttigt"],["international", "internationellt"],["career", "karriär"],["for example", "till exempel"],["I believe", "jag tror / anser"],["however", "däremot / dock"],["on the other hand", "å andra sidan"],["in conclusion", "slutligen"]] },
+  { cat: "opinions", level: 6, prompt: "What is the biggest <span class='accent-mark'>problem</span> for young people today?",
+    help: [["stress", "stress"],["pressure", "press"],["social media", "sociala medier"],["the future", "framtiden"],["many of us", "många av oss"],["I think", "jag tycker"],["for example", "till exempel"],["we should", "vi borde"]] },
+  { cat: "hypothetical", level: 6, prompt: "If you could <span class='accent-mark'>live anywhere</span> in the world, where would it be?",
+    help: [["I would choose", "jag skulle välja"],["because", "eftersom / för att"],["imagine", "föreställ dig"],["warm weather", "varmt väder"],["the culture", "kulturen"],["I've always wanted", "jag har alltid velat"],["the people", "människorna"],["perfect", "perfekt"]] },
+  { cat: "hypothetical", level: 6, prompt: "If you won a <span class='accent-mark'>million</span> kronor tomorrow, what would you do?",
+    help: [["the first thing", "det första"],["I would buy", "jag skulle köpa"],["save", "spara"],["travel to", "resa till"],["help", "hjälpa"],["share with", "dela med"],["wouldn't", "skulle inte"],["in the end", "till slut"]] },
+  { cat: "hypothetical", level: 6, prompt: "If you could meet <span class='accent-mark'>any person</span> in history, who would it be?",
+    help: [["I would meet", "jag skulle träffa"],["ask him/her", "fråga honom/henne"],["because", "eftersom / för att"],["famous for", "känd för"],["interesting", "intressant"],["imagine if", "tänk om"],["I'd love to know", "jag skulle gärna vilja veta"],["fascinating", "fascinerande"]] },
+  { cat: "hypothetical", level: 6, prompt: "If you could change <span class='accent-mark'>one thing</span> about the world, what would it be?",
+    help: [["I would change", "jag skulle ändra"],["because", "eftersom / för att"],["it would help", "det skulle hjälpa"],["imagine a world", "föreställ dig en värld"],["many people", "många människor"],["we need", "vi behöver"],["for example", "till exempel"],["a better place", "en bättre plats"]] },
+  { cat: "hypothetical", level: 6, prompt: "If you could be <span class='accent-mark'>famous</span> for something, what would it be?",
+    help: [["I would like", "jag skulle vilja"],["known for", "känd för"],["talent", "talang"],["imagine", "föreställ dig"],["the downside", "nackdelen"],["however", "däremot / dock"],["instead of", "istället för"],["I'd love", "jag skulle älska"]] },
+  { cat: "personal", level: 6, prompt: "Describe your <span class='accent-mark'>perfect</span> day, from morning to night.",
+    help: [["wake up", "vakna"],["in the morning", "på morgonen"],["then", "sedan"],["for lunch", "till lunch"],["in the afternoon", "på eftermiddagen"],["after that", "efter det"],["in the evening", "på kvällen"],["fall asleep", "somna"]] },
+  { cat: "personal", level: 6, prompt: "Talk about a <span class='accent-mark'>hobby</span> or interest of yours.",
+    help: [["started when", "började när"],["got into it", "fastnade för det"],["what I love", "det jag älskar"],["I usually", "jag brukar"],["every week", "varje vecka"],["the best part", "det bästa"],["in the future", "i framtiden"],["would recommend", "skulle rekommendera"]] },
+  { cat: "personal", level: 6, prompt: "Describe your <span class='accent-mark'>family</span> and what makes them special.",
+    help: [["there are", "det är / vi är"],["of us", "av oss"],["my mum/dad", "min mamma/pappa"],["my sister/brother", "min syster/bror"],["we usually", "vi brukar"],["what I love", "det jag älskar"],["sometimes", "ibland"],["I'm lucky", "jag har tur"]] },
+  { cat: "personal", level: 6, prompt: "What do you want to do <span class='accent-mark'>after school</span>?",
+    help: [["plan to", "planerar att"],["would like to", "skulle vilja"],["study", "studera"],["interested in", "intresserad av"],["in the future", "i framtiden"],["dream", "dröm"],["first", "först"],["after that", "efter det"]] },
+  { cat: "personal", level: 6, prompt: "Talk about a <span class='accent-mark'>person</span> you really admire.",
+    help: [["admire", "beundra"],["because", "eftersom / för att"],["the way", "sättet"],["always", "alltid"],["inspires me", "inspirerar mig"],["thanks to", "tack vare"],["learned from", "lärt mig av"],["role model", "förebild"]] },
+  { cat: "personal", level: 6, prompt: "Describe your <span class='accent-mark'>hometown</span> to someone who has never been there.",
+    help: [["is located", "ligger"],["famous for", "känd för"],["you can", "man kan"],["the best thing", "det bästa"],["however", "däremot / dock"],["the weather", "vädret"],["people are", "människor är"],["I'd recommend", "jag skulle rekommendera"]] },
+  { cat: "personal", level: 6, prompt: "What kind of <span class='accent-mark'>music</span> do you listen to and why?",
+    help: [["mostly", "mestadels"],["depends on my mood", "beror på humöret"],["lyrics", "låttexter"],["the beat", "rytmen / beatet"],["favourite artist", "favoritartist"],["makes me feel", "får mig att känna"],["I started", "jag började"],["ever since", "sedan dess"]] },
+  { cat: "personal", level: 6, prompt: "Describe something you are really <span class='accent-mark'>good at</span>.",
+    help: [["I'm good at", "jag är bra på"],["started", "började"],["practised", "övade"],["the trick is", "tricket är"],["for example", "till exempel"],["feels natural", "känns naturligt"],["improved", "förbättrades"],["proud of", "stolt över"]] },
+  { cat: "society", level: 6, prompt: "Talk about a <span class='accent-mark'>tradition</span> in Sweden that you would explain to a foreigner.",
+    help: [["in Sweden", "i Sverige"],["every year", "varje år"],["we celebrate", "vi firar"],["it means", "det betyder"],["typically", "vanligtvis"],["the reason", "anledningen"],["compared to", "jämfört med"],["I really enjoy", "jag tycker verkligen om"]] },
+  { cat: "society", level: 6, prompt: "Talk about an <span class='accent-mark'>English-speaking country</span> you would like to visit.",
+    help: [["I'd love to visit", "jag skulle gärna besöka"],["famous for", "känd för"],["see", "se"],["try", "prova"],["the culture", "kulturen"],["the language", "språket"],["imagine", "föreställ dig"],["one day", "en dag"]] },
+  { cat: "society", level: 6, prompt: "How has <span class='accent-mark'>technology</span> changed our lives?",
+    help: [["used to", "brukade"],["nowadays", "nuförtiden"],["for example", "till exempel"],["much easier", "mycket lättare"],["on the other hand", "å andra sidan"],["addicted", "beroende"],["compared to", "jämfört med"],["in the future", "i framtiden"]] },
+  { cat: "society", level: 6, prompt: "Should we eat <span class='accent-mark'>less meat</span>? Why or why not?",
+    help: [["the environment", "miljön"],["healthy", "hälsosamt"],["tradition", "tradition"],["however", "däremot / dock"],["I personally", "jag personligen"],["for example", "till exempel"],["alternatives", "alternativ"],["in the future", "i framtiden"]] },
+  { cat: "society", level: 6, prompt: "What can young people do to make the world a <span class='accent-mark'>better place</span>?",
+    help: [["our generation", "vår generation"],["we can", "vi kan"],["speak up", "säga ifrån"],["for example", "till exempel"],["small things", "små saker"],["together", "tillsammans"],["I believe", "jag tror / anser"],["the future", "framtiden"]] },
+  { cat: "society", level: 6, prompt: "Talk about a <span class='accent-mark'>book or film</span> that made you think.",
+    help: [["it's about", "det handlar om"],["the main character", "huvudpersonen"],["what struck me", "det som slog mig"],["made me realise", "fick mig att inse"],["the message", "budskapet"],["the ending", "slutet"],["I'd recommend", "jag skulle rekommendera"],["still think about", "tänker fortfarande på"]] },
+  { cat: "society", level: 6, prompt: "Is it important to learn about other <span class='accent-mark'>cultures</span>? Why?",
+    help: [["I think", "jag tycker"],["open-minded", "öppensinnad"],["for example", "till exempel"],["different from", "annorlunda än"],["we can learn", "vi kan lära oss"],["respect", "respekt"],["in my experience", "enligt min erfarenhet"],["in conclusion", "slutligen"]] },
+  { cat: "memories", level: 6, prompt: "Talk about a time something <span class='accent-mark'>funny</span> happened to you.",
+    help: [["it all started", "det hela började"],["suddenly", "plötsligt"],["couldn't stop laughing", "kunde inte sluta skratta"],["of course", "naturligtvis / självklart"],["embarrassing", "pinsamt"],["in front of", "framför"],["to this day", "än idag"],["looking back", "när jag tänker tillbaka"]] },
+  { cat: "opinions", level: 6, prompt: "What is the most important <span class='accent-mark'>quality</span> in a friend?",
+    help: [["loyal", "lojal"],["honest", "ärlig"],["trustworthy", "pålitlig"],["supportive", "stöttande"],["for me", "för mig"],["above all", "framför allt"],["without", "utan"],["really matters", "är verkligen viktigt"]] },
+  { cat: "opinions", level: 6, prompt: "Is <span class='accent-mark'>social media</span> good or bad for young people?",
+    help: [["positive side", "positiva sidan"],["negative side", "negativa sidan"],["spend too much", "lägger för mycket (tid)"],["compare ourselves", "jämför oss"],["stay in touch", "hålla kontakten"],["however", "däremot / dock"],["personally", "personligen"],["balance", "balans"]] }
+];
+
+const categoryNames = {
+  memories: "Memories",
+  opinions: "Opinions",
+  hypothetical: "What If",
+  personal: "About You",
+  society: "Society & World"
+};
+
+const levelNames = {
+  4: "Grade 4 · Easy",
+  5: "Grade 5 · Medium",
+  6: "Grade 6 · Advanced"
+};
+
+let currentCat = "all";
+let currentLevel = "all";
+let lastIndex = -1;
+let issueCounter = 0;
+
+const $prompt = document.getElementById("prompt");
+const $helpGrid = document.getElementById("helpGrid");
+const $newBtn = document.getElementById("newBtn");
+const $categoryLabel = document.getElementById("categoryLabel");
+const $levelBadge = document.getElementById("levelBadge");
+const $topicCount = document.getElementById("topicCount");
+const $topicTotal = document.getElementById("topicTotal");
+const $issueNum = document.getElementById("issueNum");
+const $dateLabel = document.getElementById("dateLabel");
+const $svToggle = document.getElementById("svToggle");
+
+const today = new Date();
+const dateOpts = { weekday: "long", day: "numeric", month: "long" };
+$dateLabel.textContent = today.toLocaleDateString("en-GB", dateOpts);
+
+function getFilteredTopics() {
+  return topics
+    .map((t, i) => ({ ...t, originalIndex: i }))
+    .filter(t => currentCat === "all" || t.cat === currentCat)
+    .filter(t => currentLevel === "all" || t.level === Number(currentLevel));
+}
+
+function pickRandom() {
+  const pool = getFilteredTopics();
+  if (pool.length === 0) {
+    renderEmpty();
+    return;
+  }
+  let idx;
+  if (pool.length === 1) {
+    idx = 0;
+  } else {
+    do {
+      idx = Math.floor(Math.random() * pool.length);
+    } while (pool[idx].originalIndex === lastIndex);
+  }
+  lastIndex = pool[idx].originalIndex;
+  render(pool[idx]);
+}
+
+function renderEmpty() {
+  $prompt.innerHTML = "No topics match this combination. Try a different theme or level.";
+  $helpGrid.innerHTML = "<div class='empty-state' style='grid-column: 1 / -1;'>— no help words —</div>";
+  $topicCount.textContent = "00";
+  $topicTotal.textContent = "00";
+}
+
+function render(topic) {
+  $prompt.style.opacity = 0;
+  $helpGrid.style.opacity = 0;
+
+  setTimeout(() => {
+    $prompt.innerHTML = topic.prompt;
+    $prompt.classList.remove("fade-in");
+    void $prompt.offsetWidth;
+    $prompt.classList.add("fade-in");
+    $prompt.style.opacity = 1;
+
+    $categoryLabel.textContent = categoryNames[topic.cat];
+    $levelBadge.textContent = levelNames[topic.level];
+
+    const filteredPool = getFilteredTopics();
+    const posInPool = filteredPool.findIndex(t => t.originalIndex === topic.originalIndex) + 1;
+    $topicCount.textContent = String(posInPool).padStart(2, "0");
+    $topicTotal.textContent = String(filteredPool.length).padStart(2, "0");
+
+    issueCounter++;
+    $issueNum.textContent = String(issueCounter).padStart(3, "0");
+
+    $helpGrid.innerHTML = "";
+    topic.help.forEach((pair, i) => {
+      const [en, sv] = pair;
+      const cell = document.createElement("div");
+      cell.className = "help-word fade-in";
+      cell.innerHTML = `
+        <div>
+          <div class="num">${String(i + 1).padStart(2, "0")}</div>
+          <div class="word">${en}</div>
+        </div>
+        <div class="sv">${sv}</div>
+      `;
+      $helpGrid.appendChild(cell);
+    });
+    $helpGrid.style.opacity = 1;
+  }, 180);
+}
+
+$newBtn.addEventListener("click", pickRandom);
+
+$svToggle.addEventListener("change", (e) => {
+  document.body.classList.toggle("show-swedish", e.target.checked);
+});
+
+// Category filter pills
+document.querySelectorAll(".filter-pill[data-cat]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".filter-pill[data-cat]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentCat = btn.dataset.cat;
+    lastIndex = -1;
+    pickRandom();
+  });
+});
+
+// Level filter pills
+document.querySelectorAll(".filter-pill[data-level]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".filter-pill[data-level]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentLevel = btn.dataset.level;
+    lastIndex = -1;
+    pickRandom();
+  });
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+  if (e.code === "Space" || e.key.toLowerCase() === "n") {
+    e.preventDefault();
+    pickRandom();
+  } else if (e.key.toLowerCase() === "s") {
+    e.preventDefault();
+    $svToggle.checked = !$svToggle.checked;
+    $svToggle.dispatchEvent(new Event("change"));
+  }
+});
+
+pickRandom();
+</script>
+</body>
+</html>

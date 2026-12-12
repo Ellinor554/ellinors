@@ -1,0 +1,1709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Class Match-Up!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Patrick+Hand&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --pink: #ffb1c8;
+    --pink-deep: #ff84a8;
+    --yellow: #ffd84d;
+    --yellow-soft: #fff2a8;
+    --mint: #b8e6d2;
+    --mint-deep: #6bc99a;
+    --lilac: #d4c5f9;
+    --peach: #ffd2b3;
+    --sky: #b8dcf5;
+    --sky-deep: #6bb7e0;
+    --line: #c9d9eb;
+    --paper: #fafdff;
+    --ink: #4a4a6a;
+    --ink-soft: #7a7a9a;
+    --shadow: rgba(74, 74, 106, 0.18);
+    --correct: #7dd3a8;
+    --wrong: #ff9494;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    min-height: 100vh;
+    font-family: 'Patrick Hand', cursive;
+    color: var(--ink);
+    background: var(--paper);
+    background-image:
+      linear-gradient(to bottom, transparent 0, transparent 31px, var(--line) 31px, var(--line) 32px);
+    background-size: 100% 32px;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    left: 60px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #ffb3b3;
+    opacity: 0.5;
+    z-index: 0;
+  }
+
+  .page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 30px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ===== HEADER ===== */
+  .header {
+    position: relative;
+    text-align: center;
+    margin-bottom: 30px;
+    padding: 50px 20px 40px;
+  }
+
+  .header-card {
+    background: white;
+    border-radius: 28px;
+    padding: 50px 40px 40px;
+    box-shadow: 0 8px 0 var(--shadow), 0 12px 30px rgba(0,0,0,0.08);
+    position: relative;
+    display: inline-block;
+    min-width: 60%;
+  }
+
+  h1 {
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: clamp(2.6rem, 6vw, 4.4rem);
+    color: var(--pink);
+    line-height: 0.95;
+    letter-spacing: 0.04em;
+    text-shadow: 4px 4px 0 rgba(74,74,106,0.12);
+  }
+
+  .subtitle {
+    font-family: 'Patrick Hand', cursive;
+    color: var(--ink-soft);
+    font-size: 1.2rem;
+    margin-top: 10px;
+  }
+
+  .deco { position: absolute; pointer-events: none; }
+  .deco svg { display: block; }
+  .deco-1 { top: 30px; left: 30px; }
+  .deco-2 { top: 70px; left: 80px; }
+  .deco-3 { top: 30px; right: 50px; }
+  .deco-4 { top: 80px; right: 110px; }
+
+  .pencil-corner {
+    position: absolute;
+    left: -10px;
+    bottom: -20px;
+    width: 90px;
+    transform: rotate(-15deg);
+    z-index: 2;
+  }
+  .bear-corner {
+    position: absolute;
+    right: -10px;
+    bottom: -30px;
+    width: 130px;
+    z-index: 2;
+  }
+
+  /* ===== PANELS ===== */
+  .panel {
+    background: white;
+    border-radius: 24px;
+    padding: 30px;
+    box-shadow: 0 6px 0 var(--shadow), 0 10px 24px rgba(0,0,0,0.06);
+    margin-bottom: 30px;
+    position: relative;
+  }
+
+  .panel-tape {
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    transform: translateX(-50%) rotate(-2deg);
+    width: 120px;
+    height: 26px;
+    background: var(--yellow-soft);
+    border: 1.5px dashed rgba(0,0,0,0.15);
+    opacity: 0.85;
+  }
+
+  h2 {
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    font-size: 1.6rem;
+    color: var(--ink);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .badge-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--pink);
+    color: white;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: 1.2rem;
+    box-shadow: 0 3px 0 var(--shadow);
+  }
+
+  /* ===== MODE TABS ===== */
+  .mode-tabs {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 22px;
+    flex-wrap: wrap;
+  }
+
+  .mode-tab {
+    flex: 1;
+    min-width: 140px;
+    padding: 14px 18px;
+    border-radius: 16px;
+    background: #f5f7fb;
+    border: 3px solid transparent;
+    cursor: pointer;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    font-size: 1.05rem;
+    color: var(--ink-soft);
+    transition: all 0.2s;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .mode-tab:hover { transform: translateY(-2px); }
+  .mode-tab .tab-emoji { font-size: 1.6rem; }
+  .mode-tab.active {
+    background: var(--yellow-soft);
+    border-color: var(--yellow);
+    color: var(--ink);
+    box-shadow: 0 4px 0 var(--shadow);
+  }
+
+  .mode-pane { display: none; }
+  .mode-pane.active { display: block; }
+
+  /* ===== UPLOAD ===== */
+  .upload-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-top: 8px;
+  }
+  @media (max-width: 720px) {
+    .upload-options { grid-template-columns: 1fr; }
+  }
+
+  .upload-box {
+    border: 3px dashed var(--pink);
+    border-radius: 18px;
+    padding: 24px;
+    background: #fff8fb;
+    text-align: center;
+    transition: all 0.2s;
+    cursor: pointer;
+    position: relative;
+  }
+  .upload-box:hover {
+    background: #fff0f6;
+    transform: translateY(-2px);
+  }
+  .upload-box.dragover {
+    background: var(--yellow-soft);
+    border-color: var(--yellow);
+  }
+  .upload-box h3 {
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    color: var(--pink-deep);
+    margin-bottom: 8px;
+    font-size: 1.2rem;
+  }
+  .upload-box p { color: var(--ink-soft); font-size: 1rem; }
+  .upload-box input[type="file"] { display: none; }
+  .upload-icon { font-size: 2.5rem; margin-bottom: 6px; }
+
+  textarea {
+    width: 100%;
+    min-height: 160px;
+    padding: 16px;
+    border: 3px solid var(--sky);
+    border-radius: 16px;
+    font-family: 'Patrick Hand', cursive;
+    font-size: 1.15rem;
+    color: var(--ink);
+    background: #f5fbff;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  textarea:focus { border-color: var(--pink); }
+
+  input[type="text"] {
+    width: 100%;
+    padding: 12px 16px;
+    border: 3px solid var(--sky);
+    border-radius: 14px;
+    font-family: 'Patrick Hand', cursive;
+    font-size: 1.1rem;
+    color: var(--ink);
+    background: #f5fbff;
+    outline: none;
+  }
+  input[type="text"]:focus { border-color: var(--pink); }
+
+  .helper {
+    color: var(--ink-soft);
+    font-size: 0.95rem;
+    margin: 10px 0 14px;
+    line-height: 1.5;
+  }
+  .helper code {
+    background: var(--yellow-soft);
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-family: 'Kalam', cursive;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  /* ===== SAVED LISTS ===== */
+  .saved-empty {
+    text-align: center;
+    padding: 30px;
+    background: #f5fbff;
+    border-radius: 16px;
+    color: var(--ink-soft);
+    font-size: 1.1rem;
+  }
+
+  .saved-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px;
+  }
+
+  .saved-card {
+    background: #fff8fb;
+    border: 3px solid var(--pink);
+    border-radius: 16px;
+    padding: 16px;
+    position: relative;
+    transition: transform 0.2s;
+  }
+  .saved-card:hover { transform: translateY(-2px); }
+  .saved-card:nth-child(4n+2) { background: #fffbeb; border-color: var(--yellow); }
+  .saved-card:nth-child(4n+3) { background: #f0faf5; border-color: var(--mint-deep); }
+  .saved-card:nth-child(4n+4) { background: #f5fbff; border-color: var(--sky-deep); }
+
+  .saved-card h4 {
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    font-size: 1.15rem;
+    color: var(--ink);
+    margin-bottom: 4px;
+    word-break: break-word;
+  }
+  .saved-card .count {
+    color: var(--ink-soft);
+    font-size: 0.95rem;
+    margin-bottom: 12px;
+  }
+  .saved-card-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .mini-btn {
+    flex: 1;
+    min-width: 60px;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    font-size: 0.9rem;
+    padding: 7px 10px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    color: white;
+    transition: transform 0.1s;
+  }
+  .mini-btn:hover { transform: translateY(-1px); }
+  .mini-btn.play { background: var(--mint-deep); }
+  .mini-btn.edit { background: var(--sky-deep); }
+  .mini-btn.del { background: #d77a8a; }
+
+  /* ===== RANDOM GENERATOR ===== */
+  .gen-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 720px) {
+    .gen-controls { grid-template-columns: 1fr; }
+  }
+
+  .gen-field label {
+    display: block;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 8px;
+    font-size: 1.05rem;
+  }
+
+  .difficulty-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .diff-pill {
+    flex: 1;
+    min-width: 90px;
+    padding: 12px 8px;
+    border-radius: 14px;
+    background: #f5f7fb;
+    border: 3px solid transparent;
+    cursor: pointer;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--ink-soft);
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .diff-pill .diff-emoji { display: block; font-size: 1.3rem; margin-bottom: 2px; }
+  .diff-pill:hover { transform: translateY(-2px); }
+  .diff-pill.active {
+    background: var(--pink);
+    border-color: var(--pink-deep);
+    color: white;
+    box-shadow: 0 3px 0 var(--shadow);
+  }
+
+  .count-control {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #f5fbff;
+    border: 3px solid var(--sky);
+    border-radius: 14px;
+    padding: 8px 14px;
+  }
+  .count-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: none;
+    background: var(--sky-deep);
+    color: white;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    font-size: 1.3rem;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.1s;
+  }
+  .count-btn:hover { transform: scale(1.08); }
+  .count-display {
+    flex: 1;
+    text-align: center;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    font-size: 1.3rem;
+    color: var(--ink);
+  }
+
+  /* ===== BUTTONS ===== */
+  .btn {
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    font-size: 1.15rem;
+    padding: 14px 32px;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: white;
+    letter-spacing: 0.04em;
+    box-shadow: 0 5px 0 var(--shadow), 0 8px 16px rgba(0,0,0,0.08);
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 7px 0 var(--shadow), 0 10px 20px rgba(0,0,0,0.1); }
+  .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--shadow); }
+  .btn-pink { background: var(--pink-deep); }
+  .btn-yellow { background: var(--yellow); color: var(--ink); }
+  .btn-mint { background: var(--mint-deep); }
+  .btn-sky { background: var(--sky-deep); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--ink-soft);
+    box-shadow: none;
+    border: 2px dashed var(--line);
+  }
+  .btn-ghost:hover { box-shadow: none; color: var(--ink); border-color: var(--ink-soft); }
+
+  .btn-row {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+    justify-content: center;
+  }
+
+  /* ===== GAME AREA ===== */
+  .game-wrap { display: none; }
+  .game-wrap.active { display: block; }
+
+  .game-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 24px;
+    padding: 18px 26px;
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 5px 0 var(--shadow);
+  }
+
+  .stat {
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    font-size: 1.2rem;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .stat-emoji { font-size: 1.5rem; }
+
+  .game-board {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+  }
+  @media (max-width: 720px) {
+    .game-board { grid-template-columns: 1fr; }
+  }
+
+  .column {
+    background: white;
+    border-radius: 22px;
+    padding: 22px;
+    box-shadow: 0 6px 0 var(--shadow), 0 10px 24px rgba(0,0,0,0.05);
+  }
+
+  .column-title {
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 18px;
+    font-size: 1.4rem;
+    color: var(--ink);
+    padding-bottom: 12px;
+    border-bottom: 3px dashed var(--line);
+  }
+  .col-words .column-title { color: var(--pink-deep); }
+  .col-defs .column-title { color: #4a9ec9; }
+
+  .item-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .word-card {
+    padding: 16px 20px;
+    border-radius: 16px;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    font-size: 1.25rem;
+    text-align: center;
+    cursor: grab;
+    transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+    box-shadow: 0 4px 0 var(--shadow);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: none; /* prevent scroll/zoom while dragging the card */
+    position: relative;
+    color: var(--ink);
+  }
+  .word-card:active { cursor: grabbing; }
+  .word-card:hover:not(.matched) { transform: translateY(-2px) rotate(-1deg); }
+  .word-card.dragging { opacity: 0.35; }
+
+  /* clone that follows the finger/pointer */
+  .drag-ghost {
+    position: fixed;
+    pointer-events: none;
+    z-index: 1000;
+    padding: 16px 20px;
+    border-radius: 16px;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    font-size: 1.25rem;
+    text-align: center;
+    color: var(--ink);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    transform: translate(-50%, -50%) rotate(-3deg) scale(1.05);
+    transition: transform 0.1s;
+    will-change: transform, left, top;
+  }
+  .word-card.matched {
+    background: var(--correct) !important;
+    color: white;
+    cursor: default;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.15);
+  }
+  .word-card.matched::after {
+    content: '✓';
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1.3rem;
+  }
+  .word-card.selected {
+    outline: 3px solid var(--pink-deep);
+    outline-offset: 3px;
+  }
+
+  .word-card:nth-child(6n+1) { background: var(--pink); }
+  .word-card:nth-child(6n+2) { background: var(--yellow); }
+  .word-card:nth-child(6n+3) { background: var(--mint); }
+  .word-card:nth-child(6n+4) { background: var(--lilac); }
+  .word-card:nth-child(6n+5) { background: var(--peach); }
+  .word-card:nth-child(6n+6) { background: var(--sky); }
+
+  .def-card {
+    padding: 16px 20px;
+    border-radius: 16px;
+    background: #f5fbff;
+    border: 3px dashed var(--sky);
+    font-size: 1.1rem;
+    line-height: 1.4;
+    min-height: 70px;
+    display: flex;
+    align-items: center;
+    transition: all 0.2s;
+    position: relative;
+    color: var(--ink);
+  }
+  .def-card.dragover {
+    background: var(--yellow-soft);
+    border-color: var(--yellow);
+    border-style: solid;
+    transform: scale(1.02);
+  }
+  .def-card.matched {
+    background: #e6f7ee;
+    border-color: var(--correct);
+    border-style: solid;
+  }
+  .def-card.wrong-flash {
+    animation: shake 0.4s;
+    background: #ffe6e6;
+    border-color: var(--wrong);
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-8px); }
+    75% { transform: translateX(8px); }
+  }
+  .def-card .match-tag {
+    position: absolute;
+    top: -10px;
+    right: -8px;
+    background: var(--correct);
+    color: white;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    font-size: 0.95rem;
+    transform: rotate(8deg);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  }
+
+  /* ===== WIN SCREEN ===== */
+  .win-screen {
+    display: none;
+    text-align: center;
+    padding: 50px 30px;
+    background: white;
+    border-radius: 28px;
+    box-shadow: 0 8px 0 var(--shadow), 0 12px 30px rgba(0,0,0,0.08);
+    margin-top: 30px;
+    position: relative;
+    overflow: hidden;
+  }
+  .win-screen.show { display: block; animation: pop 0.5s; }
+  @keyframes pop {
+    0% { transform: scale(0.9); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .win-screen h2 {
+    font-size: 2.8rem;
+    color: var(--pink-deep);
+    justify-content: center;
+    margin-bottom: 8px;
+  }
+  .win-screen p { font-size: 1.3rem; color: var(--ink-soft); margin-bottom: 20px; }
+
+  .confetti {
+    position: absolute;
+    width: 10px;
+    height: 14px;
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  /* ===== MODAL ===== */
+  .modal-bg {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(74,74,106,0.4);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: white;
+    border-radius: 24px;
+    padding: 30px;
+    max-width: 480px;
+    width: 100%;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+  }
+  .modal h3 {
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    font-size: 1.5rem;
+    color: var(--ink);
+    margin-bottom: 14px;
+  }
+  .modal p { color: var(--ink-soft); margin-bottom: 16px; font-size: 1.05rem; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <header class="header">
+    <div class="header-card">
+      <span class="deco deco-1">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+          <path d="M20 4 L22 18 L36 20 L22 22 L20 36 L18 22 L4 20 L18 18 Z" fill="#ffd84d"/>
+        </svg>
+      </span>
+      <span class="deco deco-2">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2 L13 10 L21 12 L13 14 L12 22 L11 14 L3 12 L11 10 Z" fill="#ffd84d"/>
+        </svg>
+      </span>
+      <span class="deco deco-3">
+        <svg width="46" height="46" viewBox="0 0 46 46" fill="none" stroke="#ffd84d" stroke-width="2.5" stroke-linejoin="round">
+          <path d="M23 6 L28 18 L41 19 L31 28 L34 41 L23 34 L12 41 L15 28 L5 19 L18 18 Z" fill="none"/>
+        </svg>
+      </span>
+      <span class="deco deco-4">
+        <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="#ffd84d" stroke-width="2.2" stroke-linejoin="round">
+          <path d="M18 4 L22 14 L33 15 L24 22 L27 32 L18 26 L9 32 L12 22 L3 15 L14 14 Z" fill="none"/>
+        </svg>
+      </span>
+
+      <h1>Class Match-Up!</h1>
+      <p class="subtitle">~ drag the word to its meaning ~</p>
+
+      <svg class="pencil-corner" viewBox="0 0 80 200" xmlns="http://www.w3.org/2000/svg">
+        <rect x="22" y="40" width="36" height="120" fill="#ffd84d" stroke="#4a4a6a" stroke-width="2.5"/>
+        <rect x="22" y="40" width="36" height="14" fill="#ffc14d" stroke="#4a4a6a" stroke-width="2.5"/>
+        <polygon points="22,160 58,160 40,195" fill="#fff5dc" stroke="#4a4a6a" stroke-width="2.5"/>
+        <polygon points="34,180 46,180 40,195" fill="#4a4a6a"/>
+        <rect x="22" y="20" width="36" height="20" fill="#ffb1c8" stroke="#4a4a6a" stroke-width="2.5"/>
+        <rect x="22" y="14" width="36" height="8" fill="#888" stroke="#4a4a6a" stroke-width="2.5"/>
+        <circle cx="32" cy="100" r="2" fill="#4a4a6a"/>
+        <circle cx="48" cy="100" r="2" fill="#4a4a6a"/>
+        <path d="M32 108 Q40 116 48 108" stroke="#4a4a6a" stroke-width="2" fill="none" stroke-linecap="round"/>
+      </svg>
+
+      <svg class="bear-corner" viewBox="0 0 140 160" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="38" cy="38" r="18" fill="#a8a8b8" stroke="#4a4a6a" stroke-width="2.5"/>
+        <circle cx="102" cy="38" r="18" fill="#a8a8b8" stroke="#4a4a6a" stroke-width="2.5"/>
+        <circle cx="38" cy="38" r="9" fill="#d4d4dc"/>
+        <circle cx="102" cy="38" r="9" fill="#d4d4dc"/>
+        <circle cx="70" cy="78" r="48" fill="#b8b8c8" stroke="#4a4a6a" stroke-width="2.5"/>
+        <line x1="60" y1="48" x2="58" y2="42" stroke="#4a4a6a" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="70" y1="46" x2="70" y2="40" stroke="#4a4a6a" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="80" y1="48" x2="82" y2="42" stroke="#4a4a6a" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="40" cy="92" r="7" fill="#ffb1c8" opacity="0.7"/>
+        <circle cx="100" cy="92" r="7" fill="#ffb1c8" opacity="0.7"/>
+        <circle cx="54" cy="78" r="13" fill="white" fill-opacity="0.3" stroke="#4a4a6a" stroke-width="2.5"/>
+        <circle cx="86" cy="78" r="13" fill="white" fill-opacity="0.3" stroke="#4a4a6a" stroke-width="2.5"/>
+        <line x1="67" y1="78" x2="73" y2="78" stroke="#4a4a6a" stroke-width="2.5"/>
+        <circle cx="54" cy="78" r="3" fill="#4a4a6a"/>
+        <circle cx="86" cy="78" r="3" fill="#4a4a6a"/>
+        <ellipse cx="70" cy="100" rx="14" ry="10" fill="#d4d4dc"/>
+        <ellipse cx="70" cy="98" rx="4" ry="3" fill="#4a4a6a"/>
+        <path d="M70 102 Q66 108 62 106" stroke="#4a4a6a" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <path d="M70 102 Q74 108 78 106" stroke="#4a4a6a" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <polygon points="55,135 70,128 70,142" fill="#4a4a6a"/>
+        <polygon points="85,135 70,128 70,142" fill="#4a4a6a"/>
+        <rect x="67" y="130" width="6" height="10" fill="#4a4a6a"/>
+      </svg>
+    </div>
+  </header>
+
+  <!-- SETUP PANEL -->
+  <section class="panel" id="setupPanel">
+    <div class="panel-tape"></div>
+    <h2><span class="badge-num">1</span> Pick your pairs</h2>
+
+    <!-- Mode tabs -->
+    <div class="mode-tabs">
+      <div class="mode-tab active" data-mode="own">
+        <span class="tab-emoji">✏️</span>
+        <span>Add your own</span>
+      </div>
+      <div class="mode-tab" data-mode="random">
+        <span class="tab-emoji">🎲</span>
+        <span>Surprise me!</span>
+      </div>
+      <div class="mode-tab" data-mode="saved">
+        <span class="tab-emoji">📚</span>
+        <span>My saved lists</span>
+      </div>
+    </div>
+
+    <!-- OWN MODE -->
+    <div class="mode-pane active" id="paneOwn">
+      <p class="helper">
+        Upload a <code>.txt</code> or <code>.csv</code> file, or paste pairs below.
+        Each line: <code>word = definition</code>, <code>word, definition</code>, or <code>word: definition</code>
+      </p>
+
+      <div class="upload-options">
+        <label class="upload-box" id="uploadBox">
+          <div class="upload-icon">📄</div>
+          <h3>Upload a file</h3>
+          <p>.txt, .csv — drag &amp; drop or click</p>
+          <input type="file" id="fileInput" accept=".txt,.csv,text/plain">
+        </label>
+
+        <div class="upload-box" style="background:#f5fbff; border-color: var(--sky); cursor: default;">
+          <div class="upload-icon">✏️</div>
+          <h3 style="color:#4a9ec9;">Paste pairs</h3>
+          <p>Type or paste below ↓</p>
+        </div>
+      </div>
+
+      <div style="margin-top: 22px;">
+        <textarea id="pairInput" placeholder="apple = a round red fruit
+ocean = a very large body of salt water
+quill = a feather used as a pen
+hibernate = to sleep through winter"></textarea>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-yellow" id="exampleBtn">✨ Try an example</button>
+        <button class="btn btn-sky" id="saveBtn">💾 Save list</button>
+        <button class="btn btn-pink" id="startBtn">▶ Start the game!</button>
+      </div>
+    </div>
+
+    <!-- RANDOM MODE -->
+    <div class="mode-pane" id="paneRandom">
+      <p class="helper">Let the app pick words for you. Choose how tricky you want them.</p>
+
+      <div class="gen-controls">
+        <div class="gen-field">
+          <label>Difficulty</label>
+          <div class="difficulty-row" id="diffRow">
+            <div class="diff-pill active" data-diff="easy">
+              <span class="diff-emoji">🌱</span>Easy
+            </div>
+            <div class="diff-pill" data-diff="medium">
+              <span class="diff-emoji">🌿</span>Medium
+            </div>
+            <div class="diff-pill" data-diff="hard">
+              <span class="diff-emoji">🌳</span>Hard
+            </div>
+            <div class="diff-pill" data-diff="expert">
+              <span class="diff-emoji">🔥</span>Expert
+            </div>
+          </div>
+        </div>
+
+        <div class="gen-field">
+          <label>How many pairs?</label>
+          <div class="count-control">
+            <button class="count-btn" id="countMinus">−</button>
+            <div class="count-display" id="countDisplay">6</div>
+            <button class="count-btn" id="countPlus">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-yellow" id="generateBtn">🎲 Generate words!</button>
+      </div>
+
+      <div id="genPreview" style="margin-top: 20px; display: none;">
+        <h3 style="font-family: 'Fredoka', sans-serif; font-weight: 600; color: var(--ink); margin-bottom: 10px;">Your words:</h3>
+        <textarea id="genPreviewText" readonly></textarea>
+        <div class="btn-row">
+          <button class="btn btn-yellow" id="regenBtn">🔀 Try different ones</button>
+          <button class="btn btn-sky" id="saveGenBtn">💾 Save list</button>
+          <button class="btn btn-pink" id="startGenBtn">▶ Start the game!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SAVED MODE -->
+    <div class="mode-pane" id="paneSaved">
+      <p class="helper">Your saved word lists, stored right in your browser. They'll be here next time too!</p>
+      <div id="savedList"></div>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section class="game-wrap" id="gameWrap">
+    <div class="game-header">
+      <div class="stat"><span class="stat-emoji">🎯</span><span>Matched: <span id="matchedCount">0</span> / <span id="totalCount">0</span></span></div>
+      <div class="stat"><span class="stat-emoji">💖</span><span>Tries: <span id="tryCount">0</span></span></div>
+      <div style="display:flex; gap:10px;">
+        <button class="btn btn-sky" id="shuffleBtn" style="font-size: 1rem; padding: 10px 20px;">🔀 Shuffle</button>
+        <button class="btn btn-yellow" id="backBtn" style="font-size: 1rem; padding: 10px 20px;">← New pairs</button>
+      </div>
+    </div>
+
+    <div class="game-board">
+      <div class="column col-words">
+        <div class="column-title">Words</div>
+        <div class="item-list" id="wordsCol"></div>
+      </div>
+      <div class="column col-defs">
+        <div class="column-title">Meanings</div>
+        <div class="item-list" id="defsCol"></div>
+      </div>
+    </div>
+
+    <div class="win-screen" id="winScreen">
+      <h2>🎉 You got them all! 🎉</h2>
+      <p>Beautiful work, scholar.</p>
+      <div class="btn-row">
+        <button class="btn btn-pink" id="playAgainBtn">🔁 Play again</button>
+        <button class="btn btn-yellow" id="newPairsBtn">📚 New pairs</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- SAVE MODAL -->
+<div class="modal-bg" id="saveModal">
+  <div class="modal">
+    <h3>💾 Save this list</h3>
+    <p>Give your word list a name so you can find it later.</p>
+    <input type="text" id="listNameInput" placeholder="e.g. Vocab week 3" maxlength="40">
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="cancelSaveBtn">Cancel</button>
+      <button class="btn btn-pink" id="confirmSaveBtn">Save it!</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ===== WORD BANK FOR RANDOM GENERATOR ===== */
+  const WORD_BANK = {
+    easy: [
+      { word: 'cat',     def: 'a small furry pet that says meow' },
+      { word: 'sun',     def: 'the bright yellow star in our sky' },
+      { word: 'apple',   def: 'a round red or green fruit that grows on trees' },
+      { word: 'book',    def: 'pages with words bound together to read' },
+      { word: 'happy',   def: 'feeling glad and cheerful' },
+      { word: 'jump',    def: 'to push off the ground with your legs' },
+      { word: 'water',   def: 'a clear liquid we drink' },
+      { word: 'friend',  def: 'someone you like and trust' },
+      { word: 'bird',    def: 'an animal with feathers that can fly' },
+      { word: 'sleep',   def: 'to rest with your eyes closed at night' },
+      { word: 'cloud',   def: 'white fluffy shapes that float in the sky' },
+      { word: 'smile',   def: 'to turn the corners of your mouth up' },
+      { word: 'tree',    def: 'a tall plant with a trunk and leaves' },
+      { word: 'cold',    def: 'having a low temperature, like ice' },
+      { word: 'run',     def: 'to move very fast on your feet' },
+      { word: 'flower',  def: 'the colourful pretty part of a plant' },
+      { word: 'house',   def: 'a building where people live' },
+      { word: 'fish',    def: 'an animal that lives and swims in water' },
+      { word: 'moon',    def: 'the big round light in the night sky' },
+      { word: 'laugh',   def: 'to make a happy sound when something is funny' },
+      { word: 'dog',     def: 'a pet animal that barks and wags its tail' },
+      { word: 'rain',    def: 'water that falls from clouds in the sky' },
+      { word: 'snow',    def: 'soft white flakes that fall when it is very cold' },
+      { word: 'star',    def: 'a tiny twinkling light in the night sky' },
+      { word: 'milk',    def: 'a white drink that comes from cows' },
+      { word: 'bread',   def: 'a soft food made from flour that we bake' },
+      { word: 'shoe',    def: 'something you wear on your foot' },
+      { word: 'hat',     def: 'something you wear on your head' },
+      { word: 'ball',    def: 'a round toy you can throw, kick or bounce' },
+      { word: 'door',    def: 'the part of a room you open to go in or out' },
+      { word: 'chair',   def: 'a seat with legs and a back to sit on' },
+      { word: 'table',   def: 'flat furniture with legs you put things on' },
+      { word: 'hand',    def: 'the part of your body at the end of your arm' },
+      { word: 'foot',    def: 'the part of your body you stand and walk on' },
+      { word: 'eye',     def: 'the part of your body you see with' },
+      { word: 'sing',    def: 'to make music with your voice' },
+      { word: 'walk',    def: 'to move along on your feet, step by step' },
+      { word: 'eat',     def: 'to put food in your mouth and swallow it' },
+      { word: 'read',    def: 'to look at words and understand them' },
+      { word: 'play',    def: 'to have fun with games or toys' },
+      { word: 'big',     def: 'large in size' },
+      { word: 'small',   def: 'little; not big' },
+      { word: 'fast',    def: 'moving quickly' },
+      { word: 'slow',    def: 'not moving quickly' },
+      { word: 'hot',     def: 'having a high temperature, like fire' },
+      { word: 'wet',     def: 'covered or soaked with water' },
+      { word: 'dry',     def: 'not wet at all' },
+      { word: 'soft',    def: 'nice and gentle to touch, not hard' },
+      { word: 'loud',    def: 'making a lot of noise' },
+      { word: 'quiet',   def: 'making little or no noise' },
+      { word: 'kind',    def: 'friendly and caring to others' },
+      { word: 'baby',    def: 'a very young child' },
+      { word: 'egg',     def: 'an oval thing a bird lays that a chick hatches from' },
+      { word: 'leaf',    def: 'a flat green part that grows on a plant' },
+      { word: 'grass',   def: 'the green plants that cover the ground' },
+      { word: 'sky',     def: 'the space high above us where clouds float' },
+      { word: 'fire',    def: 'hot, bright flames that give heat and light' },
+      { word: 'cup',     def: 'a small container you drink from' },
+      { word: 'key',     def: 'a small metal tool that opens a lock' },
+      { word: 'bed',     def: 'soft furniture you lie on to sleep' }
+    ],
+    medium: [
+      { word: 'enormous',    def: 'extremely large in size' },
+      { word: 'curious',     def: 'wanting to learn or know more about something' },
+      { word: 'brave',       def: 'showing courage when facing something scary' },
+      { word: 'whisper',     def: 'to speak very softly and quietly' },
+      { word: 'gentle',      def: 'kind and not rough or harsh' },
+      { word: 'discover',    def: 'to find something for the first time' },
+      { word: 'puzzle',      def: 'a problem or game you have to solve' },
+      { word: 'gather',      def: 'to bring things or people together in one place' },
+      { word: 'shiver',      def: 'to shake a little because you are cold or scared' },
+      { word: 'sparkle',     def: 'to shine with tiny flashes of bright light' },
+      { word: 'invent',      def: 'to create or design something new' },
+      { word: 'mountain',    def: 'a very tall natural raised part of the earth' },
+      { word: 'journey',     def: 'a trip from one place to another' },
+      { word: 'imagine',     def: 'to picture something in your mind' },
+      { word: 'forest',      def: 'a large area covered with many trees' },
+      { word: 'gigantic',    def: 'huge, much larger than usual' },
+      { word: 'wander',      def: 'to walk around with no particular goal' },
+      { word: 'rescue',      def: 'to save someone or something from danger' },
+      { word: 'mysterious',  def: 'strange and hard to understand or explain' },
+      { word: 'celebrate',   def: 'to do something special to mark a happy event' },
+      { word: 'fragile',     def: 'easily broken or damaged' },
+      { word: 'breeze',      def: 'a light, gentle wind' },
+      { word: 'glance',      def: 'to look at something quickly' },
+      { word: 'pretend',     def: 'to act as if something is true when it is not' },
+      { word: 'ancient',     def: 'very old; from a long time ago' },
+      { word: 'spectacle',   def: 'an impressive or remarkable sight' },
+      { word: 'delicate',    def: 'fine and easily harmed; needing gentle care' },
+      { word: 'courage',     def: 'the strength to face danger or difficulty' },
+      { word: 'protect',     def: 'to keep someone or something safe from harm' },
+      { word: 'wonderful',   def: 'extremely good; full of wonder' },
+      { word: 'silent',      def: 'completely quiet, with no sound at all' },
+      { word: 'pleasant',    def: 'enjoyable and giving a feeling of happiness' },
+      { word: 'grateful',    def: 'feeling thankful for something' },
+      { word: 'nervous',     def: 'worried or slightly afraid about something' },
+      { word: 'stubborn',    def: 'refusing to change your mind or actions' },
+      { word: 'generous',    def: 'happy to give and share with others' },
+      { word: 'clumsy',      def: 'awkward and likely to drop or bump into things' },
+      { word: 'precious',    def: 'very valuable and much loved' },
+      { word: 'tradition',   def: 'a custom passed down over many years' },
+      { word: 'whimper',     def: 'to make soft, weak crying sounds' },
+      { word: 'tremble',     def: 'to shake slightly, often from fear or cold' },
+      { word: 'glisten',     def: 'to shine with a wet or oily surface' },
+      { word: 'stumble',     def: 'to trip or almost fall while walking' },
+      { word: 'observe',     def: 'to watch something carefully' },
+      { word: 'magnificent', def: 'extremely beautiful, grand or impressive' },
+      { word: 'creature',    def: 'any living animal' },
+      { word: 'distant',     def: 'far away in space or time' },
+      { word: 'peculiar',    def: 'strange or unusual' },
+      { word: 'companion',   def: 'a person or animal you spend time with' },
+      { word: 'enthusiasm',  def: 'great excitement and interest in something' },
+      { word: 'hesitate',    def: 'to pause before doing something because of doubt' },
+      { word: 'memorize',    def: 'to learn something so well you can recall it' },
+      { word: 'treasure',    def: 'valuable things, or something you care about deeply' },
+      { word: 'graceful',    def: 'moving in a smooth and beautiful way' },
+      { word: 'cautious',    def: 'careful to avoid danger or mistakes' },
+      { word: 'wilderness',  def: 'wild natural land where few people live' },
+      { word: 'frequent',    def: 'happening often' },
+      { word: 'ambitious',   def: 'having a strong desire to succeed' },
+      { word: 'astonish',    def: 'to surprise someone very greatly' },
+      { word: 'echo',        def: 'a sound that bounces back so you hear it again' },
+      { word: 'horizon',     def: 'the line where the sky seems to meet the land' },
+      { word: 'shimmer',     def: 'to shine with a soft, wavering light' },
+      { word: 'devour',      def: 'to eat something quickly and hungrily' },
+      { word: 'fortunate',   def: 'lucky; having good things happen to you' }
+    ],
+    hard: [
+      { word: 'ephemeral',   def: 'lasting for only a very short time' },
+      { word: 'serendipity', def: 'a happy accident or pleasant surprise' },
+      { word: 'luminous',    def: 'giving off bright or glowing light' },
+      { word: 'quill',       def: 'a feather sharpened and used as a pen' },
+      { word: 'hibernate',   def: 'to spend the winter in a deep sleep' },
+      { word: 'cascade',     def: 'a small waterfall or chain of falling things' },
+      { word: 'reluctant',   def: 'unwilling and hesitant to do something' },
+      { word: 'meticulous',  def: 'showing great care and attention to detail' },
+      { word: 'tranquil',    def: 'free from disturbance; calm and peaceful' },
+      { word: 'eloquent',    def: 'fluent and persuasive in speech or writing' },
+      { word: 'resilient',   def: 'able to recover quickly from difficulty' },
+      { word: 'whimsical',   def: 'playfully fanciful or unusual' },
+      { word: 'voracious',   def: 'having a very big appetite for food or activity' },
+      { word: 'audacious',   def: 'showing a willingness to take bold risks' },
+      { word: 'pristine',    def: 'completely clean, fresh and unspoiled' },
+      { word: 'nostalgia',   def: 'a sentimental longing for the past' },
+      { word: 'ponder',      def: 'to think about something carefully' },
+      { word: 'cunning',     def: 'clever in a sneaky or deceitful way' },
+      { word: 'vivid',       def: 'producing strong, clear images in the mind' },
+      { word: 'fathom',      def: 'to understand a difficult problem after thought' },
+      { word: 'lethargic',   def: 'sluggish and lacking in energy' },
+      { word: 'plummet',     def: 'to fall straight down very quickly' },
+      { word: 'candid',      def: 'truthful and straightforward, especially when uncomfortable' },
+      { word: 'sublime',     def: 'so beautiful or impressive it inspires great admiration' },
+      { word: 'diligent',    def: 'showing steady, careful effort in work' },
+      { word: 'arduous',     def: 'requiring great effort; very difficult and tiring' },
+      { word: 'benevolent',  def: 'kind, generous and wanting to do good' },
+      { word: 'placid',      def: 'calm and peaceful, with little movement' },
+      { word: 'tenacious',   def: 'holding firmly to something; not giving up' },
+      { word: 'elusive',     def: 'difficult to find, catch or describe' },
+      { word: 'gregarious',  def: 'fond of company; very sociable' },
+      { word: 'innovative',  def: 'introducing new ideas or methods' },
+      { word: 'profound',    def: 'very deep, intense or showing great insight' },
+      { word: 'scrutinize',  def: 'to examine something very closely and critically' },
+      { word: 'abundant',    def: 'existing in large amounts; plentiful' },
+      { word: 'ominous',     def: 'suggesting that something bad is about to happen' },
+      { word: 'jubilant',    def: 'feeling or showing great joy and triumph' },
+      { word: 'frugal',      def: 'careful not to waste money or resources' },
+      { word: 'turbulent',   def: 'full of disorder, conflict or violent movement' },
+      { word: 'meander',     def: 'to follow a winding course; to wander slowly' },
+      { word: 'astute',      def: 'clever and quick to understand a situation' },
+      { word: 'desolate',    def: 'empty, bleak and lonely' },
+      { word: 'eccentric',   def: 'unconventional and slightly strange in behaviour' },
+      { word: 'pivotal',     def: 'of crucial importance; central to something' },
+      { word: 'wary',        def: 'cautious about possible danger or problems' },
+      { word: 'lavish',      def: 'rich, generous and given in large amounts' },
+      { word: 'feeble',      def: 'lacking strength; weak' },
+      { word: 'intricate',   def: 'very detailed and complicated' },
+      { word: 'gracious',    def: 'polite, kind and pleasant in a generous way' },
+      { word: 'somber',      def: 'dark, gloomy or serious in mood' },
+      { word: 'vibrant',     def: 'full of energy, life and bright colour' },
+      { word: 'obscure',     def: 'not well known, or hard to understand' },
+      { word: 'zealous',     def: 'showing great energy and passion for a cause' },
+      { word: 'fleeting',    def: 'lasting for a very short time; passing quickly' }
+    ],
+    expert: [
+      { word: 'ineffable',     def: 'too great or extreme to be expressed in words' },
+      { word: 'sycophant',     def: 'a person who flatters powerful people for advantage' },
+      { word: 'obfuscate',     def: 'to deliberately make something unclear or confusing' },
+      { word: 'sanguine',      def: 'optimistic and cheerful, especially in a difficult situation' },
+      { word: 'perfunctory',   def: 'done as a routine, without real interest or care' },
+      { word: 'erudite',       def: 'having or showing great learning and knowledge' },
+      { word: 'quixotic',      def: 'extremely idealistic; unrealistic and impractical' },
+      { word: 'pernicious',    def: 'having a harmful effect, especially in a gradual way' },
+      { word: 'recalcitrant',  def: 'stubbornly refusing to follow orders or rules' },
+      { word: 'ubiquitous',    def: 'present, appearing or found everywhere' },
+      { word: 'magnanimous',   def: 'very generous or forgiving, especially toward a rival' },
+      { word: 'soporific',     def: 'tending to cause sleep or drowsiness' },
+      { word: 'capricious',    def: 'given to sudden, unpredictable changes in mood or behaviour' },
+      { word: 'truculent',     def: 'eager or quick to argue or fight; aggressively defiant' },
+      { word: 'lugubrious',    def: 'looking or sounding sad and dismal' },
+      { word: 'mellifluous',   def: 'sweet or musical; pleasant to hear' },
+      { word: 'penchant',      def: 'a strong liking or preference for something' },
+      { word: 'sagacious',     def: 'having or showing keen mental discernment; wise' },
+      { word: 'fastidious',    def: 'very attentive to and concerned about accuracy and detail' },
+      { word: 'incipient',     def: 'in an initial stage; beginning to happen or develop' },
+      { word: 'taciturn',      def: 'reserved or uncommunicative in speech; saying little' },
+      { word: 'ostentatious',  def: 'characterised by vulgar or showy display' },
+      { word: 'vicissitude',   def: 'a change of circumstances or fortune, usually unwelcome' },
+      { word: 'equanimity',    def: 'mental calmness and composure in a difficult situation' },
+      { word: 'pulchritude',   def: 'great physical beauty' },
+      { word: 'obstreperous',  def: 'noisy and difficult to control' },
+      { word: 'perspicacious', def: 'having a ready insight into and understanding of things' },
+      { word: 'sesquipedalian',def: 'given to using long words' },
+      { word: 'inveterate',    def: 'having a habit so firmly fixed it is unlikely to change' },
+      { word: 'munificent',    def: 'extremely generous on a grand scale' },
+      { word: 'pellucid',      def: 'transparently clear; easy to understand' },
+      { word: 'cacophony',     def: 'a harsh, jarring mixture of sounds' },
+      { word: 'ephemera',      def: 'things that exist or are useful for only a short time' },
+      { word: 'sycophantic',   def: 'behaving in a flattering way to gain advantage' },
+      { word: 'pernickety',    def: 'fussy and overly concerned with small details' },
+      { word: 'verisimilitude',def: 'the appearance of being true or real' },
+      { word: 'grandiloquent', def: 'pompous or extravagant in language or style' },
+      { word: 'iconoclast',    def: 'a person who attacks cherished beliefs or institutions' },
+      { word: 'sanctimonious', def: 'making a show of being morally superior to others' },
+      { word: 'ennui',         def: 'a feeling of listlessness and boredom' },
+      { word: 'effervescent',  def: 'lively and full of bubbling enthusiasm' },
+      { word: 'intransigent',  def: 'unwilling to change one\u2019s views or agreement' },
+      { word: 'parsimonious',  def: 'unwilling to spend money or use resources' },
+      { word: 'mercurial',     def: 'subject to sudden and unpredictable changes of mood' },
+      { word: 'dilettante',    def: 'someone who dabbles in a subject without serious study' },
+      { word: 'circumlocution',def: 'using many words where fewer would do; being indirect' },
+      { word: 'puissant',      def: 'having great power or influence' },
+      { word: 'abnegation',    def: 'the act of renouncing or rejecting something' },
+      { word: 'fractious',     def: 'irritable and quarrelsome' },
+      { word: 'limpid',        def: 'completely clear and transparent' },
+      { word: 'turpitude',     def: 'depraved or wicked behaviour' },
+      { word: 'apocryphal',    def: 'of doubtful authenticity, although widely circulated' },
+      { word: 'multifarious',  def: 'having great variety; many and of many kinds' }
+    ]
+  };
+
+  const STORAGE_KEY = 'classMatchUp_savedLists_v1';
+
+  /* ===== DOM ===== */
+  const setupPanel = document.getElementById('setupPanel');
+  const gameWrap   = document.getElementById('gameWrap');
+  const pairInput  = document.getElementById('pairInput');
+  const fileInput  = document.getElementById('fileInput');
+  const uploadBox  = document.getElementById('uploadBox');
+  const startBtn   = document.getElementById('startBtn');
+  const exampleBtn = document.getElementById('exampleBtn');
+  const saveBtn    = document.getElementById('saveBtn');
+  const backBtn    = document.getElementById('backBtn');
+  const shuffleBtn = document.getElementById('shuffleBtn');
+  const wordsCol   = document.getElementById('wordsCol');
+  const defsCol    = document.getElementById('defsCol');
+  const matchedCountEl = document.getElementById('matchedCount');
+  const totalCountEl   = document.getElementById('totalCount');
+  const tryCountEl     = document.getElementById('tryCount');
+  const winScreen      = document.getElementById('winScreen');
+  const playAgainBtn   = document.getElementById('playAgainBtn');
+  const newPairsBtn    = document.getElementById('newPairsBtn');
+
+  const diffRow       = document.getElementById('diffRow');
+  const countDisplay  = document.getElementById('countDisplay');
+  const countMinus    = document.getElementById('countMinus');
+  const countPlus     = document.getElementById('countPlus');
+  const generateBtn   = document.getElementById('generateBtn');
+  const regenBtn      = document.getElementById('regenBtn');
+  const startGenBtn   = document.getElementById('startGenBtn');
+  const saveGenBtn    = document.getElementById('saveGenBtn');
+  const genPreview    = document.getElementById('genPreview');
+  const genPreviewText= document.getElementById('genPreviewText');
+
+  const savedListEl    = document.getElementById('savedList');
+  const saveModal      = document.getElementById('saveModal');
+  const listNameInput  = document.getElementById('listNameInput');
+  const confirmSaveBtn = document.getElementById('confirmSaveBtn');
+  const cancelSaveBtn  = document.getElementById('cancelSaveBtn');
+
+  /* ===== STATE ===== */
+  let pairs = [];
+  let matched = 0;
+  let tries   = 0;
+  let selectedCard = null;
+  let difficulty = 'easy';
+  let pairCount  = 6;
+  let generatedPairs = [];
+  let pendingSavePairs = null; // pairs about to be saved via modal
+
+  /* ===== TAB SWITCHING ===== */
+  document.querySelectorAll('.mode-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.mode-pane').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('pane' + tab.dataset.mode.charAt(0).toUpperCase() + tab.dataset.mode.slice(1)).classList.add('active');
+      if (tab.dataset.mode === 'saved') renderSavedLists();
+    });
+  });
+
+  /* ===== PARSE ===== */
+  function parsePairs(text) {
+    const lines = text.split(/\r?\n/);
+    const out = [];
+    for (let raw of lines) {
+      const line = raw.trim();
+      if (!line || line.startsWith('#')) continue;
+      let sep = null;
+      if (line.includes('\t')) sep = '\t';
+      else if (line.includes(' = ')) sep = ' = ';
+      else if (line.includes('=')) sep = '=';
+      else if (line.includes(' - ')) sep = ' - ';
+      else if (line.includes(' : ')) sep = ' : ';
+      else if (line.includes(':')) sep = ':';
+      else if (line.includes(',')) sep = ',';
+      else continue;
+      const idx = line.indexOf(sep);
+      const word = line.slice(0, idx).trim().replace(/^["']|["']$/g, '');
+      const def  = line.slice(idx + sep.length).trim().replace(/^["']|["']$/g, '');
+      if (word && def) out.push({ word, def });
+    }
+    return out;
+  }
+
+  function pairsToText(pairs) {
+    return pairs.map(p => p.word + ' = ' + p.def).join('\n');
+  }
+
+  /* ===== FILE UPLOAD ===== */
+  fileInput.addEventListener('change', (e) => {
+    const f = e.target.files[0];
+    if (f) readFile(f);
+  });
+  ['dragover', 'dragenter'].forEach(evt => {
+    uploadBox.addEventListener(evt, (e) => { e.preventDefault(); uploadBox.classList.add('dragover'); });
+  });
+  ['dragleave', 'drop'].forEach(evt => {
+    uploadBox.addEventListener(evt, (e) => { e.preventDefault(); uploadBox.classList.remove('dragover'); });
+  });
+  uploadBox.addEventListener('drop', (e) => {
+    const f = e.dataTransfer.files[0];
+    if (f) readFile(f);
+  });
+  function readFile(file) {
+    const reader = new FileReader();
+    reader.onload = (e) => { pairInput.value = e.target.result; };
+    reader.readAsText(file);
+  }
+
+  /* ===== EXAMPLE ===== */
+  exampleBtn.addEventListener('click', () => {
+    pairInput.value =
+`ephemeral = lasting for a very short time
+serendipity = a happy accident or pleasant surprise
+luminous = giving off bright light
+quill = a feather used as a pen
+hibernate = to sleep through the winter
+cascade = a small waterfall or chain of things falling`;
+  });
+
+  /* ===== RANDOM GENERATOR ===== */
+  diffRow.addEventListener('click', (e) => {
+    const pill = e.target.closest('.diff-pill');
+    if (!pill) return;
+    diffRow.querySelectorAll('.diff-pill').forEach(p => p.classList.remove('active'));
+    pill.classList.add('active');
+    difficulty = pill.dataset.diff;
+  });
+
+  function updateCount(delta) {
+    pairCount = Math.max(3, Math.min(12, pairCount + delta));
+    countDisplay.textContent = pairCount;
+  }
+  countMinus.addEventListener('click', () => updateCount(-1));
+  countPlus.addEventListener('click', () => updateCount(1));
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function generateRandom() {
+    const bank = WORD_BANK[difficulty];
+    generatedPairs = shuffle(bank).slice(0, pairCount);
+    genPreviewText.value = pairsToText(generatedPairs);
+    genPreviewText.style.minHeight = (Math.min(generatedPairs.length, 8) * 32 + 30) + 'px';
+    genPreview.style.display = 'block';
+  }
+  generateBtn.addEventListener('click', generateRandom);
+  regenBtn.addEventListener('click', generateRandom);
+
+  startGenBtn.addEventListener('click', () => {
+    if (generatedPairs.length < 2) return;
+    pairs = generatedPairs.slice();
+    matched = 0; tries = 0;
+    startGame();
+  });
+
+  saveGenBtn.addEventListener('click', () => {
+    if (generatedPairs.length < 2) return;
+    openSaveModal(generatedPairs, difficulty + ' words');
+  });
+
+  /* ===== SAVED LISTS (localStorage) ===== */
+  function loadSaved() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      const data = JSON.parse(raw);
+      return Array.isArray(data) ? data : [];
+    } catch (e) { return []; }
+  }
+  function persistSaved(lists) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(lists)); }
+    catch (e) { alert('Could not save — your browser may have storage disabled.'); }
+  }
+
+  function renderSavedLists() {
+    const lists = loadSaved();
+    if (lists.length === 0) {
+      savedListEl.innerHTML = '<div class="saved-empty">📭 No saved lists yet!<br><span style="font-size:0.95rem;">Save a list from "Add your own" or "Surprise me!" and it\'ll show up here.</span></div>';
+      return;
+    }
+    savedListEl.innerHTML = '<div class="saved-grid"></div>';
+    const grid = savedListEl.querySelector('.saved-grid');
+    lists.forEach((list, idx) => {
+      const card = document.createElement('div');
+      card.className = 'saved-card';
+      card.innerHTML = `
+        <h4>${escapeHtml(list.name)}</h4>
+        <div class="count">${list.pairs.length} pairs</div>
+        <div class="saved-card-actions">
+          <button class="mini-btn play" data-action="play" data-idx="${idx}">▶ Play</button>
+          <button class="mini-btn edit" data-action="edit" data-idx="${idx}">✏️ Edit</button>
+          <button class="mini-btn del" data-action="del" data-idx="${idx}">🗑️</button>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  savedListEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    const idx = parseInt(btn.dataset.idx, 10);
+    const lists = loadSaved();
+    const list = lists[idx];
+    if (!list) return;
+
+    if (btn.dataset.action === 'play') {
+      pairs = list.pairs.slice();
+      matched = 0; tries = 0;
+      startGame();
+    } else if (btn.dataset.action === 'edit') {
+      // load into the "own" tab
+      pairInput.value = pairsToText(list.pairs);
+      document.querySelector('.mode-tab[data-mode="own"]').click();
+      pairInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else if (btn.dataset.action === 'del') {
+      if (confirm('Delete "' + list.name + '"? This cannot be undone.')) {
+        lists.splice(idx, 1);
+        persistSaved(lists);
+        renderSavedLists();
+      }
+    }
+  });
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  /* ===== SAVE MODAL ===== */
+  function openSaveModal(pairsToSave, suggestedName) {
+    pendingSavePairs = pairsToSave;
+    listNameInput.value = suggestedName || '';
+    saveModal.classList.add('show');
+    setTimeout(() => listNameInput.focus(), 50);
+  }
+  function closeSaveModal() {
+    saveModal.classList.remove('show');
+    pendingSavePairs = null;
+  }
+  saveBtn.addEventListener('click', () => {
+    const parsed = parsePairs(pairInput.value);
+    if (parsed.length < 2) {
+      alert('Add at least 2 pairs before saving!');
+      return;
+    }
+    openSaveModal(parsed, '');
+  });
+  cancelSaveBtn.addEventListener('click', closeSaveModal);
+  saveModal.addEventListener('click', (e) => { if (e.target === saveModal) closeSaveModal(); });
+  listNameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') confirmSaveBtn.click(); });
+  confirmSaveBtn.addEventListener('click', () => {
+    const name = listNameInput.value.trim();
+    if (!name) { listNameInput.focus(); return; }
+    if (!pendingSavePairs) return;
+    const lists = loadSaved();
+    lists.unshift({ name, pairs: pendingSavePairs, savedAt: Date.now() });
+    persistSaved(lists);
+    closeSaveModal();
+    // little confirmation flash
+    flashSavedToast(name);
+  });
+
+  function flashSavedToast(name) {
+    const toast = document.createElement('div');
+    toast.textContent = '💾 Saved "' + name + '"!';
+    toast.style.cssText = `
+      position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+      background: var(--mint-deep); color: white; padding: 14px 26px;
+      border-radius: 50px; font-family: 'Fredoka', sans-serif; font-weight: 600;
+      font-size: 1.1rem; box-shadow: 0 6px 20px rgba(0,0,0,0.2); z-index: 200;
+      animation: pop 0.3s;
+    `;
+    document.body.appendChild(toast);
+    setTimeout(() => {
+      toast.style.transition = 'opacity 0.4s, transform 0.4s';
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateX(-50%) translateY(20px)';
+    }, 1800);
+    setTimeout(() => toast.remove(), 2400);
+  }
+
+  /* ===== START GAME (from "own" tab) ===== */
+  startBtn.addEventListener('click', () => {
+    const parsed = parsePairs(pairInput.value);
+    if (parsed.length < 2) {
+      alert("Please add at least 2 word pairs!\n\nUse one pair per line, like:\n  apple = a round red fruit");
+      return;
+    }
+    if (parsed.length > 12) {
+      if (!confirm(parsed.length + " pairs is a lot! Continue anyway?")) return;
+    }
+    pairs = parsed;
+    matched = 0; tries = 0;
+    startGame();
+  });
+
+  /* ===== GAME ===== */
+  function startGame() {
+    setupPanel.classList.add('hidden');
+    gameWrap.classList.add('active');
+    winScreen.classList.remove('show');
+    renderBoard();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function renderBoard() {
+    wordsCol.innerHTML = '';
+    defsCol.innerHTML  = '';
+    selectedCard = null;
+
+    const shuffledWords = shuffle(pairs);
+    const shuffledDefs  = shuffle(pairs);
+
+    shuffledWords.forEach((p) => {
+      const card = document.createElement('div');
+      card.className = 'word-card';
+      card.dataset.word = p.word;
+      card.textContent = p.word;
+      addDragHandlers(card);
+      wordsCol.appendChild(card);
+    });
+
+    shuffledDefs.forEach((p) => {
+      const card = document.createElement('div');
+      card.className = 'def-card';
+      card.dataset.word = p.word;
+      card.textContent = p.def;
+      addDropHandlers(card);
+      defsCol.appendChild(card);
+    });
+
+    totalCountEl.textContent   = pairs.length;
+    matchedCountEl.textContent = matched;
+    tryCountEl.textContent     = tries;
+  }
+
+  let draggedWord = null;
+  let dragGhost = null;
+  let activePointerId = null;
+
+  function addDragHandlers(card) {
+    card.addEventListener('pointerdown', (e) => {
+      if (card.classList.contains('matched')) return;
+      // Only react to primary button on mouse; touch/pen always fine.
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+      activePointerId = e.pointerId;
+      draggedWord = card;
+      card.classList.add('dragging');
+
+      // Build a floating clone that follows the pointer
+      dragGhost = card.cloneNode(true);
+      dragGhost.classList.remove('dragging', 'selected');
+      dragGhost.classList.add('drag-ghost');
+      // copy the computed background so colour matches
+      const cs = getComputedStyle(card);
+      dragGhost.style.background = cs.backgroundColor;
+      dragGhost.style.color = cs.color;
+      dragGhost.style.left = e.clientX + 'px';
+      dragGhost.style.top  = e.clientY + 'px';
+      document.body.appendChild(dragGhost);
+
+      // capture so we keep getting events even if pointer leaves the card
+      try { card.setPointerCapture(e.pointerId); } catch (_) {}
+      e.preventDefault();
+    });
+
+    card.addEventListener('pointermove', (e) => {
+      if (!draggedWord || e.pointerId !== activePointerId || !dragGhost) return;
+      dragGhost.style.left = e.clientX + 'px';
+      dragGhost.style.top  = e.clientY + 'px';
+
+      // Find which drop target the pointer is over
+      const overEl = document.elementFromPoint(e.clientX, e.clientY);
+      const overDef = overEl ? overEl.closest('.def-card') : null;
+      // Clear "dragover" highlight from all defs, set on current one
+      document.querySelectorAll('.def-card.dragover').forEach(el => {
+        if (el !== overDef) el.classList.remove('dragover');
+      });
+      if (overDef && !overDef.classList.contains('matched')) {
+        overDef.classList.add('dragover');
+      }
+    });
+
+    function endDrag(e) {
+      if (!draggedWord || e.pointerId !== activePointerId) return;
+
+      // Where did we drop?
+      const overEl = document.elementFromPoint(e.clientX, e.clientY);
+      const dropDef = overEl ? overEl.closest('.def-card') : null;
+
+      // Clean up visuals
+      document.querySelectorAll('.def-card.dragover').forEach(el => el.classList.remove('dragover'));
+      if (dragGhost) { dragGhost.remove(); dragGhost = null; }
+      draggedWord.classList.remove('dragging');
+
+      // Was this a tap (no real drag)? Treat as click-to-select fallback.
+      const movedFar = e.clientX !== undefined && (
+        Math.abs(e.clientX - card.getBoundingClientRect().left - card.offsetWidth/2) > 8 ||
+        Math.abs(e.clientY - card.getBoundingClientRect().top  - card.offsetHeight/2) > 8
+      );
+
+      if (dropDef && !dropDef.classList.contains('matched')) {
+        attemptMatch(draggedWord, dropDef);
+      } else if (!movedFar) {
+        // It was a tap → toggle selection (touch-friendly alternative)
+        const wasSelected = card.classList.contains('selected');
+        if (selectedCard) selectedCard.classList.remove('selected');
+        if (wasSelected) {
+          selectedCard = null;
+        } else {
+          card.classList.add('selected');
+          selectedCard = card;
+        }
+      }
+
+      draggedWord = null;
+      activePointerId = null;
+      try { card.releasePointerCapture(e.pointerId); } catch (_) {}
+    }
+
+    card.addEventListener('pointerup', endDrag);
+    card.addEventListener('pointercancel', endDrag);
+  }
+
+  function addDropHandlers(card) {
+    // Tap-to-match fallback: if a word is selected, tap a definition to attempt match
+    card.addEventListener('click', () => {
+      if (!selectedCard || card.classList.contains('matched')) return;
+      attemptMatch(selectedCard, card);
+    });
+  }
+
+  function attemptMatch(wordCard, defCard) {
+    tries++;
+    tryCountEl.textContent = tries;
+
+    if (wordCard.dataset.word === defCard.dataset.word) {
+      wordCard.classList.add('matched');
+      wordCard.classList.remove('selected');
+      defCard.classList.add('matched');
+
+      const tag = document.createElement('span');
+      tag.className = 'match-tag';
+      tag.textContent = wordCard.dataset.word;
+      defCard.appendChild(tag);
+
+      selectedCard = null;
+      matched++;
+      matchedCountEl.textContent = matched;
+
+      if (matched === pairs.length) setTimeout(showWin, 350);
+    } else {
+      defCard.classList.add('wrong-flash');
+      setTimeout(() => defCard.classList.remove('wrong-flash'), 450);
+      if (selectedCard) { selectedCard.classList.remove('selected'); selectedCard = null; }
+    }
+  }
+
+  function showWin() {
+    winScreen.classList.add('show');
+    const colors = ['#ffb1c8','#ffd84d','#b8e6d2','#d4c5f9','#ffd2b3','#b8dcf5'];
+    for (let i = 0; i < 60; i++) {
+      const c = document.createElement('span');
+      c.className = 'confetti';
+      c.style.background = colors[Math.floor(Math.random()*colors.length)];
+      c.style.left = Math.random() * 100 + '%';
+      c.style.top = '-10px';
+      c.style.transform = `rotate(${Math.random()*360}deg)`;
+      winScreen.appendChild(c);
+      const dur = 1500 + Math.random()*1500;
+      c.animate(
+        [
+          { transform: c.style.transform + ' translateY(0)', opacity: 1 },
+          { transform: c.style.transform + ` translateY(${400 + Math.random()*200}px) rotate(${Math.random()*720}deg)`, opacity: 0 }
+        ],
+        { duration: dur, easing: 'cubic-bezier(.2,.7,.4,1)', delay: Math.random()*400 }
+      );
+      setTimeout(() => c.remove(), dur + 500);
+    }
+  }
+
+  backBtn.addEventListener('click', () => {
+    gameWrap.classList.remove('active');
+    setupPanel.classList.remove('hidden');
+    winScreen.classList.remove('show');
+  });
+  shuffleBtn.addEventListener('click', () => {
+    matched = 0; tries = 0;
+    winScreen.classList.remove('show');
+    renderBoard();
+  });
+  playAgainBtn.addEventListener('click', () => {
+    matched = 0; tries = 0;
+    winScreen.classList.remove('show');
+    renderBoard();
+  });
+  newPairsBtn.addEventListener('click', () => {
+    gameWrap.classList.remove('active');
+    setupPanel.classList.remove('hidden');
+    winScreen.classList.remove('show');
+  });
+
+  /* ===== INIT ===== */
+  renderSavedLists();
+})();
+</script>
+
+</body>
+</html>

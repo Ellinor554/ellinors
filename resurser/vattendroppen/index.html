@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Inuti en vattendroppe — En atomresa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,700;1,9..144,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg-deep: #04070d;
+    --bg-mid: #0a1220;
+    --ink: #e8f1ff;
+    --ink-dim: #7b8ba8;
+    --accent: #6ee0ff;
+    --accent-warm: #ffd27a;
+    --o-red: #ff5a5a;
+    --h-white: #ffffff;
+    --rule: rgba(232, 241, 255, 0.12);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-deep);
+    color: var(--ink);
+    font-family: 'Fraunces', Georgia, serif;
+    font-feature-settings: "ss01", "ss02";
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #canvas-wrap {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+  }
+
+  canvas { display: block; }
+
+  .vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    background:
+      radial-gradient(ellipse at center, transparent 55%, rgba(4, 7, 13, 0.35) 100%);
+  }
+  .grain {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 3;
+    opacity: 0.08;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/></svg>");
+  }
+
+  .topbar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 10;
+    padding: 22px 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+  }
+
+  .title-block {
+    max-width: 360px;
+  }
+  .kicker {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+  .title {
+    font-size: 22px;
+    font-weight: 500;
+    font-style: italic;
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+  }
+  .title em { font-style: normal; font-weight: 700; }
+
+  .chapter-tag {
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+  .chapter-tag span { display: block; margin-top: 4px; color: var(--ink); font-size: 11px; letter-spacing: 0.18em; }
+
+  .info-panel {
+    position: fixed;
+    left: 32px;
+    bottom: 128px;
+    max-width: 380px;
+    z-index: 10;
+    pointer-events: none;
+  }
+  .info-step {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+  .info-heading {
+    font-size: 38px;
+    line-height: 1;
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    margin-bottom: 14px;
+    font-variation-settings: "opsz" 120;
+  }
+  .info-heading em {
+    font-style: italic;
+    font-weight: 500;
+    color: var(--accent);
+  }
+  .info-body {
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--ink-dim);
+    max-width: 340px;
+  }
+  .info-body strong {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .scale-ruler {
+    position: fixed;
+    right: 40px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    pointer-events: none;
+  }
+  .tick {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    justify-content: flex-end;
+    opacity: 0.35;
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+  .tick.active {
+    opacity: 1;
+    transform: translateX(-4px);
+  }
+  .tick-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    text-align: right;
+    color: var(--ink-dim);
+  }
+  .tick.active .tick-label { color: var(--accent); }
+  .tick-dot {
+    width: 8px;
+    height: 8px;
+    border: 1px solid var(--ink-dim);
+    border-radius: 50%;
+    background: transparent;
+  }
+  .tick.active .tick-dot {
+    background: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 0 12px var(--accent);
+  }
+
+  .controls {
+    position: fixed;
+    left: 32px;
+    right: 32px;
+    bottom: 28px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .slider-wrap {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 44px;
+  }
+  .slider-track {
+    position: absolute;
+    left: 0; right: 0;
+    height: 1px;
+    background: var(--rule);
+  }
+  .slider-fill {
+    position: absolute;
+    left: 0;
+    height: 1px;
+    background: linear-gradient(to right, var(--accent), var(--accent-warm));
+    box-shadow: 0 0 12px var(--accent);
+    transition: width 0.15s ease-out;
+  }
+  #zoom {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    background: transparent;
+    height: 44px;
+    position: relative;
+    z-index: 2;
+    cursor: ew-resize;
+  }
+  #zoom::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--ink);
+    border: 2px solid var(--accent);
+    box-shadow: 0 0 16px var(--accent), 0 0 32px rgba(110, 224, 255, 0.4);
+    cursor: ew-resize;
+  }
+  #zoom::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--ink);
+    border: 2px solid var(--accent);
+    cursor: ew-resize;
+  }
+
+  .readout {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--ink-dim);
+    white-space: nowrap;
+    min-width: 180px;
+    text-align: right;
+  }
+  .readout strong { color: var(--accent); font-weight: 600; }
+
+  .btn {
+    pointer-events: auto;
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    padding: 10px 18px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-radius: 999px;
+  }
+  .btn:hover {
+    background: var(--accent);
+    color: var(--bg-deep);
+    border-color: var(--accent);
+  }
+
+  .hint {
+    position: fixed;
+    bottom: 90px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    pointer-events: none;
+    opacity: 0;
+    animation: hintPulse 3s ease 1.5s infinite;
+  }
+  @keyframes hintPulse {
+    0%, 100% { opacity: 0; }
+    50% { opacity: 0.7; }
+  }
+
+  .fade {
+    animation: fadeIn 0.7s ease both;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .corner {
+    position: fixed;
+    width: 22px;
+    height: 22px;
+    border-color: var(--rule);
+    border-style: solid;
+    border-width: 0;
+    z-index: 5;
+    pointer-events: none;
+  }
+  .corner.tl { top: 16px; left: 16px; border-top-width: 1px; border-left-width: 1px; }
+  .corner.tr { top: 16px; right: 16px; border-top-width: 1px; border-right-width: 1px; }
+  .corner.bl { bottom: 16px; left: 16px; border-bottom-width: 1px; border-left-width: 1px; }
+  .corner.br { bottom: 16px; right: 16px; border-bottom-width: 1px; border-right-width: 1px; }
+
+  @media (max-width: 720px) {
+    .topbar { padding: 16px; }
+    .title { font-size: 17px; }
+    .info-panel { left: 16px; right: 16px; max-width: none; bottom: 110px; }
+    .info-heading { font-size: 26px; }
+    .info-body { font-size: 13px; }
+    .scale-ruler { right: 14px; gap: 12px; }
+    .tick-label { display: none; }
+    .controls { left: 16px; right: 16px; bottom: 20px; gap: 12px; }
+    .readout { display: none; }
+  }
+</style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+  <div class="vignette"></div>
+  <div class="grain"></div>
+
+  <div class="corner tl"></div>
+  <div class="corner tr"></div>
+  <div class="corner bl"></div>
+  <div class="corner br"></div>
+
+  <div class="topbar">
+    <div class="title-block">
+      <div class="kicker">En visuell resa · Nr. 01</div>
+      <div class="title">Inuti en <em>vattendroppe</em>,<br/>ett helt <em>universum</em>.</div>
+    </div>
+    <div class="chapter-tag">
+      Kapitel
+      <span id="chapter-num">I / V</span>
+    </div>
+  </div>
+
+  <div class="info-panel">
+    <div class="info-step" id="step-label">Steg 01 · Vår värld</div>
+    <h2 class="info-heading" id="heading">En enda <em>droppe</em>.</h2>
+    <p class="info-body" id="body">
+      Här börjar vi. En vattendroppe, liten nog att vila på ditt finger. Ungefär <strong>0,05 ml</strong>. Håll i dig nu — vi ska zooma in, djupare och djupare, med en faktor på <strong>tio biljoner</strong>.
+    </p>
+  </div>
+
+  <div class="scale-ruler" id="ruler"></div>
+
+  <div class="hint">Dra i reglaget · eller skrolla</div>
+
+  <div class="controls">
+    <button class="btn" id="playBtn">Auto-zoom</button>
+    <div class="slider-wrap">
+      <div class="slider-track"></div>
+      <div class="slider-fill" id="slider-fill"></div>
+      <input type="range" id="zoom" min="0" max="1000" value="0" />
+    </div>
+    <div class="readout">
+      Skala · <strong id="scale-num">1 mm</strong>
+    </div>
+  </div>
+
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+
+    const STAGES = [
+      {
+        key: 'drop',
+        stepLabel: 'Steg 01 · Vår värld',
+        heading: 'En enda <em>droppe</em>.',
+        body: 'Här börjar vi. En vattendroppe, liten nog att vila på ditt finger. Ungefär <strong>0,05 ml</strong>. Håll i dig nu — vi ska zooma in, djupare och djupare, med en faktor på <strong>tio biljoner</strong>.',
+        scale: '1 mm',
+        chapter: 'I / V',
+        ruler: 0,
+      },
+      {
+        key: 'sea',
+        stepLabel: 'Steg 02 · Ett hav av molekyler',
+        heading: 'Vi <em>zoomar in</em>…',
+        body: 'Inuti den här lilla droppen finns över <strong>en triljon</strong> vattenmolekyler, alla i ständig rörelse. Det som såg helt slätt ut är egentligen en kokande folksamling.',
+        scale: '100 µm',
+        chapter: 'II / V',
+        ruler: 1,
+      },
+      {
+        key: 'cluster',
+        stepLabel: 'Steg 03 · Molekylerna dyker upp',
+        heading: 'Varje prick är en <em>molekyl</em>.',
+        body: 'De här små formerna är vattenmolekyler, eller <strong>H₂O</strong>. Var och en består av exakt tre atomer: två små väteatomer och en större syreatom.',
+        scale: '10 nm',
+        chapter: 'III / V',
+        ruler: 2,
+      },
+      {
+        key: 'single',
+        stepLabel: 'Steg 04 · En molekyl på nära håll',
+        heading: 'Två <em>H</em>, ett <em>O</em>.',
+        body: 'Här är en enda H₂O. Den röda kulan är <strong>syre</strong>; de två vita är <strong>väte</strong>. De sitter ihop i en vinkel på ungefär <strong>104,5°</strong> — det är just den här lilla böjen som gör vatten så speciellt (och varför is flyter).',
+        scale: '0,1 nm',
+        chapter: 'IV / V',
+        ruler: 3,
+      },
+      {
+        key: 'atom',
+        stepLabel: 'Steg 05 · Inuti atomen',
+        heading: 'En <em>kärna</em>, ett moln.',
+        body: 'Djupt inne i varje atom finns en pytteliten, tät <strong>atomkärna</strong> av protoner och neutroner, omgiven av ett suddigt moln av <strong>elektroner</strong>. Atomen är nästan helt tom. Om kärnan vore en kula skulle atomen vara stor som en fotbollsarena.',
+        scale: '1 pm',
+        chapter: 'V / V',
+        ruler: 4,
+      },
+    ];
+
+    const rulerLabels = [
+      { label: '1 mm — Droppe' },
+      { label: '100 µm — Mikro' },
+      { label: '10 nm — Nano' },
+      { label: '0,1 nm — Ångström' },
+      { label: '1 pm — Pikometer' },
+    ];
+
+    const rulerEl = document.getElementById('ruler');
+    rulerLabels.forEach((r, i) => {
+      const tick = document.createElement('div');
+      tick.className = 'tick';
+      tick.dataset.i = i;
+      tick.innerHTML = `<div class="tick-label">${r.label}</div><div class="tick-dot"></div>`;
+      rulerEl.appendChild(tick);
+    });
+
+    const wrap = document.getElementById('canvas-wrap');
+    const scene = new THREE.Scene();
+    scene.background = null;
+    scene.fog = new THREE.FogExp2(0x04070d, 0.0015);
+
+    const camera = new THREE.PerspectiveCamera(55, window.innerWidth/window.innerHeight, 0.01, 5000);
+    camera.position.set(0, 0, 10);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setClearColor(0x000000, 0);
+    wrap.appendChild(renderer.domElement);
+
+    const ambient = new THREE.AmbientLight(0xffffff, 0.35);
+    scene.add(ambient);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.1);
+    keyLight.position.set(4, 6, 8);
+    scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0x6ee0ff, 0.5);
+    fillLight.position.set(-6, -2, 4);
+    scene.add(fillLight);
+    const rimLight = new THREE.PointLight(0xffd27a, 0.8, 50);
+    rimLight.position.set(0, 0, -6);
+    scene.add(rimLight);
+
+    const starGeo = new THREE.BufferGeometry();
+    const starCount = 1400;
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      const r = 400 + Math.random() * 1200;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2*Math.random() - 1);
+      starPos[i*3]   = r * Math.sin(phi) * Math.cos(theta);
+      starPos[i*3+1] = r * Math.sin(phi) * Math.sin(theta);
+      starPos[i*3+2] = r * Math.cos(phi);
+    }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    const starMat = new THREE.PointsMaterial({ color: 0x9ecfff, size: 1.2, transparent: true, opacity: 0.55 });
+    const stars = new THREE.Points(starGeo, starMat);
+    scene.add(stars);
+
+    const dropGroup = new THREE.Group();
+    scene.add(dropGroup);
+
+    // ---- Teardrop profile via LatheGeometry ----
+    // Classic water-drop icon silhouette: a perfect circle at the bottom
+    // that tapers upward into a pointed tip. Widest point sits in the lower third.
+    //
+    // Geometry plan:
+    //   - Bottom portion: a circle (sphere when revolved) of radius R, centered at y = 0.
+    //   - Top portion: a smooth tangent curve from the circle's tangent point up to a point at y = H.
+    //   - The join is tangent-continuous so there's no visible crease.
+    const R = 1.4;                    // radius of the spherical bottom bulge
+    const H = 3.3;                    // y of the pointy tip (above the circle center)
+    // The tangent point on the circle where we leave the sphere and start tapering:
+    // choose an angle above horizontal so the widest point is BELOW the join.
+    const joinAngle = Math.PI * 0.18; // 0 = at equator (widest), larger = higher up
+    const joinY = R * Math.sin(joinAngle);
+    const joinX = R * Math.cos(joinAngle);
+    // Circle tangent at that point has slope dy/dx = -cos(a)/sin(a) = -cot(a)
+    // We'll build a smooth cubic that matches position AND slope at the join,
+    // and lands at (0, H) with slope going vertical.
+
+    const profilePts = [];
+    const bottomSegs = 48;
+    const topSegs = 40;
+
+    // Bottom: sweep from south pole (bottom of drop) up along the circle to the join point.
+    // South pole is (0, -R). We walk angle from -π/2 (south) up to +joinAngle.
+    for (let i = 0; i <= bottomSegs; i++) {
+      const a = THREE.MathUtils.lerp(-Math.PI / 2, joinAngle, i / bottomSegs);
+      const x = R * Math.cos(a);
+      const y = R * Math.sin(a);
+      // The first point must sit exactly on the axis (south pole)
+      profilePts.push(new THREE.Vector2(i === 0 ? 0 : x, y));
+    }
+
+    // Top: cubic Bézier-ish curve from (joinX, joinY) to (0, H).
+    // Start tangent matches the circle tangent: direction = (-sin(a), cos(a))
+    // End tangent is vertical (pointing straight up along the axis).
+    // We'll use a Hermite interpolation.
+    const startTangent = new THREE.Vector2(-Math.sin(joinAngle), Math.cos(joinAngle));
+    // Tangent magnitude controls how bulgy vs. straight the taper is.
+    // Larger = more S-curve (rounder shoulders), smaller = straighter sides.
+    const tanScale = (H - joinY) * 1.15;
+    const p0 = new THREE.Vector2(joinX, joinY);
+    const p1 = new THREE.Vector2(0, H);
+    const t0 = startTangent.clone().multiplyScalar(tanScale);
+    const t1 = new THREE.Vector2(0, 0.2); // near-zero so it comes to a clean point
+
+    for (let i = 1; i <= topSegs; i++) {
+      const t = i / topSegs;
+      // Hermite basis functions
+      const h00 = 2*t*t*t - 3*t*t + 1;
+      const h10 = t*t*t - 2*t*t + t;
+      const h01 = -2*t*t*t + 3*t*t;
+      const h11 = t*t*t - t*t;
+      const x = h00*p0.x + h10*t0.x + h01*p1.x + h11*t1.x;
+      const y = h00*p0.y + h10*t0.y + h01*p1.y + h11*t1.y;
+      // Clamp radius non-negative and force last point onto the axis
+      const xClamped = i === topSegs ? 0 : Math.max(0, x);
+      profilePts.push(new THREE.Vector2(xClamped, y));
+    }
+
+    const dropGeo = new THREE.LatheGeometry(profilePts, 96);
+    dropGeo.computeVertexNormals();
+
+    const dropMat = new THREE.MeshPhysicalMaterial({
+      color: 0x4fb3ff,
+      roughness: 0.04,
+      metalness: 0.0,
+      transmission: 0.9,
+      thickness: 2.0,
+      ior: 1.33,
+      transparent: true,
+      opacity: 0.95,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.05,
+      side: THREE.DoubleSide,
+    });
+    const drop = new THREE.Mesh(dropGeo, dropMat);
+    dropGroup.add(drop);
+
+    // Recenter the drop vertically so its visual center is at origin.
+    // The drop currently extends from y=-R to y=+H, so midpoint is (H-R)/2.
+    const dropOffset = -(H - R) / 2;
+
+    // Center the drop
+    drop.position.y = dropOffset;
+
+    // Dummy placeholders — kept so existing fade-out animation code keeps working
+    // without needing to touch the update loop. They have no visible geometry.
+    const innerGlow = { material: { opacity: 0 } };
+    const ground = { material: { opacity: 0 }, rotation: { x: 0 }, position: { y: 0 } };
+    const spec = { material: { opacity: 0 } };
+
+    const clusterGroup = new THREE.Group();
+    clusterGroup.visible = false;
+    scene.add(clusterGroup);
+
+    const makeMoleculeMesh = (scale = 1) => {
+      const g = new THREE.Group();
+      const oGeo = new THREE.SphereGeometry(0.38 * scale, 24, 24);
+      const oMat = new THREE.MeshPhysicalMaterial({ color: 0xff5a5a, roughness: 0.35, metalness: 0.2, clearcoat: 0.6 });
+      const O = new THREE.Mesh(oGeo, oMat);
+      g.add(O);
+
+      const hGeo = new THREE.SphereGeometry(0.20 * scale, 20, 20);
+      const hMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.1, clearcoat: 0.6 });
+
+      const angle = 104.5 * Math.PI / 180;
+      const half = angle / 2;
+      const bond = 0.58 * scale;
+
+      const H1 = new THREE.Mesh(hGeo, hMat);
+      H1.position.set(Math.sin(half) * bond, -Math.cos(half) * bond, 0);
+      g.add(H1);
+
+      const H2 = new THREE.Mesh(hGeo, hMat);
+      H2.position.set(-Math.sin(half) * bond, -Math.cos(half) * bond, 0);
+      g.add(H2);
+
+      const bondMat = new THREE.MeshBasicMaterial({ color: 0xaab8cc, transparent: true, opacity: 0.5 });
+      [H1, H2].forEach(H => {
+        const dir = new THREE.Vector3().subVectors(H.position, O.position);
+        const len = dir.length();
+        const cylGeo = new THREE.CylinderGeometry(0.04 * scale, 0.04 * scale, len, 8);
+        const cyl = new THREE.Mesh(cylGeo, bondMat);
+        cyl.position.copy(O.position).add(dir.multiplyScalar(0.5));
+        cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir.normalize());
+        g.add(cyl);
+      });
+
+      return g;
+    };
+
+    const molCount = 80;
+    const molecules = [];
+    for (let i = 0; i < molCount; i++) {
+      const m = makeMoleculeMesh(0.5 + Math.random() * 0.4);
+      m.position.set(
+        (Math.random() - 0.5) * 12,
+        (Math.random() - 0.5) * 10,
+        (Math.random() - 0.5) * 12
+      );
+      m.rotation.set(Math.random()*Math.PI, Math.random()*Math.PI, Math.random()*Math.PI);
+      m.userData.spin = (Math.random() - 0.5) * 0.4;
+      m.userData.drift = new THREE.Vector3(
+        (Math.random()-0.5)*0.2,
+        (Math.random()-0.5)*0.2,
+        (Math.random()-0.5)*0.2
+      );
+      m.userData.basePos = m.position.clone();
+      clusterGroup.add(m);
+      molecules.push(m);
+    }
+
+    const singleGroup = new THREE.Group();
+    singleGroup.visible = false;
+    scene.add(singleGroup);
+
+    const bigO = new THREE.Mesh(
+      new THREE.SphereGeometry(1.2, 64, 64),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xff4a4a, roughness: 0.25, metalness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.1,
+        emissive: 0x330000, emissiveIntensity: 0.15,
+      })
+    );
+    singleGroup.add(bigO);
+
+    const bigHMat = new THREE.MeshPhysicalMaterial({
+      color: 0xfefefe, roughness: 0.2, metalness: 0.2, clearcoat: 0.9, clearcoatRoughness: 0.05,
+    });
+    const bondLen = 1.9;
+    const bondHalf = (104.5 * Math.PI / 180) / 2;
+    const bigH1 = new THREE.Mesh(new THREE.SphereGeometry(0.65, 48, 48), bigHMat);
+    bigH1.position.set(Math.sin(bondHalf)*bondLen, -Math.cos(bondHalf)*bondLen, 0);
+    singleGroup.add(bigH1);
+    const bigH2 = new THREE.Mesh(new THREE.SphereGeometry(0.65, 48, 48), bigHMat);
+    bigH2.position.set(-Math.sin(bondHalf)*bondLen, -Math.cos(bondHalf)*bondLen, 0);
+    singleGroup.add(bigH2);
+
+    const bondMat2 = new THREE.MeshStandardMaterial({
+      color: 0xffffff, transparent: true, opacity: 0.25, roughness: 0.4,
+    });
+    [bigH1, bigH2].forEach(H => {
+      const dir = new THREE.Vector3().subVectors(H.position, bigO.position);
+      const len = dir.length();
+      const cylGeo = new THREE.CylinderGeometry(0.12, 0.12, len, 20);
+      const cyl = new THREE.Mesh(cylGeo, bondMat2);
+      cyl.position.copy(bigO.position).add(dir.clone().multiplyScalar(0.5));
+      cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir.clone().normalize());
+      singleGroup.add(cyl);
+    });
+
+    const makeLabel = (text, color = '#e8f1ff') => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512; canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0,0,512,256);
+      ctx.fillStyle = color;
+      ctx.font = 'italic 120px Fraunces, Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 256, 128);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.anisotropy = 4;
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(2, 1, 1);
+      return sprite;
+    };
+    const labelO = makeLabel('O', '#ff8a8a');
+    labelO.position.set(0, 1.7, 0);
+    labelO.scale.set(1.2, 0.6, 1);
+    singleGroup.add(labelO);
+    const labelH1 = makeLabel('H', '#cfe8ff');
+    labelH1.position.copy(bigH1.position).add(new THREE.Vector3(0.9, 0, 0));
+    labelH1.scale.set(0.9, 0.45, 1);
+    singleGroup.add(labelH1);
+    const labelH2 = makeLabel('H', '#cfe8ff');
+    labelH2.position.copy(bigH2.position).add(new THREE.Vector3(-0.9, 0, 0));
+    labelH2.scale.set(0.9, 0.45, 1);
+    singleGroup.add(labelH2);
+
+    const atomGroup = new THREE.Group();
+    atomGroup.visible = false;
+    scene.add(atomGroup);
+
+    const nucleus = new THREE.Group();
+    const pMat = new THREE.MeshPhysicalMaterial({ color: 0xff6b6b, roughness: 0.3, metalness: 0.4, emissive: 0x441111, emissiveIntensity: 0.4 });
+    const nMat = new THREE.MeshPhysicalMaterial({ color: 0xaaaaaa, roughness: 0.4, metalness: 0.3, emissive: 0x222222, emissiveIntensity: 0.3 });
+    const nucSphereGeo = new THREE.SphereGeometry(0.16, 24, 24);
+    const nucParts = [];
+    for (let i = 0; i < 16; i++) {
+      const mat = i < 8 ? pMat : nMat;
+      const sph = new THREE.Mesh(nucSphereGeo, mat);
+      const r = 0.18 * Math.cbrt(Math.random());
+      const th = Math.random() * Math.PI * 2;
+      const ph = Math.acos(2*Math.random()-1);
+      sph.position.set(r*Math.sin(ph)*Math.cos(th), r*Math.sin(ph)*Math.sin(th), r*Math.cos(ph));
+      nucleus.add(sph);
+      nucParts.push(sph);
+    }
+    atomGroup.add(nucleus);
+
+    const nucGlow = new THREE.Mesh(
+      new THREE.SphereGeometry(0.5, 32, 32),
+      new THREE.MeshBasicMaterial({ color: 0xff8a5a, transparent: true, opacity: 0.25 })
+    );
+    atomGroup.add(nucGlow);
+    const nucGlow2 = new THREE.Mesh(
+      new THREE.SphereGeometry(0.9, 32, 32),
+      new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.08 })
+    );
+    atomGroup.add(nucGlow2);
+
+    const eCount = 900;
+    const eGeo = new THREE.BufferGeometry();
+    const ePos = new Float32Array(eCount * 3);
+    const eBase = [];
+    for (let i = 0; i < eCount; i++) {
+      const r = 3 + (Math.random() ** 0.6) * 3;
+      const th = Math.random() * Math.PI * 2;
+      const ph = Math.acos(2*Math.random()-1);
+      const x = r*Math.sin(ph)*Math.cos(th);
+      const y = r*Math.sin(ph)*Math.sin(th);
+      const z = r*Math.cos(ph);
+      ePos[i*3]=x; ePos[i*3+1]=y; ePos[i*3+2]=z;
+      eBase.push({ r, th, ph, speed: 0.2 + Math.random()*0.6 });
+    }
+    eGeo.setAttribute('position', new THREE.BufferAttribute(ePos, 3));
+    const eMat = new THREE.PointsMaterial({
+      color: 0x6ee0ff, size: 0.05, transparent: true, opacity: 0.75,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+    const eCloud = new THREE.Points(eGeo, eMat);
+    atomGroup.add(eCloud);
+
+    const orbitGeo = new THREE.TorusGeometry(4.2, 0.008, 8, 128);
+    const orbitMat = new THREE.MeshBasicMaterial({ color: 0x6ee0ff, transparent: true, opacity: 0.3 });
+    const orbit1 = new THREE.Mesh(orbitGeo, orbitMat);
+    orbit1.rotation.x = 1.1;
+    orbit1.rotation.y = 0.3;
+    atomGroup.add(orbit1);
+    const orbit2 = new THREE.Mesh(orbitGeo, orbitMat);
+    orbit2.rotation.x = -0.7;
+    orbit2.rotation.z = 1.2;
+    atomGroup.add(orbit2);
+
+    const elecGeo = new THREE.SphereGeometry(0.1, 16, 16);
+    const elecMat = new THREE.MeshBasicMaterial({ color: 0x9ff1ff });
+    const elec1 = new THREE.Mesh(elecGeo, elecMat);
+    const elec2 = new THREE.Mesh(elecGeo, elecMat);
+    atomGroup.add(elec1, elec2);
+
+    let zoomT = 0;
+    let targetT = 0;
+    const clock = new THREE.Clock();
+
+    function resolveStage(t) {
+      const n = STAGES.length;
+      const scaled = t * (n - 1);
+      const idx = Math.min(Math.floor(scaled), n - 2);
+      const localT = scaled - idx;
+      return { idx, localT };
+    }
+
+    const easeInOut = x => x < 0.5 ? 2*x*x : 1 - Math.pow(-2*x+2, 2)/2;
+
+    function updateScene() {
+      const { idx, localT } = resolveStage(zoomT);
+      const e = easeInOut(localT);
+
+      dropGroup.visible = false;
+      clusterGroup.visible = false;
+      singleGroup.visible = false;
+      atomGroup.visible = false;
+
+      if (idx === 0) {
+        dropGroup.visible = true;
+        camera.position.z = THREE.MathUtils.lerp(16, 4, e);
+        dropGroup.rotation.y = e * 0.3;
+        ground.material.opacity = 0.6 * (1 - e);
+      }
+      else if (idx === 1) {
+        dropGroup.visible = true;
+        clusterGroup.visible = true;
+        camera.position.z = THREE.MathUtils.lerp(4, 0.5, e);
+        drop.material.opacity = THREE.MathUtils.lerp(0.95, 0.0, e);
+        dropMat.transmission = THREE.MathUtils.lerp(0.9, 0.1, e);
+        innerGlow.material.opacity = THREE.MathUtils.lerp(0.12, 0.0, e);
+        spec.material.opacity = THREE.MathUtils.lerp(0.85, 0, e);
+        ground.material.opacity = 0;
+        clusterGroup.traverse(obj => {
+          if (obj.isMesh && obj.material) {
+            if (!obj.material._origOpacity) obj.material._origOpacity = obj.material.opacity ?? 1;
+            obj.material.transparent = true;
+            obj.material.opacity = obj.material._origOpacity * e;
+          }
+        });
+        const clusterZ = 10;
+        camera.position.z = THREE.MathUtils.lerp(4, clusterZ, e);
+      }
+      else if (idx === 2) {
+        clusterGroup.visible = true;
+        singleGroup.visible = true;
+        clusterGroup.traverse(obj => {
+          if (obj.isMesh && obj.material) {
+            if (!obj.material._origOpacity) obj.material._origOpacity = obj.material.opacity ?? 1;
+            obj.material.transparent = true;
+            obj.material.opacity = obj.material._origOpacity * (1 - e);
+          }
+        });
+        camera.position.z = THREE.MathUtils.lerp(10, 6, e);
+        const s = THREE.MathUtils.lerp(0.001, 1, e);
+        singleGroup.scale.setScalar(s);
+        const labelFade = Math.max(0, (e - 0.6) / 0.4);
+        [labelO, labelH1, labelH2].forEach(l => l.material.opacity = labelFade);
+      }
+      else if (idx === 3) {
+        singleGroup.visible = true;
+        atomGroup.visible = true;
+        const molScale = THREE.MathUtils.lerp(1, 18, e);
+        singleGroup.scale.setScalar(molScale);
+        camera.position.z = THREE.MathUtils.lerp(6, 4, e);
+        [labelO, labelH1, labelH2].forEach(l => l.material.opacity = Math.max(0, 1 - e*2));
+        bigO.material.transparent = true;
+        bigO.material.opacity = THREE.MathUtils.lerp(1, 0.08, e);
+        bigH1.material.transparent = true;
+        bigH2.material.transparent = true;
+        bigH1.material.opacity = THREE.MathUtils.lerp(1, 0, e);
+        bigH2.material.opacity = THREE.MathUtils.lerp(1, 0, e);
+        atomGroup.scale.setScalar(THREE.MathUtils.lerp(0.0001, 1, e));
+      }
+
+      starMat.opacity = 0.35 + 0.2 * Math.sin(performance.now() * 0.0003);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = clock.getDelta();
+
+      zoomT += (targetT - zoomT) * Math.min(1, dt * 4);
+
+      updateScene();
+
+      const time = performance.now() * 0.001;
+
+      dropGroup.rotation.y += dt * 0.08;
+      drop.position.y = Math.sin(time * 0.7) * 0.04;
+
+      molecules.forEach(m => {
+        m.rotation.x += m.userData.spin * dt;
+        m.rotation.y += m.userData.spin * 0.7 * dt;
+        m.position.x = m.userData.basePos.x + Math.sin(time * 0.5 + m.userData.basePos.y) * 0.3;
+        m.position.y = m.userData.basePos.y + Math.cos(time * 0.4 + m.userData.basePos.x) * 0.3;
+        m.position.z = m.userData.basePos.z + Math.sin(time * 0.6 + m.userData.basePos.z) * 0.3;
+      });
+      clusterGroup.rotation.y = time * 0.03;
+
+      singleGroup.rotation.y = time * 0.25;
+      singleGroup.rotation.x = Math.sin(time * 0.3) * 0.15;
+
+      elec1.position.set(Math.cos(time * 2.2) * 4.2, 0, Math.sin(time * 2.2) * 4.2);
+      elec1.position.applyEuler(new THREE.Euler(1.1, 0.3, 0));
+      elec2.position.set(Math.cos(time * 1.6 + 1.4) * 4.2, Math.sin(time * 1.6 + 1.4) * 4.2, 0);
+      elec2.position.applyEuler(new THREE.Euler(-0.7, 0, 1.2));
+      nucleus.rotation.y = time * 0.8;
+      nucleus.rotation.x = time * 0.5;
+      const eposArr = eGeo.attributes.position.array;
+      for (let i = 0; i < eCount; i++) {
+        const b = eBase[i];
+        const th = b.th + time * 0.15 * b.speed;
+        const ph = b.ph + Math.sin(time * 0.4 + i) * 0.02;
+        const r = b.r + Math.sin(time * 0.6 + i*0.1) * 0.15;
+        eposArr[i*3]   = r*Math.sin(ph)*Math.cos(th);
+        eposArr[i*3+1] = r*Math.sin(ph)*Math.sin(th);
+        eposArr[i*3+2] = r*Math.cos(ph);
+      }
+      eGeo.attributes.position.needsUpdate = true;
+
+      stars.rotation.y = time * 0.002;
+
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    const slider = document.getElementById('zoom');
+    const fillEl = document.getElementById('slider-fill');
+    const stepLabel = document.getElementById('step-label');
+    const heading = document.getElementById('heading');
+    const body = document.getElementById('body');
+    const scaleNum = document.getElementById('scale-num');
+    const chapterNum = document.getElementById('chapter-num');
+    const ticks = [...document.querySelectorAll('.tick')];
+
+    let activeIdx = -1;
+    function syncUI(t) {
+      const pct = (t * 100).toFixed(2);
+      fillEl.style.width = pct + '%';
+
+      const { idx, localT } = resolveStage(t);
+      const showIdx = localT > 0.5 ? Math.min(idx + 1, STAGES.length - 1) : idx;
+      const stage = STAGES[showIdx];
+
+      if (showIdx !== activeIdx) {
+        activeIdx = showIdx;
+        stepLabel.textContent = stage.stepLabel;
+        heading.innerHTML = stage.heading;
+        body.innerHTML = stage.body;
+        scaleNum.textContent = stage.scale;
+        chapterNum.textContent = stage.chapter;
+        [stepLabel, heading, body].forEach(el => {
+          el.classList.remove('fade');
+          void el.offsetWidth;
+          el.classList.add('fade');
+        });
+        ticks.forEach((tk, i) => tk.classList.toggle('active', i === stage.ruler));
+      }
+    }
+
+    slider.addEventListener('input', () => {
+      targetT = slider.value / 1000;
+      syncUI(targetT);
+    });
+
+    let scrollAccum = 0;
+    window.addEventListener('wheel', (e) => {
+      scrollAccum += e.deltaY;
+      const next = Math.max(0, Math.min(1000, +slider.value + e.deltaY * 0.6));
+      slider.value = next;
+      targetT = next / 1000;
+      syncUI(targetT);
+      e.preventDefault();
+    }, { passive: false });
+
+    let touchY = null;
+    window.addEventListener('touchstart', e => {
+      touchY = e.touches[0].clientY;
+    }, { passive: true });
+    window.addEventListener('touchmove', e => {
+      if (touchY === null) return;
+      const y = e.touches[0].clientY;
+      const dy = touchY - y;
+      touchY = y;
+      const next = Math.max(0, Math.min(1000, +slider.value + dy * 2));
+      slider.value = next;
+      targetT = next / 1000;
+      syncUI(targetT);
+    }, { passive: true });
+
+    let autoPlaying = false;
+    let autoStart = 0;
+    const playBtn = document.getElementById('playBtn');
+    playBtn.addEventListener('click', () => {
+      autoPlaying = !autoPlaying;
+      if (autoPlaying) {
+        playBtn.textContent = 'Pausa';
+        autoStart = performance.now();
+        const startT = +slider.value;
+        const duration = 24000;
+        const animateAuto = () => {
+          if (!autoPlaying) return;
+          const elapsed = performance.now() - autoStart;
+          const newVal = Math.min(1000, startT + (elapsed / duration) * 1000);
+          slider.value = newVal;
+          targetT = newVal / 1000;
+          syncUI(targetT);
+          if (newVal < 1000) requestAnimationFrame(animateAuto);
+          else {
+            autoPlaying = false;
+            playBtn.textContent = 'Spela igen';
+          }
+        };
+        animateAuto();
+      } else {
+        playBtn.textContent = 'Auto-zoom';
+      }
+    });
+
+    syncUI(0);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    window.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight') {
+        slider.value = Math.min(1000, +slider.value + 25);
+        targetT = slider.value / 1000;
+        syncUI(targetT);
+      } else if (e.key === 'ArrowLeft') {
+        slider.value = Math.max(0, +slider.value - 25);
+        targetT = slider.value / 1000;
+        syncUI(targetT);
+      }
+    });
+  </script>
+</body>
+</html>

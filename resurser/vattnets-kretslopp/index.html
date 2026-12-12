@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vattnets kretslopp – interaktiv 3D-modell</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#cfe3f2;
+  --panel:rgba(244,249,250,.88);
+  --panel-solid:#F3F7F8;
+  --text:#0E2A3B;
+  --muted:#4B6674;
+  --line:rgba(14,42,59,.13);
+  --accent:#0C88B0;
+  --accent-ink:#ffffff;
+  --accent-soft:rgba(12,136,176,.12);
+  --sun:#E4A11B;
+  --chip:#E2EDF1;
+  --shadow:0 20px 50px -22px rgba(14,42,59,.5);
+  --display:"Fraunces", Georgia, "Times New Roman", serif;
+  --body:"Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0B1D28; --panel:rgba(11,29,40,.86); --panel-solid:#0B1D28; --text:#E7F0F3; --muted:#9DB4BF;
+    --line:rgba(231,240,243,.14); --accent:#44C3E8; --accent-ink:#06202C; --accent-soft:rgba(68,195,232,.16);
+    --sun:#F4B942; --chip:#15303E; --shadow:0 20px 50px -22px rgba(0,0,0,.8);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0B1D28; --panel:rgba(11,29,40,.86); --panel-solid:#0B1D28; --text:#E7F0F3; --muted:#9DB4BF;
+  --line:rgba(231,240,243,.14); --accent:#44C3E8; --accent-ink:#06202C; --accent-soft:rgba(68,195,232,.16);
+  --sun:#F4B942; --chip:#15303E; --shadow:0 20px 50px -22px rgba(0,0,0,.8);
+}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--body);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.app{height:100%;display:grid;grid-template-rows:auto 1fr auto}
+
+/* Top bar */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 18px;background:var(--panel-solid);border-bottom:1px solid var(--line);position:relative;z-index:5}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand svg{flex:none}
+.brand h1{margin:0;font-family:var(--display);font-weight:650;font-size:1.45rem;letter-spacing:-.01em;line-height:1.1}
+.brand p{margin:2px 0 0;color:var(--muted);font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-actions{display:flex;gap:6px;flex:none}
+.ghost{background:transparent;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-weight:600;font-size:.88rem;display:inline-flex;align-items:center;gap:7px;transition:background .15s,border-color .15s}
+.ghost:hover{background:var(--accent-soft);border-color:var(--accent)}
+.ghost[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.ghost svg{width:16px;height:16px}
+
+/* Stage */
+.stage{position:relative;overflow:hidden;min-height:0}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hotspots,.labels{position:absolute;inset:0;pointer-events:none}
+
+.hotspot{position:absolute;left:0;top:0;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;border:2px solid #fff;background:var(--accent);color:#fff;font-weight:700;font-size:.95rem;display:grid;place-items:center;pointer-events:auto;box-shadow:0 4px 14px rgba(0,0,0,.35);transition:transform .2s, background .2s;will-change:transform}
+.hotspot::before{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid rgba(255,255,255,.9);animation:pulse 2.2s ease-out infinite}
+.hotspot:hover,.hotspot:focus-visible{background:#0A6F90}
+.hotspot.active{background:var(--sun);color:#1d1300}
+.hotspot.active::before{border-color:var(--sun)}
+.hotspot .tip{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%) translateY(4px);background:var(--panel-solid);color:var(--text);border:1px solid var(--line);padding:6px 10px;border-radius:8px;font-size:.82rem;font-weight:600;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s, transform .15s;box-shadow:var(--shadow)}
+.hotspot .tip small{display:block;font-weight:400;color:var(--muted)}
+.hotspot:hover .tip,.hotspot:focus-visible .tip{opacity:1;transform:translateX(-50%) translateY(0)}
+@keyframes pulse{0%{transform:scale(1);opacity:.9}100%{transform:scale(2.1);opacity:0}}
+
+.place-label{position:absolute;left:0;top:0;transform:translate(-50%,-50%);font-family:var(--display);font-weight:500;font-size:1rem;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.55);opacity:.85;white-space:nowrap;transition:opacity .3s}
+.layer-label{position:absolute;left:0;top:0;transform:translate(0,-50%);font-size:.78rem;font-weight:600;color:#fff;background:rgba(8,30,44,.62);padding:3px 8px;border-radius:6px;white-space:nowrap;transition:opacity .35s}
+.layer-label.gw{background:rgba(12,110,160,.8)}
+
+/* Info panel */
+.panel{position:absolute;top:16px;right:16px;width:min(390px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;background:var(--panel);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:20px 22px 18px;z-index:3;transition:opacity .25s, transform .25s}
+.panel.hidden{opacity:0;transform:translateX(16px);pointer-events:none}
+.panel.swap{animation:swap .35s ease}
+@keyframes swap{from{opacity:.2;transform:translateY(6px)}to{opacity:1;transform:none}}
+.panel-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.stepnum{width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:700;flex:none}
+.panel-head .of{color:var(--muted);font-size:.85rem;font-weight:500}
+.close{margin-left:auto;background:transparent;border:0;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
+.close:hover{background:var(--accent-soft);color:var(--text)}
+.term{font-family:var(--display);font-weight:650;font-size:2.3rem;line-height:1.05;letter-spacing:-.02em;margin:6px 0 4px}
+.lead{margin:0 0 12px;color:var(--accent);font-weight:600}
+.panel p{margin:0 0 12px}
+.panel h3{font-size:.95rem;margin:16px 0 8px}
+.concepts{margin:0;display:grid;gap:8px}
+.concepts div{background:var(--chip);border-radius:10px;padding:9px 12px}
+.concepts dt{font-weight:700}
+.concepts dd{margin:2px 0 0;color:var(--muted);font-size:.9rem}
+.fact{margin-top:14px;border-left:3px solid var(--sun);padding:4px 0 4px 12px;font-size:.92rem}
+.fact strong{display:block;font-family:var(--display);font-weight:650;font-size:1rem}
+.panel-actions{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:transparent;border-radius:10px;padding:9px 14px;font-weight:600;font-size:.9rem}
+.btn:hover{border-color:var(--accent);background:var(--accent-soft)}
+.btn.primary,.primary{background:var(--accent);color:var(--accent-ink);border:1px solid var(--accent)}
+.btn.primary:hover,.primary:hover{filter:brightness(1.08)}
+.btn.sun{background:var(--sun);border-color:var(--sun);color:#1d1300}
+
+.form-chip{display:inline-flex;align-items:center;gap:8px;background:var(--chip);border-radius:999px;padding:5px 12px 5px 8px;font-size:.85rem;font-weight:600;margin:4px 0 12px}
+.form-chip i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.progress{height:6px;background:var(--chip);border-radius:6px;overflow:hidden;margin:14px 0 8px}
+.progress div{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--sun));border-radius:6px}
+.mini-stages{display:flex;gap:4px}
+.mini-stages span{flex:1;height:4px;border-radius:4px;background:var(--line)}
+.mini-stages span.done{background:var(--accent)}
+.mini-stages span.now{background:var(--sun)}
+
+/* Hint */
+.hint{position:absolute;left:16px;bottom:14px;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:.82rem;color:var(--muted);max-width:min(430px,calc(100% - 32px));transition:opacity .5s;z-index:2}
+.hint.gone{opacity:0;pointer-events:none}
+
+/* Loader */
+.loader{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:var(--bg);z-index:10;transition:opacity .6s}
+.loader.done{opacity:0;pointer-events:none}
+.loader p{margin:0;font-weight:600;color:var(--muted)}
+.loader-drop{width:34px;height:34px;background:var(--accent);border-radius:0 50% 50% 50%;transform:rotate(45deg);animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{50%{transform:rotate(45deg) translate(-6px,-6px)}}
+
+/* Step bar */
+.stepbar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--panel-solid);border-top:1px solid var(--line);z-index:5}
+.icon-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:transparent;display:grid;place-items:center;flex:none}
+.icon-btn:hover{border-color:var(--accent);background:var(--accent-soft)}
+.icon-btn svg{width:18px;height:18px}
+.steps{list-style:none;margin:0;padding:0;display:flex;gap:6px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+.steps::-webkit-scrollbar{display:none}
+.steps button{display:flex;align-items:center;gap:8px;border:1px solid transparent;background:transparent;border-radius:999px;padding:5px 12px 5px 5px;white-space:nowrap;font-weight:600;font-size:.88rem;color:var(--muted)}
+.steps button span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--chip);color:var(--text);font-size:.82rem;flex:none}
+.steps button:hover{color:var(--text);border-color:var(--line)}
+.steps button.active{color:var(--text);border-color:var(--accent);background:var(--accent-soft)}
+.steps button.active span{background:var(--accent);color:var(--accent-ink)}
+#btnJourney{border-radius:999px;padding:10px 18px;font-weight:700;display:inline-flex;align-items:center;gap:8px;flex:none}
+#btnJourney svg{width:16px;height:16px}
+body.journey-on #btnJourney{background:var(--sun);border-color:var(--sun);color:#1d1300}
+
+/* Modal */
+.modal{position:fixed;inset:0;background:rgba(6,20,30,.55);display:grid;place-items:center;z-index:20;padding:16px}
+.modal[hidden]{display:none}
+.modal-card{background:var(--panel-solid);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);width:min(640px,100%);max-height:min(80vh,760px);display:flex;flex-direction:column;overflow:hidden;animation:swap .3s ease}
+.modal-head{padding:20px 22px 12px;border-bottom:1px solid var(--line)}
+.modal-head h2{font-family:var(--display);font-weight:650;font-size:1.8rem;margin:0 0 4px;display:flex;align-items:center;justify-content:space-between}
+.modal-head p{margin:0 0 12px;color:var(--muted)}
+.search{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:var(--text);font:inherit}
+.glossary{margin:0;padding:10px 22px 22px;overflow:auto}
+.glossary div{padding:12px 0;border-bottom:1px solid var(--line)}
+.glossary dt{font-weight:700;font-size:1rem}
+.glossary dd{margin:3px 0 0;color:var(--muted)}
+.glossary .empty{color:var(--muted);padding:16px 0}
+
+.fallback{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;z-index:11;background:var(--bg)}
+
+@media (max-width: 820px){
+  .brand p{display:none}
+  .brand h1{font-size:1.2rem}
+  .ghost .lbl{display:none}
+  .ghost{padding:8px 10px}
+  .steps button{padding:5px}
+  .steps button .name{display:none}
+  .steps button.active .name{display:inline;padding-right:6px}
+  .panel{top:auto;bottom:10px;left:10px;right:10px;width:auto;max-height:52%;padding:16px 18px 14px;border-radius:16px}
+  .panel.hidden{transform:translateY(16px)}
+  .term{font-size:1.8rem}
+  .hint{display:none}
+  #btnJourney .lbl-long{display:none}
+}
+@media (max-width: 420px){
+  .topbar{padding:8px 10px}
+  .stepbar{gap:6px;padding:8px}
+  .icon-btn{width:34px;height:34px}
+  #btnJourney{padding:9px 12px}
+}
+@media (prefers-reduced-motion: reduce){
+  .hotspot::before{animation:none}
+  .loader-drop{animation:none}
+  .panel.swap{animation:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg width="30" height="36" viewBox="0 0 30 36" aria-hidden="true"><path d="M15 1C15 1 3 15 3 23a12 12 0 0 0 24 0C27 15 15 1 15 1z" fill="#0C88B0"/><path d="M9 23a6 6 0 0 0 6 6" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".85"/></svg>
+      <div>
+        <h1>Vattnets kretslopp</h1>
+        <p>Utforska hur vattnet rör sig mellan hav, luft, land och berggrund</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="btnGlossary" class="ghost" aria-label="Öppna ordlistan">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 8h6"/></svg><span class="lbl">Ordlista</span></button>
+      <button id="btnOverview" class="ghost" aria-label="Visa hela landskapet">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9V4h5M21 9V4h-5M3 15v5h5M21 15v5h-5"/></svg><span class="lbl">Översikt</span></button>
+      <button id="btnLevel" class="ghost" aria-pressed="false" aria-label="Nivå: Åk 5–6 – klicka för Åk 4">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="12" width="4" height="8" rx="1"/><rect x="10" y="7" width="4" height="13" rx="1"/><rect x="17" y="3" width="4" height="17" rx="1"/></svg><span class="lbl" id="levelLbl">Åk 5–6</span></button>
+      <button id="btnSound" class="ghost" aria-pressed="false" aria-label="Slå på ljud">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path id="soundWaves" d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12" opacity=".3"/></svg><span class="lbl" id="soundLbl">Ljud av</span></button>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <div id="labels" class="labels" aria-hidden="true"></div>
+    <div id="hotspots" class="hotspots"></div>
+    <aside id="panel" class="panel" aria-live="polite"></aside>
+    <div id="hint" class="hint">Dra för att rotera vyn. Högerklicka och dra för att panorera. Scrolla eller nyp för att zooma.</div>
+    <div id="loader" class="loader"><div class="loader-drop"></div><p>Bygger landskapet …</p></div>
+  </main>
+
+  <nav class="stepbar" aria-label="Stegen i vattnets kretslopp">
+    <button id="prev" class="icon-btn" aria-label="Föregående steg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+    <ol id="steps" class="steps"></ol>
+    <button id="next" class="icon-btn" aria-label="Nästa steg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+    <button id="btnJourney" class="primary"><svg viewBox="0 0 24 24" fill="currentColor"><path id="journeyIcon" d="M7 4v16l13-8z"/></svg><span id="journeyLbl">Starta resan</span></button>
+  </nav>
+</div>
+
+<div id="glossary" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="glossTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="glossTitle">Ordlista <button class="close" id="closeGloss" aria-label="Stäng ordlistan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>
+      <p>Begrepp som hjälper dig att förstå vattnets kretslopp.</p>
+      <input id="glossSearch" class="search" type="search" placeholder="Sök begrepp, till exempel grundvatten" aria-label="Sök i ordlistan">
+    </div>
+    <dl id="glossList" class="glossary"></dl>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script>
+(function(){
+'use strict';
+const stageEl = document.getElementById('stage');
+const loaderEl = document.getElementById('loader');
+
+function fail(msg){
+  loaderEl.classList.add('done');
+  const d=document.createElement('div'); d.className='fallback';
+  d.innerHTML='<div><h2 style="font-family:var(--display)">3D-vyn kunde inte startas</h2><p>'+msg+'</p></div>';
+  stageEl.appendChild(d);
+}
+if(!window.THREE || !THREE.OrbitControls || !window.gsap){ fail('Biblioteken för 3D-grafik kunde inte laddas. Kontrollera internetanslutningen och ladda om sidan.'); return; }
+
+/* ============================ Content (Swedish) ============================ */
+const STEPS = [
+  { id:'avdunstning', title:'Avdunstning', lead:'Solen värmer vattnet',
+    text:'Solen värmer upp vattnet i hav, sjöar och vattendrag. När vattenmolekylerna får tillräckligt med energi lämnar de vattenytan och blir osynlig vattenånga, en gas som stiger uppåt med den varma luften. Ungefär 86 procent av all avdunstning på jorden sker från haven.',
+    concepts:[['Vattenånga','Vatten i gasform. Den är osynlig, det vi ser som ”ånga” är egentligen små droppar.'],['Solenergi','Solens värme är motorn som driver hela kretsloppet.'],['Aggregationstillstånd','Vatten kan vara fast (is), flytande (vatten) eller gas (vattenånga).']],
+    fact:'Saltet stannar kvar i havet när vattnet avdunstar. Därför är regnvatten sött.' },
+  { id:'transpiration', title:'Transpiration', lead:'Växterna andas ut vatten',
+    text:'Växter tar upp vatten ur marken med sina rötter och leder det upp till bladen. Genom små porer på bladens undersida, klyvöppningar, avges vattenånga till luften. Tillsammans med avdunstningen från marken kallas detta evapotranspiration.',
+    concepts:[['Klyvöppningar','Mikroskopiska öppningar i bladen där vattenånga går ut och koldioxid kommer in.'],['Evapotranspiration','Den sammanlagda avdunstningen från mark, vatten och växter.'],['Rötter','Suger upp vatten och näring ur marken.']],
+    fact:'Ett stort lövträd kan avge flera hundra liter vatten en varm sommardag.' },
+  { id:'kondensering', title:'Kondensering', lead:'Vattenångan blir moln',
+    text:'När den fuktiga luften stiger blir den kallare. Kall luft kan inte bära lika mycket vattenånga, så ångan kondenserar och blir små vattendroppar eller iskristaller runt pyttesmå partiklar av damm, salt eller pollen. Miljarder sådana droppar bildar tillsammans moln och dimma.',
+    concepts:[['Daggpunkt','Temperaturen då luften är mättad och vattenångan börjar kondensera.'],['Kondensationskärnor','Små partiklar som vattenångan fastnar på och bildar droppar kring.'],['Moln','Miljarder svävande vattendroppar eller iskristaller.']],
+    fact:'Ett vanligt stackmoln kan väga flera hundra ton, men dropparna är så små att de svävar i luften.' },
+  { id:'nederbord', title:'Nederbörd', lead:'Regn och snö faller',
+    text:'När molndropparna slår ihop sig och blir tillräckligt stora och tunga faller de till marken som nederbörd. När det är varmt blir det regn. När det är kallt, som uppe på berget, faller nederbörden som snö. Även hagel och snöblandat regn räknas som nederbörd.',
+    concepts:[['Regn','Flytande nederbörd, droppar som är större än cirka 0,5 millimeter.'],['Snö','Iskristaller som bildas i kalla moln och faller som snöflingor.'],['Hagel','Iskulor som bildas i kraftiga åskmoln.']],
+    fact:'Mest nederbörd i Sverige faller i fjällen och längs västkusten, där fuktig luft från havet tvingas uppåt och kyls av.' },
+  { id:'avrinning', title:'Avrinning', lead:'Ytvatten på väg mot havet',
+    text:'Vatten som inte tränger ner i marken rinner av på markytan. På våren smälter snön och blir smältvatten som rinner nedför bergssluttningarna i bäckar och älvar. Ytvattnet samlas i sjöar och förs till slut ut i havet. Området som leder vatten till samma vattendrag kallas avrinningsområde.',
+    concepts:[['Ytvatten','Vatten på markytan, i bäckar, älvar, sjöar och hav.'],['Smältvatten','Vatten som bildas när snö och is smälter.'],['Avrinningsområde','Allt land som leder sitt vatten till samma vattendrag.']],
+    fact:'Vårfloden, när snön smälter i fjällen, kan få älvarna att stiga flera meter och svämma över.' },
+  { id:'infiltration', title:'Infiltration och grundvatten', lead:'Vattnet sipprar ner i marken',
+    text:'En del av regnvattnet sipprar ner genom jordlagren. Det kallas infiltration, och jorden fungerar som ett filter som renar vattnet. Längre ner är alla porer och sprickor helt fyllda med vatten, och där börjar grundvattnet. Grundvattnet rör sig långsamt genom marken och når så småningom sjöar, vattendrag eller havet.',
+    concepts:[['Grundvattenyta','Gränsen mellan den omättade zonen och det vattenmättade grundvattnet.'],['Akvifer','Ett jord- eller berglager som kan lagra och leda grundvatten.'],['Omättad och mättad zon','Ovanför grundvattenytan finns både luft och vatten i porerna, under den bara vatten.']],
+    fact:'Ungefär hälften av Sveriges dricksvatten kommer från grundvatten.' }
+];
+
+const GLOSSARY = [
+  ['Aggregationstillstånd','De tre former vatten kan finnas i: fast (is), flytande (vatten) och gas (vattenånga).'],
+  ['Akvifer','Ett jord- eller berglager som kan lagra och leda grundvatten, ett grundvattenmagasin.'],
+  ['Avdunstning','När vatten övergår från flytande form till vattenånga, främst med hjälp av solens värme.'],
+  ['Avrinning','Vatten som rinner av på markytan eller i vattendrag mot sjöar och hav.'],
+  ['Avrinningsområde','Det landområde från vilket allt vatten rinner till samma vattendrag, sjö eller hav.'],
+  ['Daggpunkt','Den temperatur då luften blir mättad och vattenångan börjar kondensera.'],
+  ['Evapotranspiration','Den sammanlagda avdunstningen från mark, vattenytor och växter.'],
+  ['Grundvatten','Vatten som helt fyller porer och sprickor i jord och berg under grundvattenytan.'],
+  ['Grundvattenyta','Gränsen mellan den omättade zonen och det vattenmättade grundvattnet.'],
+  ['Infiltration','När vatten tränger ner genom markytan och in i jorden.'],
+  ['Klyvöppningar','Små porer i växternas blad där vattenånga avges och koldioxid tas upp.'],
+  ['Kondensationskärnor','Små partiklar av damm, salt eller pollen som vattenånga kondenserar kring.'],
+  ['Kondensering','När vattenånga kyls av och övergår till små vattendroppar, till exempel i moln.'],
+  ['Markvatten','Vatten i den omättade zonen ovanför grundvattenytan, där porerna även innehåller luft.'],
+  ['Nederbörd','Vatten som faller från molnen som regn, snö, hagel eller snöblandat regn.'],
+  ['Smältvatten','Vatten som bildas när snö och is smälter.'],
+  ['Sublimering','När is eller snö övergår direkt till vattenånga utan att först smälta.'],
+  ['Transpiration','När växter avger vattenånga genom klyvöppningarna i bladen.'],
+  ['Vattenånga','Vatten i gasform. Den är osynlig för ögat.'],
+  ['Ytvatten','Vatten på markytan, till exempel i sjöar, älvar, bäckar och hav.']
+];
+
+const CONTENT_L2=STEPS.map(s=>({title:s.title,lead:s.lead,text:s.text,concepts:s.concepts.map(c=>[...c]),fact:s.fact}));
+const CONTENT_L1=[
+  {title:'Avdunstning',lead:'Solen värmer vattnet',
+   text:'Solen värmer upp vattnet i havet, sjöar och bäckar. Det varma vattnet förvandlas till osynlig vattenånga och stiger upp i luften – precis som när en pöl torkar på en varm sommardag. Det är solens värme som driver hela vattnets resa runt kretsloppet.',
+   concepts:[['Vattenånga','Vatten i gasform. Den är osynlig – vi ser den inte med ögat.'],['Avdunstning','När solen värmer vatten så att det stiger upp i luften som osynlig ånga.'],['Solenergi','Solens värme driver vattnets resa i kretsloppet.']],
+   fact:'Saltet stannar kvar i havet när vattnet avdunstar. Därför smakar regnvatten sött, inte salt!'},
+  {title:'Transpiration',lead:'Växterna avger vatten',
+   text:'Träd och växter suger upp vatten ur marken med sina rötter. Sedan avger de vatten genom sina blad ut i luften. Det kallas transpiration. Tillsammans med avdunstningen bidrar växterna till att det finns fukt i luften som kan bilda moln.',
+   concepts:[['Transpiration','När växter avger vattenånga genom sina blad.'],['Rötter','Växtrötterna suger upp vatten och näring ur marken.']],
+   fact:'Ett stort träd kan avge flera hundra liter vatten en varm sommardag!'},
+  {title:'Kondensering',lead:'Vattenångan bildar moln',
+   text:'Högt upp i luften är det kallt. När den fuktiga luften stiger och kyls av förvandlas vattenångan till små vattendroppar. Miljoner sådana droppar svävar tillsammans och bildar de moln vi ser på himlen. Tänk på när ett kallt glas "svettas" – det är luftens fukt som kondenserar.',
+   concepts:[['Kondensering','När vattenånga kyls av och bildar vattendroppar, till exempel i moln.'],['Moln','Miljoner svävande vattendroppar eller iskristaller högt upp i luften.']],
+   fact:'Ett vanligt moln kan väga hundratals ton! Dropparna är ändå så lätta att de svävar.'},
+  {title:'Nederbörd',lead:'Regn och snö faller',
+   text:'Molndropparna slår ihop sig och blir allt tyngre. Till slut är de för tunga för att sväva och faller ner som regn. När det är kallt, till exempel uppe på ett berg, faller vattnet som snö. Regn, snö och hagel kallas tillsammans för nederbörd.',
+   concepts:[['Nederbörd','Vatten som faller från molnen, till exempel regn, snö eller hagel.'],['Regn','Vattendroppar som faller från molnen.'],['Snö','Iskristaller som bildas i kalla moln och faller som snöflingor.']],
+   fact:'Mest regn faller i Sverige i fjällen och längs västkusten, där fuktig havsvind möter land.'},
+  {title:'Avrinning',lead:'Vattnet rinner mot havet',
+   text:'Regnvatten och smältvatten rinner längs markytan. Det samlas i bäckar som växer till älvar. Älvarna leder vattnet tillbaka till sjöar och hav. På våren, när snön smälter uppe på bergen, kan älvarna bli riktigt stora och kraftfulla.',
+   concepts:[['Avrinning','När vatten rinner längs markytan och samlas i bäckar och älvar.'],['Smältvatten','Vatten som bildas när snö och is smälter på våren.']],
+   fact:'Under vårfloden kan älvarna stiga flera meter när snön smälter i fjällen.'},
+  {title:'Grundvatten',lead:'Vatten sjunker ner i marken',
+   text:'En del av regnvattnet sjunker ner i marken istället för att rinna längs ytan. Det kallas infiltration. Marken fungerar som ett filter och gör vattnet renare på vägen ner. Djupt ner i marken samlas det som grundvatten, som rör sig långsamt mot havet – eller pumpas upp som dricksvatten.',
+   concepts:[['Grundvatten','Vatten som samlats djupt ner i marken, i sprickor och porer i jord och berg.'],['Infiltration','När regnvatten sjunker ner i marken.']],
+   fact:'Ungefär hälften av Sveriges dricksvatten kommer från grundvatten.'}
+];
+const GLOSSARY_L1=[
+  ['Avdunstning','När solen värmer vatten så att det stiger upp i luften som osynlig ånga.'],
+  ['Avrinning','När vatten rinner längs markytan och samlas i bäckar och älvar.'],
+  ['Grundvatten','Vatten som samlats djupt ner i marken i sprickor och porer.'],
+  ['Infiltration','När regnvatten sjunker ner i marken.'],
+  ['Kondensering','När vattenånga kyls av och bildar vattendroppar, till exempel i moln.'],
+  ['Moln','Miljoner svävande vattendroppar eller iskristaller högt upp i luften.'],
+  ['Nederbörd','Vatten som faller från molnen, till exempel regn, snö eller hagel.'],
+  ['Regn','Vattendroppar som faller från molnen när de blivit för tunga att sväva.'],
+  ['Smältvatten','Vatten som bildas när snö och is smälter på våren.'],
+  ['Snö','Iskristaller som bildas i kalla moln och faller som snöflingor.'],
+  ['Transpiration','När växter avger vattenånga genom sina blad.'],
+  ['Vattenånga','Vatten i gasform. Den är osynlig och stiger upp i luften.']
+];
+let appLevel=2;
+
+const FORMS = {
+  liquid:{label:'Flytande vatten', color:'#2F8FEF'},
+  vapour:{label:'Vattenånga (gas)', color:'#DDE9F0'},
+  cloud:{label:'Molndroppe (flytande)', color:'#9FD3F2'},
+  snow:{label:'Iskristall (fast form)', color:'#FFFFFF'}
+};
+
+/* ============================ Helpers ============================ */
+const V = (x,y,z)=>new THREE.Vector3(x,y,z);
+const C = h=>new THREE.Color(h).convertSRGBToLinear();
+const rand=(a,b)=>a+Math.random()*(b-a);
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function smooth(e0,e1,x){ const t=clamp((x-e0)/(e1-e0),0,1); return t*t*(3-2*t); }
+function hash(x,y){ const s=Math.sin(x*127.1+y*311.7)*43758.5453; return s-Math.floor(s); }
+function vnoise(x,y){
+  const xi=Math.floor(x), yi=Math.floor(y), xf=x-xi, yf=y-yi;
+  const u=xf*xf*(3-2*xf), v=yf*yf*(3-2*yf);
+  const a=hash(xi,yi), b=hash(xi+1,yi), c=hash(xi,yi+1), d=hash(xi+1,yi+1);
+  return (a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v)*2-1;
+}
+function fbm(x,y,o){ o=o||4; let s=0,a=0.5,f=1; for(let i=0;i<o;i++){ s+=a*vnoise(x*f,y*f); f*=2.03; a*=0.5; } return s; }
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ============================ Terrain model ============================ */
+const LAKE={x:4,z:12,r:8,level:1.1};
+const FRONT_Z=30;
+const R1=[[33,0],[29,3],[24,5],[19,7],[14.5,8.6],[11,10]];
+const R2=[[-1,15.5],[-7,17],[-13,18.5],[-21,20.5]];
+function segDist(px,pz,ax,az,bx,bz){
+  const vx=bx-ax, vz=bz-az;
+  const t=clamp(((px-ax)*vx+(pz-az)*vz)/(vx*vx+vz*vz),0,1);
+  const dx=px-(ax+vx*t), dz=pz-(az+vz*t); return Math.sqrt(dx*dx+dz*dz);
+}
+function riverDist(x,z){
+  let d=1e9;
+  for(const R of [R1,R2]) for(let i=0;i<R.length-1;i++) d=Math.min(d,segDist(x,z,R[i][0],R[i][1],R[i+1][0],R[i+1][1]));
+  return d;
+}
+function heightAt(x,z){
+  const t=smooth(-34,-12,x);
+  let h=-8+t*10.5;
+  h+=t*(1.1*Math.sin(x*0.21+0.5)*Math.cos(z*0.17+0.3)+2.0*fbm(x*0.055+10,z*0.055-3));
+  h+=(1-t)*fbm(x*0.07,z*0.07)*1.4;
+  h+=t*smooth(-25,-75,z)*(10+8*fbm(x*0.03,z*0.03+7));
+  const dx=x-44, dz=z-4;
+  const m=Math.exp(-(dx*dx)/(2*12*12)-(dz*dz)/(2*20*20));
+  h+=m*(30+7*fbm(x*0.1+3,z*0.1))+m*m*Math.abs(fbm(x*0.18,z*0.18))*9;
+  const dx2=x-70, dz2=z+36; h+=26*Math.exp(-(dx2*dx2+dz2*dz2)/(2*15*15));
+  const ld=Math.hypot(x-LAKE.x,z-LAKE.z)/LAKE.r;
+  const bowl=1-smooth(0.55,1.2,ld);
+  h=h*(1-bowl)+(LAKE.level-2.4)*bowl;
+  const rd=riverDist(x,z);
+  h-=(1-smooth(0.6,3.2,rd))*t*1.3;
+  return h;
+}
+function gwTop(x){
+  const top=heightAt(x,FRONT_Z);
+  let g = x>-22 ? -1+0.11*(x+22) : -1+0.02*(x+22);
+  return Math.min(g, top-1.6);
+}
+const GW_THICK=4.5;
+const gwMid = x=>gwTop(x)-GW_THICK*0.5;
+
+/* ============================ Renderer / scene ============================ */
+let renderer;
+try{
+  renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+}catch(e){ fail('Din webbläsare stöder inte WebGL, som behövs för 3D-vyn.'); return; }
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.08;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stageEl.prepend(renderer.domElement);
+
+const scene=new THREE.Scene();
+const HORIZON=0xcfe2ef;
+const FOG_NEAR=150, FOG_FAR=460;
+scene.fog=new THREE.Fog(C(HORIZON),FOG_NEAR,FOG_FAR);
+const camera=new THREE.PerspectiveCamera(46,1,0.5,2600);
+const OVERVIEW={pos:V(-6,40,118),target:V(6,6,0)};
+camera.position.copy(OVERVIEW.pos);
+
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.target.copy(OVERVIEW.target);
+controls.enableDamping=true; controls.dampingFactor=0.07;
+controls.minDistance=8; controls.maxDistance=260;
+controls.maxPolarAngle=Math.PI*0.53;
+controls.screenSpacePanning=true;
+
+/* Textures */
+function canvasTex(size,draw,srgb){
+  const c=document.createElement('canvas'); c.width=c.height=size;
+  draw(c.getContext('2d'),size);
+  const t=new THREE.CanvasTexture(c);
+  if(srgb) t.encoding=THREE.sRGBEncoding;
+  return t;
+}
+const dotTex=canvasTex(64,(g,s)=>{ const r=g.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2); r.addColorStop(0,'rgba(255,255,255,1)'); r.addColorStop(.35,'rgba(255,255,255,.7)'); r.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=r; g.fillRect(0,0,s,s); });
+const grainTex=canvasTex(256,(g,s)=>{
+  const img=g.createImageData(s,s);
+  for(let i=0;i<s*s;i++){ const v=205+Math.random()*50; img.data[i*4]=v; img.data[i*4+1]=v; img.data[i*4+2]=v; img.data[i*4+3]=255; }
+  g.putImageData(img,0,0);
+  for(let i=0;i<260;i++){ g.fillStyle=`rgba(${Math.random()<.5?60:255},${Math.random()<.5?60:255},${Math.random()<.5?60:255},${rand(.08,.22)})`; g.beginPath(); g.arc(Math.random()*s,Math.random()*s,rand(1,5),0,7); g.fill(); }
+},true);
+grainTex.wrapS=grainTex.wrapT=THREE.RepeatWrapping;
+const detailTex=canvasTex(256,(g,s)=>{
+  const img=g.createImageData(s,s);
+  for(let y=0;y<s;y++) for(let x=0;x<s;x++){ const n=fbm(x*0.06,y*0.06,3)*0.5+0.5; const v=200+n*40+Math.random()*15; const i=(y*s+x)*4; img.data[i]=v; img.data[i+1]=v; img.data[i+2]=v; img.data[i+3]=255; }
+  g.putImageData(img,0,0);
+},true);
+detailTex.wrapS=detailTex.wrapT=THREE.RepeatWrapping;
+detailTex.repeat.set(66,30);
+const ringTex=canvasTex(128,(g,s)=>{ g.strokeStyle='rgba(255,255,255,1)'; g.lineWidth=7; g.beginPath(); g.arc(s/2,s/2,s/2-8,0,Math.PI*2); g.stroke(); const r=g.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2); r.addColorStop(0,'rgba(255,255,255,.35)'); r.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=r; g.fillRect(0,0,s,s); });
+const glowTex=canvasTex(128,(g,s)=>{ const r=g.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2); r.addColorStop(0,'rgba(255,250,225,1)'); r.addColorStop(.2,'rgba(255,230,160,.6)'); r.addColorStop(.5,'rgba(255,200,120,.15)'); r.addColorStop(1,'rgba(255,200,120,0)'); g.fillStyle=r; g.fillRect(0,0,s,s); });
+
+/* Sky */
+const SUN_POS=V(-78,64,-72);
+const sunDir=SUN_POS.clone().normalize();
+const sky=new THREE.Mesh(new THREE.SphereGeometry(1200,32,16),new THREE.ShaderMaterial({
+  side:THREE.BackSide, depthWrite:false, fog:false,
+  uniforms:{uTop:{value:C(0x3d78c0)},uHorizon:{value:C(HORIZON)},uSun:{value:sunDir}},
+  vertexShader:`varying vec3 vDir; void main(){ vDir=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader:`uniform vec3 uTop; uniform vec3 uHorizon; uniform vec3 uSun; varying vec3 vDir;
+    void main(){ float h=clamp(vDir.y,0.0,1.0); vec3 col=mix(uHorizon,uTop,pow(h,0.55));
+      float s=max(dot(normalize(vDir),uSun),0.0); col+=vec3(1.0,0.85,0.55)*pow(s,24.0)*0.35;
+      if(vDir.y<0.0) col=mix(uHorizon,uHorizon*0.85,clamp(-vDir.y*3.0,0.0,1.0));
+      gl_FragColor=vec4(col,1.0);
+      #include <encodings_fragment>
+    }`
+}));
+scene.add(sky);
+
+/* Lights */
+scene.add(new THREE.HemisphereLight(C(0xcfe6ff),C(0x5b5140),0.55));
+const sunLight=new THREE.DirectionalLight(C(0xfff1d6),2.4);
+sunLight.position.copy(SUN_POS);
+sunLight.castShadow=true;
+sunLight.shadow.mapSize.set(2048,2048);
+const sc=sunLight.shadow.camera; sc.left=-125; sc.right=125; sc.top=125; sc.bottom=-125; sc.near=1; sc.far=340;
+sunLight.shadow.bias=-0.0006; sunLight.shadow.normalBias=0.03;
+scene.add(sunLight);
+
+/* Sun visual */
+const sunGroup=new THREE.Group(); sunGroup.position.copy(SUN_POS); scene.add(sunGroup);
+const sunBall=new THREE.Mesh(new THREE.SphereGeometry(4.6,32,16),new THREE.MeshBasicMaterial({color:C(0xfff4cc),fog:false,toneMapped:false}));
+sunGroup.add(sunBall);
+const sunGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffffff,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,transparent:true,opacity:.95}));
+sunGlow.scale.set(58,58,1); sunGroup.add(sunGlow);
+
+/* Terrain */
+const X0=-200,X1=130,Z0=-120,Z1=FRONT_Z, SX=264, SZ=120;
+const tGeo=new THREE.PlaneGeometry(X1-X0,Z1-Z0,SX,SZ);
+tGeo.rotateX(-Math.PI/2);
+tGeo.translate((X0+X1)/2,0,(Z0+Z1)/2);
+{
+  const p=tGeo.attributes.position;
+  for(let i=0;i<p.count;i++) p.setY(i,heightAt(p.getX(i),p.getZ(i)));
+  tGeo.computeVertexNormals();
+  const n=tGeo.attributes.normal, cols=new Float32Array(p.count*3);
+  const seabed=C(0x6f6a52), wetSand=C(0xb8a47a), sand=C(0xd8c69a), grassA=C(0x4f7a2e), grassB=C(0x7e9a3e), forest=C(0x3c5f28), rock=C(0x77726a), rockDark=C(0x57534e), snow=C(0xf4f7fb), mud=C(0x5d5236);
+  const col=new THREE.Color();
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i), y=p.getY(i), z=p.getZ(i), ny=n.getY(i), slope=1-ny;
+    const k=fbm(x*0.13,z*0.13,3);
+    if(y<-0.3){ col.copy(seabed).lerp(wetSand,smooth(-7,-0.3,y)); }
+    else if(y<1.5 && x<-8){ col.copy(sand).lerp(wetSand,smooth(0.6,-0.3,y)); }
+    else{
+      col.copy(grassA).lerp(grassB,clamp(k*0.8+0.5,0,1));
+      col.lerp(forest,smooth(4,10,y)*0.6);
+      const rk=Math.max(smooth(0.2,0.42,slope),smooth(12,20,y)*0.75);
+      col.lerp(rock.clone().lerp(rockDark,clamp(k+0.5,0,1)),rk);
+      const snowLine=21+k*4;
+      col.lerp(snow,smooth(snowLine,snowLine+2.5,y)*(1-smooth(0.5,0.75,slope)*0.8));
+      col.lerp(mud,(1-smooth(0.8,2.6,riverDist(x,z)))*0.6*smooth(-12,-4,x));
+    }
+    cols[i*3]=col.r; cols[i*3+1]=col.g; cols[i*3+2]=col.b;
+  }
+  tGeo.setAttribute('color',new THREE.BufferAttribute(cols,3));
+}
+const terrain=new THREE.Mesh(tGeo,new THREE.MeshStandardMaterial({vertexColors:true,map:detailTex,roughness:0.95,metalness:0}));
+terrain.receiveShadow=true; terrain.castShadow=true;
+scene.add(terrain);
+
+/* Cross-section (front cut) */
+const xs=[]; for(let i=0;i<=SX;i++) xs.push(X0+i*(X1-X0)/SX);
+const tops=xs.map(x=>heightAt(x,FRONT_Z));
+const BOTTOM=-22;
+{
+  const layers=[
+    {c:C(0x4a3423), y0:i=>tops[i], y1:i=>tops[i]-1.2},
+    {c:C(0xa4825a), y0:i=>tops[i]-1.2, y1:i=>Math.min(gwTop(xs[i]),tops[i]-1.2)},
+    {c:C(0x4f7fa3), y0:i=>Math.min(gwTop(xs[i]),tops[i]-1.2), y1:i=>Math.min(gwTop(xs[i]),tops[i]-1.2)-GW_THICK},
+    {c:C(0x5f5c59), y0:i=>Math.min(gwTop(xs[i]),tops[i]-1.2)-GW_THICK, y1:()=>BOTTOM}
+  ];
+  const pos=[],cols=[],uvs=[],nor=[],idx=[]; let base=0;
+  const tmp=new THREE.Color();
+  for(const L of layers){
+    for(let i=0;i<xs.length;i++){
+      const a=L.y0(i), b=Math.min(L.y1(i),a);
+      for(const y of [a,b]){
+        pos.push(xs[i],y,FRONT_Z); nor.push(0,0,1); uvs.push(xs[i]*0.11,y*0.11);
+        const v=0.86+0.28*hash(xs[i]*3.1,y*1.7);
+        tmp.copy(L.c).multiplyScalar(v); cols.push(tmp.r,tmp.g,tmp.b);
+      }
+    }
+    for(let i=0;i<xs.length-1;i++){
+      const t0=base+i*2, b0=t0+1, t1=t0+2, b1=t0+3;
+      idx.push(t0,b0,t1, b0,b1,t1);
+    }
+    base+=xs.length*2;
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+  g.setIndex(idx);
+  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,map:grainTex,roughness:1}));
+  m.receiveShadow=true; scene.add(m);
+
+  // Seawater cut face
+  const wp=[],wc=[],wi=[]; const topC=C(0x3a9bd0), botC=C(0x0a2f52);
+  for(let i=0;i<xs.length;i++){
+    const b=Math.min(tops[i],0);
+    wp.push(xs[i],0,FRONT_Z+0.01, xs[i],b,FRONT_Z+0.01);
+    wc.push(topC.r,topC.g,topC.b, botC.r,botC.g,botC.b);
+  }
+  for(let i=0;i<xs.length-1;i++){ const t0=i*2; wi.push(t0,t0+1,t0+2, t0+1,t0+3,t0+2); }
+  const wg=new THREE.BufferGeometry();
+  wg.setAttribute('position',new THREE.Float32BufferAttribute(wp,3));
+  wg.setAttribute('color',new THREE.Float32BufferAttribute(wc,3));
+  wg.setIndex(wi);
+  scene.add(new THREE.Mesh(wg,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0.72,depthWrite:false})));
+
+  // Groundwater table line
+  const lp=[]; for(let i=0;i<xs.length;i++){ if(xs[i]<-30||xs[i]>110) continue; lp.push(V(xs[i],Math.min(gwTop(xs[i]),tops[i]-1.2)+0.03,FRONT_Z+0.05)); }
+  const lg=new THREE.BufferGeometry().setFromPoints(lp);
+  const line=new THREE.Line(lg,new THREE.LineDashedMaterial({color:C(0x7fdcff),dashSize:0.9,gapSize:0.5}));
+  line.computeLineDistances(); scene.add(line);
+}
+
+/* Water shaders */
+const waterNoise=`
+float hsh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float vn(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.0-2.0*f);
+  return mix(mix(hsh(i),hsh(i+vec2(1.0,0.0)),u.x),mix(hsh(i+vec2(0.0,1.0)),hsh(i+vec2(1.0,1.0)),u.x),u.y);}
+`;
+const oceanVS=`
+uniform float uTime; uniform float uAmp;
+varying vec3 vWorld; varying vec3 vN;
+void main(){
+  vec4 wp=modelMatrix*vec4(position,1.0);
+  vec2 p=wp.xz; float h=0.0; vec2 g=vec2(0.0);
+  #define W(d,f,a,s) { float ph=dot(d,p)*f+uTime*s; h+=a*sin(ph); g+=a*f*cos(ph)*d; }
+  W(normalize(vec2(1.0,0.3)),0.16,0.30,1.1)
+  W(normalize(vec2(0.7,-0.8)),0.23,0.18,1.4)
+  W(normalize(vec2(-0.3,1.0)),0.37,0.10,1.9)
+  W(normalize(vec2(0.9,0.6)),0.61,0.05,2.6)
+  wp.y+=h*uAmp; g*=uAmp;
+  vN=normalize(vec3(-g.x,1.0,-g.y)); vWorld=wp.xyz;
+  gl_Position=projectionMatrix*viewMatrix*wp;
+}`;
+const oceanFS=`
+uniform float uTime; uniform vec3 uSunDir; uniform vec3 uDeep; uniform vec3 uShallow; uniform vec3 uSky; uniform vec3 uHorizon;
+uniform vec3 uFogColor; uniform float uFogNear; uniform float uFogFar; uniform float uShoreX; uniform float uShore; uniform float uOpacity; uniform float uRipple;
+varying vec3 vWorld; varying vec3 vN;
+${waterNoise}
+void main(){
+  vec2 p=vWorld.xz; float e=0.15;
+  vec2 q1=p*0.9+vec2(uTime*0.35,uTime*0.2); vec2 q2=p*1.8-vec2(uTime*0.25,-uTime*0.4);
+  float n0=vn(q1)+0.5*vn(q2);
+  float nx=vn(q1+vec2(e,0.0))+0.5*vn(q2+vec2(e,0.0));
+  float nz=vn(q1+vec2(0.0,e))+0.5*vn(q2+vec2(0.0,e));
+  vec3 N=normalize(vN+vec3(-(nx-n0)/e,0.0,-(nz-n0)/e)*uRipple);
+  vec3 Vd=normalize(cameraPosition-vWorld);
+  float fres=mix(0.03,1.0,pow(1.0-max(dot(N,Vd),0.0),4.0));
+  vec3 R=reflect(-Vd,N);
+  vec3 skyc=mix(uHorizon,uSky,clamp(R.y*1.6,0.0,1.0));
+  float sh = uShore>0.5 ? smoothstep(uShoreX-24.0,uShoreX,p.x) : 0.4;
+  vec3 water=mix(uDeep,uShallow,sh);
+  vec3 H=normalize(uSunDir+Vd);
+  float nh=max(dot(N,H),0.0);
+  float spec=pow(nh,260.0)*4.0+pow(nh,40.0)*0.12;
+  float diff=max(dot(N,uSunDir),0.0)*0.3+0.7;
+  vec3 col=mix(water*diff,skyc,fres)+vec3(1.0,0.93,0.8)*spec;
+  if(uShore>0.5){ float foam=smoothstep(uShoreX-5.0,uShoreX+1.5,p.x)*smoothstep(0.55,0.85,vn(p*1.2+uTime*0.3)); col=mix(col,vec3(0.92),foam*0.55); }
+  float fog=smoothstep(uFogNear,uFogFar,length(vWorld-cameraPosition));
+  col=mix(col,uFogColor,fog);
+  gl_FragColor=vec4(col,clamp(uOpacity+fres*0.4,0.0,1.0));
+  #include <tonemapping_fragment>
+  #include <encodings_fragment>
+}`;
+function waterMat(o){
+  return new THREE.ShaderMaterial({
+    transparent:true,
+    uniforms:{uTime:{value:0},uAmp:{value:o.amp},uSunDir:{value:sunDir},uDeep:{value:C(o.deep)},uShallow:{value:C(o.shallow)},
+      uSky:{value:C(0x5a90cf)},uHorizon:{value:C(HORIZON)},uFogColor:{value:C(HORIZON)},uFogNear:{value:FOG_NEAR},uFogFar:{value:FOG_FAR},
+      uShoreX:{value:-20},uShore:{value:o.shore},uOpacity:{value:o.opacity},uRipple:{value:o.ripple}},
+    vertexShader:oceanVS, fragmentShader:oceanFS
+  });
+}
+const oceanGeo=new THREE.PlaneGeometry(440,440,190,190); oceanGeo.rotateX(-Math.PI/2); oceanGeo.translate(-8-220,0,FRONT_Z-220);
+const oceanMat=waterMat({amp:1,deep:0x0b3d63,shallow:0x2a8fa8,shore:1,opacity:0.86,ripple:0.14});
+const ocean=new THREE.Mesh(oceanGeo,oceanMat); scene.add(ocean);
+const lakeGeo=new THREE.CircleGeometry(LAKE.r*1.32,72); lakeGeo.rotateX(-Math.PI/2);
+const lakeMat=waterMat({amp:0,deep:0x174f5e,shallow:0x2e7f86,shore:0,opacity:0.88,ripple:0.09});
+const lake=new THREE.Mesh(lakeGeo,lakeMat); lake.position.set(LAKE.x,LAKE.level,LAKE.z); scene.add(lake);
+
+/* Rivers */
+const riverMat=new THREE.ShaderMaterial({
+  transparent:true, depthWrite:false,
+  uniforms:{uTime:{value:0},uFogColor:{value:C(HORIZON)},uFogNear:{value:FOG_NEAR},uFogFar:{value:FOG_FAR}},
+  vertexShader:`varying vec2 vUv; varying vec3 vWorld; void main(){ vUv=uv; vec4 w=modelMatrix*vec4(position,1.0); vWorld=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+  fragmentShader:`uniform float uTime; uniform vec3 uFogColor; uniform float uFogNear; uniform float uFogFar; varying vec2 vUv; varying vec3 vWorld;
+    ${waterNoise}
+    void main(){ float fl=vUv.y*0.9-uTime*2.4;
+      float n=vn(vec2(vUv.x*5.0,fl*0.6)); float st=smoothstep(0.62,0.92,vn(vec2(vUv.x*9.0,fl*1.4)));
+      vec3 col=mix(vec3(0.03,0.16,0.28),vec3(0.12,0.38,0.55),n)+st*0.45;
+      float edge=smoothstep(0.0,0.22,vUv.x)*smoothstep(1.0,0.78,vUv.x);
+      col=mix(col,uFogColor,smoothstep(uFogNear,uFogFar,length(vWorld-cameraPosition)));
+      gl_FragColor=vec4(col,edge*0.92);
+      #include <tonemapping_fragment>
+      #include <encodings_fragment>
+    }`
+});
+function buildRiver(pts2d,w0,w1,floorY){
+  const curve=new THREE.CatmullRomCurve3(pts2d.map(p=>V(p[0],0,p[1])),false,'centripetal');
+  const N=150, sp=curve.getSpacedPoints(N);
+  let ys=sp.map(p=>heightAt(p.x,p.z)+0.34);
+  ys=ys.map((y,i)=>{ let s=0,c=0; for(let k=-3;k<=3;k++){ const j=clamp(i+k,0,N); s+=ys[j]; c++; } return Math.max(s/c,floorY); });
+  const pos=[],uvs=[],idx=[],centers=[]; let len=0;
+  for(let i=0;i<=N;i++){
+    const p=sp[i], a=sp[Math.max(i-1,0)], b=sp[Math.min(i+1,N)];
+    const tx=b.x-a.x, tz=b.z-a.z, tl=Math.hypot(tx,tz)||1;
+    const px=-tz/tl, pz=tx/tl, w=w0+(w1-w0)*(i/N);
+    if(i>0) len+=sp[i].distanceTo(sp[i-1]);
+    pos.push(p.x+px*w,ys[i],p.z+pz*w, p.x-px*w,ys[i],p.z-pz*w);
+    uvs.push(0,len,1,len);
+    centers.push(V(p.x,ys[i]+0.12,p.z));
+  }
+  for(let i=0;i<N;i++){ const a=i*2; idx.push(a,a+2,a+1, a+1,a+2,a+3); }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+  g.setIndex(idx);
+  const m=new THREE.Mesh(g,riverMat); m.renderOrder=2; scene.add(m);
+  return {centers,len};
+}
+const river1=buildRiver(R1,0.6,1.5,-99);
+const river2=buildRiver(R2,1.7,2.4,0.1);
+function polyAt(pts,t){ const f=clamp(t,0,1)*(pts.length-1); const i=Math.min(Math.floor(f),pts.length-2); return pts[i].clone().lerp(pts[i+1],f-i); }
+
+/* Trees and rocks */
+const trees=[];
+{
+  let tries=0;
+  while(trees.length<400 && tries<30000){
+    tries++;
+    const x=rand(-13,36), z=rand(-62,28);
+    const h=heightAt(x,z); if(h<1.8||h>15.5) continue;
+    if(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.r*1.18) continue;
+    if(riverDist(x,z)<3) continue;
+    const s=Math.abs(heightAt(x+1,z)-h)+Math.abs(heightAt(x,z+1)-h); if(s>1.5) continue;
+    if(fbm(x*0.08+20,z*0.08)<-0.12 && Math.random()<0.75) continue;
+    trees.push({x,z,h,s:rand(0.75,1.35),conifer:h>7?Math.random()<0.85:Math.random()<0.45});
+  }
+  const con=trees.filter(t=>t.conifer), dec=trees.filter(t=>!t.conifer);
+  const trunkG=new THREE.CylinderGeometry(0.16,0.26,1.8,6); trunkG.translate(0,0.9,0);
+  const c1=new THREE.ConeGeometry(1.35,2.9,7); c1.translate(0,2.8,0);
+  const c2=new THREE.ConeGeometry(0.95,2.3,7); c2.translate(0,4.1,0);
+  const crown=new THREE.IcosahedronGeometry(1.45,1); crown.translate(0,3.1,0);
+  const barkM=new THREE.MeshStandardMaterial({color:C(0x5a4030),roughness:1});
+  const leafM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9,flatShading:true});
+  const mk=(geo,mat,list)=>{ const im=new THREE.InstancedMesh(geo,mat,list.length); im.castShadow=true; im.receiveShadow=true; scene.add(im); return im; };
+  const dum=new THREE.Object3D(), col=new THREE.Color();
+  const tr=mk(trunkG,barkM,trees), m1=mk(c1,leafM,con), m2=mk(c2,leafM,con), m3=mk(crown,leafM,dec);
+  trees.forEach((t,i)=>{ dum.position.set(t.x,t.h-0.15,t.z); dum.rotation.set(0,Math.random()*6.3,0); dum.scale.setScalar(t.s); dum.updateMatrix(); tr.setMatrixAt(i,dum.matrix); t.top=V(t.x,t.h+(t.conifer?4.8:4.2)*t.s,t.z); });
+  con.forEach((t,i)=>{ dum.position.set(t.x,t.h-0.15,t.z); dum.rotation.set(0,Math.random()*6.3,0); dum.scale.setScalar(t.s); dum.updateMatrix(); m1.setMatrixAt(i,dum.matrix); m2.setMatrixAt(i,dum.matrix);
+    col.set(0x2c5a2e).offsetHSL(rand(-.02,.02),rand(-.08,.05),rand(-.05,.04)).convertSRGBToLinear(); m1.setColorAt(i,col); m2.setColorAt(i,col); });
+  dec.forEach((t,i)=>{ dum.position.set(t.x,t.h-0.15,t.z); dum.rotation.set(rand(-.1,.1),Math.random()*6.3,0); dum.scale.set(t.s*rand(.9,1.15),t.s*rand(.85,1.1),t.s*rand(.9,1.15)); dum.updateMatrix(); m3.setMatrixAt(i,dum.matrix);
+    col.set(Math.random()<0.2?0x8a9a33:0x4f8a36).offsetHSL(rand(-.03,.03),rand(-.08,.05),rand(-.05,.05)).convertSRGBToLinear(); m3.setColorAt(i,col); });
+  // Rocks
+  const rocks=[]; let rt=0;
+  while(rocks.length<70&&rt<5000){ rt++; const x=rand(26,64), z=rand(-20,28), h=heightAt(x,z); if(h<9||h>30) continue; rocks.push([x,h,z]); }
+  const rm=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),new THREE.MeshStandardMaterial({color:C(0x7d786f),roughness:1,flatShading:true}),rocks.length);
+  rocks.forEach((r,i)=>{ dum.position.set(r[0],r[1]-0.2,r[2]); dum.rotation.set(Math.random()*3,Math.random()*3,0); dum.scale.set(rand(.6,1.6),rand(.4,1),rand(.6,1.4)); dum.updateMatrix(); rm.setMatrixAt(i,dum.matrix); });
+  rm.castShadow=true; rm.receiveShadow=true; scene.add(rm);
+}
+
+/* Clouds */
+const puffGeo=new THREE.IcosahedronGeometry(1,3);
+const cloudMat=new THREE.MeshStandardMaterial({color:C(0xffffff),roughness:1,emissive:C(0xa9bdd0),emissiveIntensity:0.45});
+const cloudDarkMat=new THREE.MeshStandardMaterial({color:C(0xaab4c0),roughness:1,emissive:C(0x6d7a88),emissiveIntensity:0.4});
+function makeCloud(x,y,z,sx,sy,sz,n,dark){
+  const g=new THREE.Group();
+  for(let i=0;i<n;i++){
+    const m=new THREE.Mesh(puffGeo,dark?cloudDarkMat:cloudMat);
+    const px=rand(-1,1)*sx, pz=rand(-1,1)*sz;
+    m.position.set(px,Math.random()*sy*0.7*(1-Math.abs(px)/sx*0.6),pz);
+    const s=rand(0.5,1)*sy*(1.15-Math.abs(px)/sx*0.45);
+    m.scale.set(s*1.25,s*0.85,s*1.05); m.castShadow=true; g.add(m);
+  }
+  g.position.set(x,y,z); g.userData.base=V(x,y,z); g.userData.phase=Math.random()*6; scene.add(g); return g;
+}
+const CLOUD_O=V(-38,24,2), CLOUD_L=V(12,27.5,4), CLOUD_M=V(42,46,4), CLOUD_OR=V(-80,26,-26);
+const cOcean=makeCloud(CLOUD_O.x,CLOUD_O.y,CLOUD_O.z,9,3.3,6,24,false);
+const cLand=makeCloud(CLOUD_L.x,CLOUD_L.y,CLOUD_L.z,9.5,3.6,7,26,true);
+const cMount=makeCloud(CLOUD_M.x,CLOUD_M.y,CLOUD_M.z,11,3.6,8,26,false);
+const cOceanRain=makeCloud(CLOUD_OR.x,CLOUD_OR.y,CLOUD_OR.z,10,3.4,7,22,true);
+const bgClouds=[];
+for(let i=0;i<8;i++) bgClouds.push(makeCloud(rand(-220,140),rand(52,68),rand(-170,-70),rand(12,20),rand(3.5,5),rand(6,10),20,false));
+
+/* Particle systems */
+const partVS=`attribute float aAlpha; attribute float aSize; uniform float uSize; uniform float uScale; uniform float uBoost; varying float vA;
+void main(){ vec4 mv=modelViewMatrix*vec4(position,1.0); gl_Position=projectionMatrix*mv; gl_PointSize=uSize*aSize*uBoost*projectionMatrix[1][1]*uScale/max(-mv.z,0.1); vA=aAlpha; }`;
+const partFS=`uniform vec3 uColor; uniform sampler2D uTex; uniform float uOpacity; varying float vA;
+void main(){ float a=texture2D(uTex,gl_PointCoord).a*vA*uOpacity; if(a<0.01) discard; gl_FragColor=vec4(uColor,a);
+#include <encodings_fragment>
+}`;
+const particleMats=[];
+function makeParticles(n,color,size,additive){
+  const g=new THREE.BufferGeometry();
+  const pos=new Float32Array(n*3), a=new Float32Array(n), s=new Float32Array(n);
+  for(let i=0;i<n;i++){ s[i]=rand(0.6,1.4); }
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  g.setAttribute('aAlpha',new THREE.BufferAttribute(a,1));
+  g.setAttribute('aSize',new THREE.BufferAttribute(s,1));
+  const m=new THREE.ShaderMaterial({uniforms:{uColor:{value:C(color)},uSize:{value:size},uScale:{value:400},uBoost:{value:1},uTex:{value:dotTex},uOpacity:{value:1}},
+    vertexShader:partVS,fragmentShader:partFS,transparent:true,depthWrite:false,blending:additive?THREE.AdditiveBlending:THREE.NormalBlending});
+  particleMats.push(m);
+  const pts=new THREE.Points(g,m); pts.frustumCulled=false; scene.add(pts);
+  return {pts,pos,a,n,g,m,d:{}};
+}
+function flag(ps){ ps.g.attributes.position.needsUpdate=true; ps.g.attributes.aAlpha.needsUpdate=true; }
+
+// Evaporation (ocean + lake)
+const evap=makeParticles(620,0xeaf5ff,1.1,false);
+evap.d.base=[]; evap.d.max=new Float32Array(evap.n); evap.d.sp=new Float32Array(evap.n);
+function spawnEvap(i,randomY){
+  let x,z,lakeP=i<80;
+  if(lakeP){ const a=Math.random()*6.28, r=Math.sqrt(Math.random())*LAKE.r*0.9; x=LAKE.x+Math.cos(a)*r; z=LAKE.z+Math.sin(a)*r; }
+  else { do{ x=rand(-62,-22); z=rand(-14,26); } while(heightAt(x,z)>-0.8); }
+  const y0=lakeP?LAKE.level:0.2;
+  evap.d.base[i]=V(x,y0,z); evap.d.max[i]=lakeP?11:22; evap.d.sp[i]=rand(1.8,3.2);
+  evap.pos[i*3]=x; evap.pos[i*3+1]=y0+(randomY?Math.random()*evap.d.max[i]:0); evap.pos[i*3+2]=z;
+}
+for(let i=0;i<evap.n;i++) spawnEvap(i,true);
+
+// Transpiration
+const transp=makeParticles(420,0xdcf7e4,0.75,false);
+const tSpots=trees.filter(()=>Math.random()<0.6);
+transp.d.src=new Array(transp.n); transp.d.sp=new Float32Array(transp.n);
+function spawnTransp(i,rY){ const t=tSpots[Math.floor(Math.random()*tSpots.length)].top; transp.d.src[i]=t; transp.d.sp[i]=rand(1.4,2.6);
+  transp.pos[i*3]=t.x+rand(-.8,.8); transp.pos[i*3+1]=t.y+(rY?Math.random()*9:0); transp.pos[i*3+2]=t.z+rand(-.8,.8); }
+for(let i=0;i<transp.n;i++) spawnTransp(i,true);
+
+// Snow
+const snowP=makeParticles(760,0xffffff,0.34,false);
+snowP.d.ground=new Float32Array(snowP.n);
+function spawnSnow(i,rY){ const x=CLOUD_M.x+rand(-12,12), z=CLOUD_M.z+rand(-8,8); snowP.d.ground[i]=heightAt(x,z);
+  snowP.pos[i*3]=x; snowP.pos[i*3+1]=rY?rand(snowP.d.ground[i],CLOUD_M.y-1):CLOUD_M.y-1; snowP.pos[i*3+2]=z; snowP.a[i]=0.95; }
+for(let i=0;i<snowP.n;i++) spawnSnow(i,true);
+
+// Infiltration drops (front face)
+const infil=makeParticles(170,0x4db8ff,0.42,true);
+infil.d.bot=new Float32Array(infil.n); infil.d.top=new Float32Array(infil.n);
+function spawnInfil(i,rY){ const x=rand(-14,40); const top=heightAt(x,FRONT_Z)-0.25, bot=Math.min(gwTop(x),top-1.2); infil.d.top[i]=top; infil.d.bot[i]=bot;
+  infil.pos[i*3]=x; infil.pos[i*3+1]=rY?rand(bot,top):top; infil.pos[i*3+2]=FRONT_Z+0.15; }
+for(let i=0;i<infil.n;i++) spawnInfil(i,true);
+
+// Groundwater flow
+const gw=makeParticles(360,0x6fd3ff,0.5,true);
+gw.d.f=new Float32Array(gw.n); gw.d.sp=new Float32Array(gw.n);
+for(let i=0;i<gw.n;i++){ gw.pos[i*3]=rand(-32,70); gw.d.f[i]=rand(0.08,0.92); gw.d.sp[i]=rand(0.9,1.8); gw.pos[i*3+2]=FRONT_Z+0.14; }
+
+// River foam
+const foam=makeParticles(300,0xffffff,0.3,false);
+foam.d.u=new Float32Array(foam.n); foam.d.r=new Uint8Array(foam.n); foam.d.off=new Float32Array(foam.n);
+for(let i=0;i<foam.n;i++){ foam.d.u[i]=Math.random(); foam.d.r[i]=Math.random()<0.6?0:1; foam.d.off[i]=rand(-0.8,0.8); }
+
+// Rain (line streaks)
+function makeRain(n,cx,cz,hx,hz,topY){
+  const pos=new Float32Array(n*6), ground=new Float32Array(n);
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const m=new THREE.LineBasicMaterial({color:C(0xb5d3ec),transparent:true,opacity:0.5,depthWrite:false});
+  const ls=new THREE.LineSegments(g,m); ls.frustumCulled=false; scene.add(ls);
+  const r={pos,ground,n,g,m,cx,cz,hx,hz,topY};
+  r.spawn=(i,rY)=>{ const x=cx+rand(-hx,hx), z=cz+rand(-hz,hz);
+    const inLake=Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.r; ground[i]=Math.max(heightAt(x,z),inLake?LAKE.level:0);
+    const y=rY?rand(ground[i],topY):topY; pos[i*6]=x; pos[i*6+1]=y; pos[i*6+2]=z; pos[i*6+3]=x+0.12; pos[i*6+4]=y-1.3; pos[i*6+5]=z; };
+  for(let i=0;i<n;i++) r.spawn(i,true);
+  return r;
+}
+const rainL=makeRain(950,CLOUD_L.x,CLOUD_L.z,8,6,CLOUD_L.y-0.5);
+const rainO=makeRain(520,CLOUD_OR.x,CLOUD_OR.z,8,6,CLOUD_OR.y-0.5);
+
+/* Highlight ring */
+const ring=new THREE.Sprite(new THREE.SpriteMaterial({map:ringTex,color:C(0xffc94a),transparent:true,depthTest:false,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));
+ring.renderOrder=998; scene.add(ring);
+
+/* Droplet */
+const droplet=new THREE.Group(); droplet.visible=false; droplet.renderOrder=999; scene.add(droplet);
+const dropProfile=[]; for(let i=0;i<=20;i++){ const t=i/20; const a=t*Math.PI; const r=Math.sin(a)*(1-t*0.55)*0.55; dropProfile.push(new THREE.Vector2(Math.max(r,0.001),-0.45+t*1.35)); }
+dropProfile[0].x=0.001; dropProfile[20].x=0.001;
+const dropMat=new THREE.MeshStandardMaterial({color:C(0x2f8fef),roughness:0.08,metalness:0.1,emissive:C(0x0a3f7a),emissiveIntensity:0.6,transparent:true,opacity:0.95,depthTest:false});
+const dropMesh=new THREE.Mesh(new THREE.LatheGeometry(dropProfile,24),dropMat); dropMesh.renderOrder=999; droplet.add(dropMesh);
+const snowMat=new THREE.MeshStandardMaterial({color:0xffffff,emissive:C(0xbfdcff),emissiveIntensity:0.8,depthTest:false});
+const flake=new THREE.Group();
+for(let k=0;k<3;k++){ const b=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.12,0.06),snowMat); b.rotation.z=k*Math.PI/3; b.renderOrder=999; flake.add(b);
+  for(const s of [-1,1]){ const tw=new THREE.Mesh(new THREE.BoxGeometry(0.35,0.08,0.05),snowMat); tw.position.set(s*0.5,0,0); tw.rotation.z=s*0.8; tw.renderOrder=999; b.add(tw); const tw2=tw.clone(); tw2.rotation.z=-s*0.8; b.add(tw2);} }
+flake.visible=false; droplet.add(flake);
+const dropGlowMat=new THREE.SpriteMaterial({map:dotTex,color:C(0x7cc8ff),blending:THREE.AdditiveBlending,depthTest:false,depthWrite:false,transparent:true,opacity:0.9});
+const dropGlow=new THREE.Sprite(dropGlowMat); dropGlow.scale.set(3.6,3.6,1); dropGlow.renderOrder=998; droplet.add(dropGlow);
+const dropLight=new THREE.PointLight(C(0x7cc8ff),1.4,10,2); droplet.add(dropLight);
+const trail=makeParticles(46,0x9fd8ff,0.45,true); trail.m.depthTest=false; trail.pts.renderOrder=997; trail.pts.visible=false;
+const trailHist=[];
+
+/* ============================ Hotspots, labels ============================ */
+const tAnchorZ=-6;
+STEPS[0].anchor=V(-40,5,12);        STEPS[0].view={pos:V(-6,9,54),target:V(-42,10,2)};
+STEPS[1].anchor=V(0,heightAt(0,tAnchorZ)+7.5,tAnchorZ); STEPS[1].view={pos:V(18,18,22),target:V(-2,7,-8)};
+STEPS[2].anchor=V(-38,22.5,2);      STEPS[2].view={pos:V(-8,31,44),target:V(-38,22,2)};
+STEPS[3].anchor=V(13,19.5,4);       STEPS[3].view={pos:V(40,26,54),target:V(18,15,2)};
+const rMid=polyAt(river1.centers,0.45);
+STEPS[4].anchor=rMid.clone().add(V(0,2.2,0)); STEPS[4].view={pos:V(46,30,44),target:V(20,8,6)};
+STEPS[5].anchor=V(6,gwMid(6),FRONT_Z+0.6);  STEPS[5].view={pos:V(4,1,66),target:V(6,-4,FRONT_Z)};
+
+const hotspotLayer=document.getElementById('hotspots');
+STEPS.forEach((s,i)=>{
+  const b=document.createElement('button'); b.className='hotspot'; b.type='button';
+  b.setAttribute('aria-label','Steg '+(i+1)+': '+s.title);
+  b.innerHTML=(i+1)+'<span class="tip">'+s.title+'<small>Klicka för att läsa mer</small></span>';
+  b.addEventListener('click',()=>{ selectStep(i); });
+  b.addEventListener('mouseenter',()=>{ hoverBlip(); });
+  hotspotLayer.appendChild(b); s.el=b;
+});
+const labelLayer=document.getElementById('labels');
+function addLabel(text,pos,cls){ const d=document.createElement('div'); d.className=cls; d.textContent=text; labelLayer.appendChild(d); return {el:d,pos,cls}; }
+const placeLabels=[
+  addLabel('Hav',V(-68,3,8),'place-label'),
+  addLabel('Sjö',V(LAKE.x-2,LAKE.level+1.5,LAKE.z+3),'place-label'),
+  addLabel('Skog',V(-6,heightAt(-6,-28)+8,-28),'place-label'),
+  addLabel('Berg',V(46,heightAt(46,4)+4,4),'place-label'),
+  addLabel('Älv',polyAt(river2.centers,0.5).add(V(0,1.6,1.5)),'place-label'),
+  addLabel('Sol',SUN_POS.clone().add(V(0,-9,0)),'place-label')
+];
+const layerLabels=[
+  addLabel('Jordlager',V(-12,heightAt(-12,FRONT_Z)-0.6,FRONT_Z+0.2),'layer-label'),
+  addLabel('Markvatten (omättad zon)',V(20,(heightAt(20,FRONT_Z)-1.2+gwTop(20))/2,FRONT_Z+0.2),'layer-label'),
+  addLabel('Grundvattenyta',V(52,gwTop(52)+0.5,FRONT_Z+0.2),'layer-label gw'),
+  addLabel('Grundvatten (mättad zon, akvifer)',V(-6,gwMid(-6),FRONT_Z+0.2),'layer-label gw'),
+  addLabel('Berggrund',V(12,-17,FRONT_Z+0.2),'layer-label')
+];
+
+/* ============================ UI ============================ */
+const panel=document.getElementById('panel');
+const stepsOl=document.getElementById('steps');
+STEPS.forEach((s,i)=>{
+  const li=document.createElement('li');
+  const b=document.createElement('button'); b.type='button';
+  b.innerHTML='<span>'+(i+1)+'</span><em class="name" style="font-style:normal">'+s.title+'</em>';
+  b.addEventListener('click',()=>selectStep(i));
+  li.appendChild(b); stepsOl.appendChild(li); s.navEl=b;
+});
+let current=-1;
+const closeIcon='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+function swapPanel(html){ panel.innerHTML=html; panel.classList.remove('hidden','swap'); void panel.offsetWidth; if(!reduceMotion) panel.classList.add('swap'); panel.scrollTop=0; }
+function showWelcome(){
+  swapPanel(`<div class="panel-head"><button class="close" data-act="close" aria-label="Stäng panelen">${closeIcon}</button></div>
+  <h2 class="term">Vattnet är alltid på väg</h2>
+  <p class="lead">Samma vatten har cirkulerat på jorden i miljarder år.</p>
+  <p>Solen får vattnet att avdunsta, vinden bär molnen och tyngdkraften drar tillbaka vattnet till havet. Klicka på de numrerade punkterna i landskapet för att läsa om varje del av kretsloppet.</p>
+  <p>Vill du hellre se allt i ett sammanhang? Starta resan och följ en vattendroppe från havet, upp i molnen, ner på berget och tillbaka igen.</p>
+  <div class="panel-actions"><button class="btn sun" data-act="journey">Starta resan</button><button class="btn" data-act="first">Börja med steg 1</button></div>`);
+}
+function renderStep(i){
+  const s=STEPS[i];
+  swapPanel(`<div class="panel-head"><span class="stepnum">${i+1}</span><span class="of">Steg ${i+1} av ${STEPS.length}</span><button class="close" data-act="close" aria-label="Stäng panelen">${closeIcon}</button></div>
+  <h2 class="term">${s.title}</h2>
+  <p class="lead">${s.lead}</p>
+  <p>${s.text}</p>
+  <h3>Nyckelbegrepp</h3>
+  <dl class="concepts">${s.concepts.map(c=>`<div><dt>${c[0]}</dt><dd>${c[1]}</dd></div>`).join('')}</dl>
+  <div class="fact"><strong>Visste du?</strong>${s.fact}</div>
+  <div class="panel-actions"><button class="btn" data-act="prev"${i===0?' disabled style="opacity:.45;cursor:default"':''}>Föregående</button><button class="btn primary" data-act="next">${i===STEPS.length-1?'Börja om':'Nästa steg'}</button></div>`);
+}
+panel.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]'); if(!b) return;
+  const a=b.dataset.act;
+  if(a==='close'){ if(journey.active) stopJourney(); panel.classList.add('hidden'); }
+  else if(a==='journey') startJourney();
+  else if(a==='first') selectStep(0);
+  else if(a==='prev') selectStep(Math.max(0,current-1));
+  else if(a==='next') selectStep((current+1)%STEPS.length);
+  else if(a==='pause') togglePause();
+  else if(a==='skip') enterStage((journey.i+1)%J.length);
+  else if(a==='stop'){ stopJourney(); flyTo(OVERVIEW.pos,OVERVIEW.target,2); showWelcome(); }
+});
+function markNav(i){
+  STEPS.forEach((s,k)=>{ s.navEl.classList.toggle('active',k===i); s.el.classList.toggle('active',k===i); });
+  if(i>=0) s_scroll(STEPS[i].navEl);
+}
+function s_scroll(el){ try{ el.scrollIntoView({block:'nearest',inline:'nearest',behavior:reduceMotion?'auto':'smooth'}); }catch(e){} }
+
+function flyTo(pos,target,dur){
+  gsap.killTweensOf(camera.position); gsap.killTweensOf(controls.target);
+  controls.enabled=false;
+  const d=reduceMotion?0.01:(dur||2.2);
+  gsap.to(camera.position,{x:pos.x,y:pos.y,z:pos.z,duration:d,ease:'power2.inOut'});
+  gsap.to(controls.target,{x:target.x,y:target.y,z:target.z,duration:d,ease:'power2.inOut',onComplete:()=>{ if(!journey.active) controls.enabled=true; }});
+}
+function selectStep(i){
+  if(journey.active) stopJourney();
+  current=i; markNav(i); renderStep(i);
+  const s=STEPS[i]; flyTo(s.view.pos,s.view.target,2.3);
+  ring.position.copy(s.anchor); ring.material.opacity=0;
+  gsap.to(ring.material,{opacity:0.9,duration:0.6});
+  plop(); hideHint();
+}
+document.getElementById('prev').addEventListener('click',()=>selectStep(current<=0?STEPS.length-1:current-1));
+document.getElementById('next').addEventListener('click',()=>selectStep((current+1)%STEPS.length));
+document.getElementById('btnOverview').addEventListener('click',()=>{ if(journey.active) stopJourney(); current=-1; markNav(-1); gsap.to(ring.material,{opacity:0,duration:.4}); flyTo(OVERVIEW.pos,OVERVIEW.target,2.2); showWelcome(); });
+document.getElementById('btnJourney').addEventListener('click',()=>{ if(journey.active){ stopJourney(); flyTo(OVERVIEW.pos,OVERVIEW.target,2); showWelcome(); } else startJourney(); });
+
+/* Glossary */
+const gloss=document.getElementById('glossary'), gList=document.getElementById('glossList'), gSearch=document.getElementById('glossSearch');
+function renderGloss(q){
+  q=(q||'').trim().toLowerCase();
+  const items=(appLevel===1?GLOSSARY_L1:GLOSSARY).filter(g=>!q||g[0].toLowerCase().includes(q)||g[1].toLowerCase().includes(q));
+  gList.innerHTML=items.length?items.map(g=>`<div><dt>${g[0]}</dt><dd>${g[1]}</dd></div>`).join(''):'<p class="empty">Inga begrepp matchar sökningen. Prova ett annat ord, till exempel moln eller snö.</p>';
+}
+let lastFocus=null;
+function openGloss(){ lastFocus=document.activeElement; gloss.hidden=false; renderGloss(''); gSearch.value=''; setTimeout(()=>gSearch.focus(),50); }
+function closeGloss(){ gloss.hidden=true; if(lastFocus) lastFocus.focus(); }
+document.getElementById('btnGlossary').addEventListener('click',openGloss);
+document.getElementById('closeGloss').addEventListener('click',closeGloss);
+gloss.addEventListener('click',e=>{ if(e.target===gloss) closeGloss(); });
+gSearch.addEventListener('input',()=>renderGloss(gSearch.value));
+function setLevel(n){
+  appLevel=n;
+  const content=n===1?CONTENT_L1:CONTENT_L2;
+  STEPS.forEach((s,i)=>{
+    s.title=content[i].title; s.lead=content[i].lead; s.text=content[i].text;
+    s.concepts=content[i].concepts; s.fact=content[i].fact;
+    s.el.setAttribute('aria-label','Steg '+(i+1)+': '+s.title);
+    s.el.querySelector('.tip').innerHTML=s.title+'<small>Klicka för att läsa mer</small>';
+    s.navEl.querySelector('.name').textContent=s.title;
+  });
+  const btn=document.getElementById('btnLevel'),lbl=document.getElementById('levelLbl');
+  if(n===1){btn.setAttribute('aria-pressed','true');btn.setAttribute('aria-label','Nivå: Åk 4 – klicka för Åk 5–6');lbl.textContent='Åk 4';}
+  else{btn.setAttribute('aria-pressed','false');btn.setAttribute('aria-label','Nivå: Åk 5–6 – klicka för Åk 4');lbl.textContent='Åk 5–6';}
+  if(current>=0) renderStep(current);
+  if(!gloss.hidden) renderGloss(gSearch.value);
+}
+document.getElementById('btnLevel').addEventListener('click',()=>setLevel(appLevel===1?2:1));
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){ if(!gloss.hidden) closeGloss(); else if(!panel.classList.contains('hidden')) panel.classList.add('hidden'); return; }
+  if(!gloss.hidden || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if(e.key==='ArrowRight' && !journey.active) selectStep((current+1)%STEPS.length);
+  if(e.key==='ArrowLeft' && !journey.active) selectStep(current<=0?STEPS.length-1:current-1);
+});
+
+/* Hint */
+const hintEl=document.getElementById('hint');
+function hideHint(){ hintEl.classList.add('gone'); }
+controls.addEventListener('start',()=>{ hideHint(); });
+setTimeout(hideHint,14000);
+
+/* ============================ Audio ============================ */
+let actx=null, master, rainGain, oceanGain, windGain, soundOn=false;
+function initAudio(){
+  const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return false;
+  actx=new AC(); master=actx.createGain(); master.gain.value=0.7; master.connect(actx.destination);
+  const buf=actx.createBuffer(1,actx.sampleRate*3,actx.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+  const brown=actx.createBuffer(1,actx.sampleRate*3,actx.sampleRate), bd=brown.getChannelData(0); let last=0;
+  for(let i=0;i<bd.length;i++){ const w=Math.random()*2-1; last=(last+0.02*w)/1.02; bd[i]=last*3.5; }
+  const src=(b)=>{ const s=actx.createBufferSource(); s.buffer=b; s.loop=true; s.start(); return s; };
+  // Rain
+  const r=src(buf), hp=actx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=1100;
+  const lp=actx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=7500;
+  rainGain=actx.createGain(); rainGain.gain.value=0; r.connect(hp).connect(lp).connect(rainGain).connect(master);
+  // Ocean waves
+  const o=src(brown), olp=actx.createBiquadFilter(); olp.type='lowpass'; olp.frequency.value=650;
+  oceanGain=actx.createGain(); oceanGain.gain.value=0;
+  const swell=actx.createGain(); swell.gain.value=0.6;
+  const lfo=actx.createOscillator(); lfo.frequency.value=0.11; const lfoG=actx.createGain(); lfoG.gain.value=0.4; lfo.connect(lfoG).connect(swell.gain); lfo.start();
+  o.connect(olp).connect(swell).connect(oceanGain).connect(master);
+  // Wind
+  const w=src(buf), bp=actx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=380; bp.Q.value=0.8;
+  windGain=actx.createGain(); windGain.gain.value=0;
+  const lfo2=actx.createOscillator(); lfo2.frequency.value=0.07; const l2=actx.createGain(); l2.gain.value=180; lfo2.connect(l2).connect(bp.frequency); lfo2.start();
+  w.connect(bp).connect(windGain).connect(master);
+  return true;
+}
+function plop(){
+  if(!soundOn||!actx) return;
+  const t=actx.currentTime, o=actx.createOscillator(), g=actx.createGain();
+  o.type='sine'; o.frequency.setValueAtTime(1100,t); o.frequency.exponentialRampToValueAtTime(280,t+0.14);
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.22,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.2);
+  o.connect(g).connect(master); o.start(t); o.stop(t+0.25);
+}
+function hoverBlip(){
+  if(!soundOn||!actx) return;
+  const t=actx.currentTime, o=actx.createOscillator(), g=actx.createGain();
+  o.type='triangle'; o.frequency.value=1500; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.05,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.08);
+  o.connect(g).connect(master); o.start(t); o.stop(t+0.1);
+}
+const btnSound=document.getElementById('btnSound');
+btnSound.addEventListener('click',()=>{
+  if(!actx && !initAudio()) return;
+  soundOn=!soundOn;
+  if(soundOn) actx.resume(); else actx.suspend();
+  btnSound.setAttribute('aria-pressed',String(soundOn));
+  btnSound.setAttribute('aria-label',soundOn?'Stäng av ljud':'Slå på ljud');
+  document.getElementById('soundLbl').textContent=soundOn?'Ljud på':'Ljud av';
+  document.getElementById('soundWaves').setAttribute('opacity',soundOn?'1':'.3');
+  if(soundOn) plop();
+});
+const _tmpA=V(0,0,0);
+function updateAudio(){
+  if(!soundOn||!actx) return;
+  const cp=camera.position, t=actx.currentTime;
+  const dRain=cp.distanceTo(_tmpA.set(CLOUD_L.x,12,CLOUD_L.z));
+  const dOcean=cp.distanceTo(_tmpA.set(-45,0,10));
+  rainGain.gain.setTargetAtTime(0.03+0.3*clamp(1-dRain/90,0,1),t,0.4);
+  oceanGain.gain.setTargetAtTime(0.06+0.35*clamp(1-dOcean/110,0,1),t,0.4);
+  windGain.gain.setTargetAtTime(0.02+0.1*clamp((cp.y-15)/50,0,1),t,0.6);
+}
+
+/* ============================ Journey ============================ */
+const P0=V(-42,0.3,14);
+const cO=CLOUD_O.clone().add(V(0,-0.8,0)), cM=CLOUD_M.clone().add(V(0,-0.8,0));
+const rStart=river1.centers[0].clone();
+const landing=V(rStart.x+2.6,0,rStart.z-1.4); landing.y=heightAt(landing.x,landing.z)+0.4;
+const rEnd=river1.centers[river1.centers.length-1].clone();
+const infCurve=new THREE.CatmullRomCurve3([rEnd, V(7,LAKE.level+0.15,15), V(6,heightAt(6,23)+0.35,23), V(5,heightAt(5,FRONT_Z)+0.35,FRONT_Z+0.5), V(5,heightAt(5,FRONT_Z)-1.4,FRONT_Z+0.5), V(4.5,gwMid(4.5),FRONT_Z+0.5)],false,'centripetal');
+const gwPts=[]; for(let x=4.5;x>=-24;x-=1.5) gwPts.push(V(x,gwMid(x),FRONT_Z+0.5));
+const gwCurve=new THREE.CatmullRomCurve3(gwPts,false,'centripetal');
+const backCurve=new THREE.CatmullRomCurve3([gwPts[gwPts.length-1].clone(), V(-29,-3.8,FRONT_Z+0.5), V(-35,-1.6,23), P0.clone()],false,'centripetal');
+const ease=t=>0.5-0.5*Math.cos(Math.PI*clamp(t,0,1));
+const bez=(a,c,b,t)=>{ const u=1-t; return V(u*u*a.x+2*u*t*c.x+t*t*b.x, u*u*a.y+2*u*t*c.y+t*t*b.y, u*u*a.z+2*u*t*c.z+t*t*b.z); };
+
+const J=[
+  {name:'I havet',form:'liquid',dur:6,step:-1,cam:V(16,9,26),
+   text:'Vår vattendroppe börjar sin resa i havet. Här finns ungefär 97 procent av allt vatten på jorden, och det mesta av det är salt.',
+   path:t=>P0.clone().add(V(Math.sin(t*6.28)*0.6,Math.sin(t*12.56)*0.25,0))},
+  {name:'Avdunstning',form:'vapour',dur:8,step:0,cam:V(22,4,30),
+   text:'Solen värmer havsytan. Droppen får energi, blir osynlig vattenånga och stiger uppåt med den varma luften. Saltet lämnas kvar i havet.',
+   path:t=>{ const e=ease(t); const p=P0.clone().lerp(cO,e); p.x+=Math.sin(t*14)*0.9*(1-e); p.z+=Math.cos(t*11)*0.7*(1-e); return p; }},
+  {name:'Kondensering',form:'cloud',dur:7,step:2,cam:V(14,5,24),
+   text:'Högt upp är luften kall. Vattenångan kyls av och kondenserar runt ett litet saltkorn till en pytteliten molndroppe. Tillsammans med miljarder andra droppar bildar den ett moln.',
+   path:t=>{ const a=t*Math.PI*2; return cO.clone().add(V(Math.sin(a)*3.2,(1-Math.cos(a))*0.6,Math.sin(a*2)*1.6)); }},
+  {name:'Vinden bär molnet',form:'cloud',dur:8,step:2,cam:V(0,10,42),
+   text:'Vinden blåser in över land. När luften tvingas upp längs berget kyls den ännu mer. Molnet växer och dropparna slår ihop sig.',
+   path:t=>bez(cO,V(2,48,0),cM,ease(t))},
+  {name:'Nederbörd som snö',form:'snow',dur:8,step:3,cam:V(-14,6,26),
+   text:'Droppen har blivit för tung för att sväva. Uppe vid bergstoppen är det minusgrader, så den fryser till en iskristall och singlar ner som en snöflinga.',
+   path:t=>{ const e=ease(t); const p=cM.clone().lerp(landing,e); p.x+=Math.sin(t*9)*1.4*(1-e); p.z+=Math.cos(t*7)*0.8*(1-e); return p; }},
+  {name:'Snön smälter',form:'liquid',dur:6,step:4,cam:V(-12,8,20),
+   text:'Snön ligger kvar hela vintern. När våren kommer smälter den, och droppen blir smältvatten som börjar rinna nedför sluttningen.',
+   path:t=>t<0.4?landing.clone():landing.clone().lerp(rStart,ease((t-0.4)/0.6))},
+  {name:'Avrinning',form:'liquid',dur:10,step:4,cam:V(10,13,24),
+   text:'Smältvattnet samlas i en bäck som växer till en älv. Droppen forsar nedför berget som ytvatten och rinner ut i sjön.',
+   path:t=>polyAt(river1.centers,t)},
+  {name:'Infiltration',form:'liquid',dur:9,step:5,cam:V(6,5,22),
+   text:'Vid sjöns strand sipprar droppen ner i marken. På vägen genom jordlagren i den omättade zonen filtreras vattnet och blir renare.',
+   path:t=>infCurve.getPointAt(ease(t))},
+  {name:'Grundvatten',form:'liquid',dur:10,step:5,cam:V(4,3,22),
+   text:'Droppen når grundvattnet, där alla porer är fyllda med vatten. Långsamt, ibland under hundratals år, rör den sig genom akviferen mot havet.',
+   path:t=>gwCurve.getPointAt(t)},
+  {name:'Tillbaka i havet',form:'liquid',dur:8,step:-1,cam:V(10,6,26),
+   text:'Grundvattnet strömmar ut i havet. Droppen är tillbaka där den började, och kretsloppet kan börja om. Samma vatten har cirkulerat på jorden i miljarder år.',
+   path:t=>backCurve.getPointAt(ease(t))}
+];
+const journey={active:false,paused:false,i:0,t:0};
+function setForm(f){
+  const liquid=f==='liquid', snow=f==='snow', vap=f==='vapour', cl=f==='cloud';
+  dropMesh.visible=liquid||cl; flake.visible=snow;
+  dropMat.color.copy(C(cl?0xcbe9ff:0x2f8fef)); dropMat.emissive.copy(C(cl?0x6a9ec4:0x0a3f7a));
+  dropGlowMat.color.copy(C(vap?0xffffff:snow?0xdfefff:0x7cc8ff));
+  dropGlow.scale.setScalar(vap?5.5:3.6); dropGlowMat.opacity=vap?0.75:0.9;
+  trail.m.uniforms.uColor.value.copy(C(vap?0xffffff:snow?0xeaf4ff:0x9fd8ff));
+  gsap.fromTo(droplet.scale,{x:0.3,y:0.3,z:0.3},{x:cl?0.8:1.25,y:cl?0.8:1.25,z:cl?0.8:1.25,duration:0.7,ease:'back.out(2)'});
+}
+function renderJourney(){
+  const s=J[journey.i], F=FORMS[s.form];
+  swapPanel(`<div class="panel-head"><span class="stepnum" style="background:var(--sun);color:#1d1300">${journey.i+1}</span><span class="of">Vattnets resa, del ${journey.i+1} av ${J.length}</span><button class="close" data-act="close" aria-label="Avsluta resan">${closeIcon}</button></div>
+  <h2 class="term">${s.name}</h2>
+  <div class="form-chip"><i style="background:${F.color};box-shadow:0 0 0 1px rgba(0,0,0,.2) inset"></i>Droppens form: ${F.label}</div>
+  <p>${s.text}</p>
+  <div class="progress" aria-hidden="true"><div id="jProg"></div></div>
+  <div class="mini-stages" aria-hidden="true">${J.map((_,k)=>`<span class="${k<journey.i?'done':k===journey.i?'now':''}"></span>`).join('')}</div>
+  <div class="panel-actions"><button class="btn" data-act="pause">${journey.paused?'Fortsätt':'Pausa'}</button><button class="btn" data-act="skip">Nästa del</button><button class="btn primary" data-act="stop">Avsluta resan</button></div>`);
+}
+function enterStage(i){
+  journey.i=i; journey.t=0;
+  setForm(J[i].form); renderJourney();
+  const st=J[i].step; markNav(st);
+  if(st>=0){ ring.position.copy(STEPS[st].anchor); gsap.to(ring.material,{opacity:0.6,duration:0.5}); } else gsap.to(ring.material,{opacity:0,duration:0.5});
+  plop();
+}
+function startJourney(){
+  if(!gloss.hidden) closeGloss();
+  gsap.killTweensOf(camera.position); gsap.killTweensOf(controls.target);
+  journey.active=true; journey.paused=false; controls.enabled=false; current=-1;
+  droplet.visible=true; trail.pts.visible=true; trailHist.length=0;
+  document.body.classList.add('journey-on');
+  document.getElementById('journeyLbl').textContent='Avsluta resan';
+  document.getElementById('journeyIcon').setAttribute('d','M6 6h12v12H6z');
+  enterStage(0); hideHint();
+}
+function stopJourney(){
+  journey.active=false; droplet.visible=false; trail.pts.visible=false;
+  controls.enabled=true; document.body.classList.remove('journey-on');
+  document.getElementById('journeyLbl').textContent='Starta resan';
+  document.getElementById('journeyIcon').setAttribute('d','M7 4v16l13-8z');
+  gsap.to(ring.material,{opacity:0,duration:.4}); markNav(-1);
+}
+function togglePause(){ journey.paused=!journey.paused; const b=panel.querySelector('[data-act="pause"]'); if(b) b.textContent=journey.paused?'Fortsätt':'Pausa'; }
+
+/* ============================ Resize ============================ */
+let W=1,H=1;
+function resize(){
+  W=stageEl.clientWidth||1; H=stageEl.clientHeight||1;
+  renderer.setSize(W,H,false);
+  camera.aspect=W/H; camera.updateProjectionMatrix();
+  const sc=H*renderer.getPixelRatio()/2;
+  particleMats.forEach(m=>m.uniforms.uScale.value=sc);
+}
+new ResizeObserver(resize).observe(stageEl); resize();
+
+/* ============================ Loop ============================ */
+const clock=new THREE.Clock();
+const proj=V(0,0,0), camTarget=V(0,0,0), camDesired=V(0,0,0);
+let frame=0;
+function projectEl(el,pos,minDot){
+  proj.copy(pos).project(camera);
+  if(proj.z>1||proj.z<-1||Math.abs(proj.x)>1.15||Math.abs(proj.y)>1.15){ el.style.display='none'; return false; }
+  el.style.display='';
+  el.style.transform=`translate(${(proj.x*0.5+0.5)*W}px,${(-proj.y*0.5+0.5)*H}px)`;
+  return true;
+}
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),0.05), t=clock.elapsedTime;
+  const act = journey.active ? J[journey.i].step : current;
+
+  oceanMat.uniforms.uTime.value=t; lakeMat.uniforms.uTime.value=t; riverMat.uniforms.uTime.value=t;
+
+  // clouds
+  for(const c of [cOcean,cLand,cMount,cOceanRain]){ const b=c.userData.base; c.position.y=b.y+Math.sin(t*0.4+c.userData.phase)*0.35; c.position.x=b.x+Math.sin(t*0.13+c.userData.phase)*0.8; }
+  const breathe=1+Math.sin(t*0.8)*0.035*(act===2?2:1); cOcean.scale.set(breathe,breathe,breathe);
+  for(const c of bgClouds){ c.position.x+=dt*0.9; if(c.position.x>170) c.position.x=-240; }
+
+  // boosts
+  evap.m.uniforms.uBoost.value=act===0?1.5:1;
+  transp.m.uniforms.uBoost.value=act===1?1.6:1;
+  snowP.m.uniforms.uBoost.value=act===3?1.3:1;
+  foam.m.uniforms.uBoost.value=act===4?1.7:1;
+  gw.m.uniforms.uBoost.value=act===5?1.5:1; infil.m.uniforms.uBoost.value=act===5?1.5:1;
+  rainL.m.opacity=act===3?0.8:0.5;
+
+  // evaporation
+  for(let i=0;i<evap.n;i++){
+    const b=evap.d.base[i], mx=evap.d.max[i];
+    let y=evap.pos[i*3+1]+dt*evap.d.sp[i]; if(y>b.y+mx){ spawnEvap(i,false); continue; }
+    const f=(y-b.y)/mx;
+    evap.pos[i*3+1]=y;
+    if(i>=80){ evap.pos[i*3]+=(CLOUD_O.x-evap.pos[i*3])*dt*0.05*f + Math.sin(t*1.5+i)*dt*0.3; evap.pos[i*3+2]+=(CLOUD_O.z-evap.pos[i*3+2])*dt*0.05*f; }
+    evap.a[i]=Math.pow(Math.sin(Math.PI*f),0.8)*0.42;
+  }
+  flag(evap);
+  // transpiration
+  for(let i=0;i<transp.n;i++){
+    const s=transp.d.src[i]; let y=transp.pos[i*3+1]+dt*transp.d.sp[i];
+    if(y>s.y+9){ spawnTransp(i,false); continue; }
+    transp.pos[i*3+1]=y; transp.pos[i*3]+=Math.sin(t*2+i)*dt*0.25;
+    transp.a[i]=Math.sin(Math.PI*(y-s.y)/9)*0.5;
+  }
+  flag(transp);
+  // snow
+  for(let i=0;i<snowP.n;i++){
+    let y=snowP.pos[i*3+1]-dt*(3.2+(i%5)*0.25);
+    if(y<snowP.d.ground[i]){ spawnSnow(i,false); continue; }
+    snowP.pos[i*3+1]=y; snowP.pos[i*3]+=Math.sin(t*1.3+i)*dt*0.7; snowP.pos[i*3+2]+=Math.cos(t*1.1+i*0.7)*dt*0.5;
+    snowP.a[i]=0.95;
+  }
+  flag(snowP);
+  // infiltration
+  for(let i=0;i<infil.n;i++){
+    let y=infil.pos[i*3+1]-dt*1.1;
+    if(y<infil.d.bot[i]){ spawnInfil(i,false); continue; }
+    infil.pos[i*3+1]=y;
+    const f=(infil.d.top[i]-y)/Math.max(infil.d.top[i]-infil.d.bot[i],0.1);
+    infil.a[i]=Math.sin(Math.PI*clamp(f,0,1))*0.9;
+  }
+  flag(infil);
+  // groundwater
+  for(let i=0;i<gw.n;i++){
+    let x=gw.pos[i*3]-dt*gw.d.sp[i];
+    if(x<-32){ x=rand(40,70); }
+    gw.pos[i*3]=x; gw.pos[i*3+1]=Math.min(gwTop(x),heightAt(x,FRONT_Z)-1.2)-gw.d.f[i]*GW_THICK;
+    gw.a[i]=0.75*smooth(-32,-26,x)*smooth(70,62,x);
+  }
+  flag(gw);
+  // foam
+  for(let i=0;i<foam.n;i++){
+    const r=foam.d.r[i]?river2:river1;
+    let u=foam.d.u[i]+dt*(foam.d.r[i]?3:5)/r.len; if(u>1) u-=1; foam.d.u[i]=u;
+    const p=polyAt(r.centers,u);
+    foam.pos[i*3]=p.x+foam.d.off[i]*0.7; foam.pos[i*3+1]=p.y+0.05; foam.pos[i*3+2]=p.z+foam.d.off[i];
+    foam.a[i]=0.7*smooth(0,0.05,u)*smooth(1,0.92,u);
+  }
+  flag(foam);
+  // rain
+  for(const R of [rainL,rainO]){
+    for(let i=0;i<R.n;i++){
+      const y=R.pos[i*6+1]-dt*36;
+      if(y-1.3<R.ground[i]){ R.spawn(i,false); continue; }
+      R.pos[i*6+1]=y; R.pos[i*6+4]=y-1.3;
+    }
+    R.g.attributes.position.needsUpdate=true;
+  }
+
+  // ring pulse
+  const rs=4+Math.sin(t*3)*0.6; ring.scale.set(rs,rs,1);
+
+  // sun
+  sunGlow.material.rotation=t*0.02;
+
+  // journey
+  if(journey.active){
+    const s=J[journey.i];
+    if(!journey.paused){ journey.t+=dt/s.dur; if(journey.t>=1){ enterStage((journey.i+1)%J.length); } }
+    const cs=J[journey.i];
+    const p=cs.path(clamp(journey.t,0,1));
+    droplet.position.copy(p);
+    if(flake.visible){ flake.rotation.z+=dt*1.5; flake.rotation.y+=dt; }
+    dropMesh.rotation.y+=dt*0.8;
+    if(cs.form==='vapour'){ const pul=5+Math.sin(t*5)*0.8; dropGlow.scale.set(pul,pul,1); }
+    // trail
+    if(frame%2===0){ trailHist.unshift(p.clone()); if(trailHist.length>trail.n) trailHist.pop(); }
+    for(let i=0;i<trail.n;i++){ const q=trailHist[i]; if(q){ trail.pos[i*3]=q.x; trail.pos[i*3+1]=q.y; trail.pos[i*3+2]=q.z; trail.a[i]=(1-i/trail.n)*0.6; } else trail.a[i]=0; }
+    flag(trail);
+    // camera follow
+    camDesired.copy(p).add(cs.cam);
+    const k=1-Math.exp(-dt*1.6), kt=1-Math.exp(-dt*3);
+    camera.position.lerp(camDesired,k);
+    controls.target.lerp(p,kt);
+    camera.lookAt(controls.target);
+    const pr=document.getElementById('jProg'); if(pr) pr.style.width=(clamp(journey.t,0,1)*100).toFixed(1)+'%';
+  } else {
+    controls.update();
+  }
+
+  // DOM overlays
+  STEPS.forEach(s=>projectEl(s.el,s.anchor));
+  const nearFront=camera.position.z>FRONT_Z+6 && camera.position.distanceTo(_tmpA.set(8,-6,FRONT_Z))<95;
+  layerLabels.forEach(l=>{ if(projectEl(l.el,l.pos)) l.el.style.opacity=nearFront?1:0; });
+  placeLabels.forEach(l=>{ if(projectEl(l.el,l.pos)){ const d=camera.position.distanceTo(l.pos); l.el.style.opacity=d<25?0:d>260?0.35:0.85; } });
+
+  if(frame%10===0) updateAudio();
+  renderer.render(scene,camera);
+  frame++;
+  if(frame===2){ loaderEl.classList.add('done'); }
+}
+showWelcome();
+animate();
+})();
+</script>
+</body>
+</html>
