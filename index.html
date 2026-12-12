@@ -123,57 +123,9 @@ main{padding:64px 56px 96px;max-width:1140px;width:100%}
   <main id="main" aria-live="polite"></main>
 </div>
 
+<script src="data.js"></script>
 <script>
 {
-/* =========================================================
-   DATA — lägg till ämnen, kategorier och resurser här.
-   Resurstyper: presentation, arbetsblad, escaperoom, loop,
-   spel, verktyg, visualisering
-   En resurs: { titel, typ, url, beskrivning, bild }
-   bild är valfri, t.ex. 'bilder/decimal-escape.jpg' (16:10).
-   Utan bild visas ett automatiskt omslag.
-   ========================================================= */
-const TYPER = {
-  presentation:'Presentation', arbetsblad:'Arbetsblad', escaperoom:'Escaperoom',
-  loop:'Loop', spel:'Spel', verktyg:'Verktyg', visualisering:'Visualisering'
-};
-
-const AMNEN = [
-  { id:'matematik', namn:'Matematik', kategorier:[
-    { id:'decimaltal', namn:'Decimaltal', resurser:[
-      { titel:'Decimaltal på tallinjen', typ:'visualisering', url:'', beskrivning:'Exempel – byt mot din egen resurs.' },
-      { titel:'Decimal-escape', typ:'escaperoom', url:'', beskrivning:'Exempel – byt mot din egen resurs.' }
-    ]},
-    { id:'brak-och-procent', namn:'Bråk och procent', resurser:[
-      { titel:'Bråk, decimal, procent – loop', typ:'loop', url:'', beskrivning:'Exempel – byt mot din egen resurs.' },
-      { titel:'Procentmemory', typ:'spel', url:'', beskrivning:'Exempel – byt mot din egen resurs.' }
-    ]},
-    { id:'koordinatsystem', namn:'Koordinatsystem', resurser:[
-      { titel:'Sänka skepp i koordinatsystemet', typ:'spel', url:'', beskrivning:'Exempel – byt mot din egen resurs.' }
-    ]}
-  ]},
-  { id:'svenska', namn:'Svenska', kategorier:[] },
-  { id:'engelska', namn:'Engelska', kategorier:[] },
-  { id:'naturvetenskap', namn:'Naturvetenskap', kategorier:[
-    { id:'biologi', namn:'Biologi', resurser:[] },
-    { id:'kemi', namn:'Kemi', resurser:[] },
-    { id:'fysik', namn:'Fysik', resurser:[] }
-  ]},
-  { id:'teknik', namn:'Teknik', kategorier:[] }
-];
-
-/* =========================================================
-   FÖRSLAG FÖR DIG — resurser du vill att eleverna ska gå in på.
-   Ange ämne-id, kategori-id och resursens titel exakt som ovan.
-   Ordningen här är ordningen på startsidan.
-   ========================================================= */
-const FORSLAG = [
-  { amne:'matematik', kategori:'decimaltal', titel:'Decimal-escape' },
-  { amne:'matematik', kategori:'brak-och-procent', titel:'Bråk, decimal, procent – loop' },
-  { amne:'matematik', kategori:'koordinatsystem', titel:'Sänka skepp i koordinatsystemet' }
-];
-
-/* ========================================================= */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const alla = () => AMNEN.flatMap(a => a.kategorier.flatMap(k => k.resurser.map(r => ({...r, amne:a, kat:k}))));
