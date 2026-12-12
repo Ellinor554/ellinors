@@ -120,7 +120,15 @@ var AMNEN = [
       { titel:'Kolets kretslopp', typ:'visualisering',
         url:'resurser/kolets-kretslopp/',
         beskrivning:'Interaktiv visualisering av kolets kretslopp i naturen.',
-        bild:'bilder/kolets-kretslopp.png' }
+        bild:'bilder/kolets-kretslopp.png' },
+      { titel:'Vattendroppen', typ:'visualisering',
+        url:'resurser/vattendroppen/',
+        beskrivning:'Följ en vattendroppes resa genom vattnets kretslopp.',
+        bild:'bilder/vattendroppen.png' },
+      { titel:'Vattnets kretslopp', typ:'visualisering',
+        url:'resurser/vattnets-kretslopp/',
+        beskrivning:'Interaktiv genomgång av vattnets kretslopp.',
+        bild:'bilder/vattnets-kretslopp.png' }
     ]},
     { id:'fysik', namn:'Fysik', resurser:[
       { titel:'Ljudvisualisering', typ:'visualisering',
@@ -131,16 +139,6 @@ var AMNEN = [
         url:'resurser/optiklab/',
         beskrivning:'Experimentera med ljus och optik i ett interaktivt lab.',
         bild:'bilder/optiklab.png' }
-    ]},
-    { id:'kretslopp', namn:'Kretslopp & miljö', resurser:[
-      { titel:'Vattendroppen', typ:'visualisering',
-        url:'resurser/vattendroppen/',
-        beskrivning:'Följ en vattendroppes resa genom vattnets kretslopp.',
-        bild:'bilder/vattendroppen.png' },
-      { titel:'Vattnets kretslopp', typ:'visualisering',
-        url:'resurser/vattnets-kretslopp/',
-        beskrivning:'Interaktiv genomgång av vattnets kretslopp.',
-        bild:'bilder/vattnets-kretslopp.png' }
     ]}
   ]},
   { id:'teknik', namn:'Teknik', kategorier:[
