@@ -108,7 +108,11 @@ var AMNEN = [
       { titel:'Escape from the North Pole', typ:'escaperoom',
         url:'resurser/escape-from-the-north-pole/',
         beskrivning:'Christmas escape room in English – vocabulary, grammar and reading comprehension.',
-        bild:'bilder/escape-from-the-north-pole.png', skyddad:true }
+        bild:'bilder/escape-from-the-north-pole.png', skyddad:true },
+      { titel:'Jack Frost\'s Revenge', typ:'escaperoom', niva:'Svår',
+        url:'resurser/jack-frosts-revenge/',
+        beskrivning:'Svårare julescaperoom på engelska – idiom, läsförståelse och grammatik. 6 dörrar, nivå 2.',
+        bild:'bilder/jack-frosts-revenge.png', skyddad:true }
     ]}
   ]},
   { id:'naturvetenskap', namn:'Naturvetenskap', kategorier:[
