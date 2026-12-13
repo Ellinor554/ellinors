@@ -103,6 +103,12 @@ var AMNEN = [
         url:'resurser/speakup/',
         beskrivning:'Övningar för muntlig kommunikation på engelska.',
         bild:'bilder/speakup.png' }
+    ]},
+    { id:'jul', namn:'Jul & Advent', resurser:[
+      { titel:'Escape from the North Pole', typ:'escaperoom',
+        url:'resurser/escape-from-the-north-pole/',
+        beskrivning:'Christmas escape room in English – vocabulary, grammar and reading comprehension.',
+        bild:'bilder/escape-from-the-north-pole.png', skyddad:true }
     ]}
   ]},
   { id:'naturvetenskap', namn:'Naturvetenskap', kategorier:[
