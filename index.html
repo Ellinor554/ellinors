@@ -338,7 +338,7 @@ const rensaSok = () => {
 };
 window.addEventListener('hashchange', () => { rensaSok(); render(); window.scrollTo(0,0); });
 $('a.logo').addEventListener('click', () => { rensaSok(); render(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) rensaSok(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { rensaSok(); render(); } });
 $('#q').addEventListener('focus', () => { sokFokus = true; clearInterval(bevakare); });
 $('#q').addEventListener('blur',  () => { sokFokus = false; });
 $('#q').addEventListener('input', () => { if (sokFokus) render(); else $('#q').value = ''; });
@@ -365,7 +365,7 @@ $('#main').addEventListener('error', e => {
   img.parentNode.innerHTML = omslag({ typ: '', titel: kort.dataset.titel }).replace('<span></span>', `<span>${esc(kort.dataset.typNamn)}</span>`);
 }, true);
 document.querySelectorAll('.menu').forEach(m => m.addEventListener('click', () => document.activeElement.blur()));
-render();
+rensaSok(); render();
 }
 </script>
 </body>
