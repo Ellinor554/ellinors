@@ -1,0 +1,2364 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Koordinatträning – Interaktiv övning i koordinatsystemet</title>
+  <style>
+    /* ==========================================================================
+       DESIGNVARIABLER – Skandinavisk färgskala i salvia, skiffer-petrol & off-white
+       ========================================================================== */
+    :root {
+      /* Varm off-white & kortytor */
+      --bg-page: #F8F7F2;
+      --bg-card: #FCFBF8;
+      --bg-board: #FFFFFF;
+
+      /* Färgkartans salvia- och skifferskala */
+      --sage-mist: #D9DEC9;     /* Färgprov 1: Mjuka ytor, spår, subtil hover */
+      --sage-light: #C4CBAF;    /* Färgprov 2: Stödlinjer, avdelare, sekundära ramar */
+      --sage-mid: #B4BE99;      /* Färgprov 3: Accentmarkeringar, förlopp, knappkanter */
+      --cypress: #8E997F;       /* Färgprov 4: Rätt-svar-markeringar, projektionslinjer */
+      --cypress-dark: #4E5E46;  /* Mörkare nyans av Färgprov 4 för hög textkontrast */
+      --slate-petrol: #5F7174;  /* Färgprov 5: Primärfärg, topplist, aktiva lägen, axlar, punkt */
+      --slate-hover: #4C5D60;   /* Hover- och kantnyans av Färgprov 5 */
+
+      /* Textfärger anpassade till skifferskalan */
+      --text-main: #263133;
+      --text-secondary: #495759;
+      --text-muted: #667577;
+
+      /* Semantiska tillstånd */
+      --success: #4E5E46;
+      --success-bg: #F2F5EC;
+      --success-border: #B4BE99;
+
+      --warning: #7D6A3B;
+      --warning-bg: #F9F6EC;
+      --warning-border: #D9DEC9;
+
+      --error: #A65D47;
+      --error-bg: #F7ECE8;
+      --error-border: #E2BEB3;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-card: 0 1px 3px rgba(38, 49, 51, 0.05), 0 1px 2px rgba(38, 49, 51, 0.03);
+      --shadow-modal: 0 20px 40px rgba(38, 49, 51, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ==========================================================================
+       TOPPLIST
+       ========================================================================== */
+    header {
+      background: var(--slate-petrol);
+      border-bottom: 1px solid var(--slate-hover);
+      padding: 0.9rem 1.5rem;
+    }
+
+    .header-inner {
+      max-width: 1140px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(252, 251, 248, 0.14);
+      border: 1px solid rgba(217, 222, 201, 0.35);
+      color: #FCFBF8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #FCFBF8;
+      line-height: 1.25;
+    }
+
+    .brand-text p {
+      font-size: 0.82rem;
+      color: var(--sage-mist);
+      line-height: 1.3;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .header-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: inherit;
+      font-size: 0.83rem;
+      font-weight: 500;
+      color: #FCFBF8;
+      background: rgba(252, 251, 248, 0.11);
+      border: 1px solid rgba(217, 222, 201, 0.34);
+      border-radius: var(--radius-sm);
+      padding: 0.45rem 0.8rem;
+      cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .header-btn:hover {
+      background: rgba(252, 251, 248, 0.2);
+      color: #FFFFFF;
+      border-color: rgba(217, 222, 201, 0.55);
+    }
+
+    .header-btn.is-active {
+      background: #FCFBF8;
+      border-color: #FCFBF8;
+      color: var(--text-main);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(38, 49, 51, 0.18);
+    }
+
+    .header-btn.is-active:hover {
+      background: var(--bg-page);
+      border-color: var(--bg-page);
+      color: var(--text-main);
+    }
+
+    .header-btn.active-sound {
+      color: #FCFBF8;
+    }
+
+    /* ==========================================================================
+       HUVUDLAYOUT (Två kolumner: 58% / 42%)
+       ========================================================================== */
+    main {
+      flex: 1;
+      max-width: 1140px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.5rem;
+      display: grid;
+      grid-template-columns: 1.38fr 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--sage-mist);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+    }
+
+    /* ==========================================================================
+       VÄNSTER KOLUMN: KOORDINATSYSTEM
+       ========================================================================== */
+    .board-card {
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .svg-wrapper {
+      width: 100%;
+      max-width: 580px;
+      aspect-ratio: 1 / 1;
+      position: relative;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    svg#coord-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: var(--bg-board);
+      border: 1px solid var(--sage-mist);
+      border-radius: var(--radius-md);
+      touch-action: none;
+      outline: none;
+    }
+
+    svg#coord-svg:focus-visible {
+      border-color: var(--slate-petrol);
+      box-shadow: 0 0 0 3px rgba(95, 113, 116, 0.18);
+    }
+
+    svg#coord-svg.interactive {
+      cursor: crosshair;
+    }
+
+    .board-footer {
+      width: 100%;
+      margin-top: 0.85rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--sage-mist);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .axis-legend {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.9rem;
+      font-weight: 500;
+    }
+
+    /* ==========================================================================
+       HÖGER KOLUMN: TRE VÄLSTRUKTURERADE KORT
+       ========================================================================== */
+    .side-column {
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+    }
+
+    /* 1. Inställningskort */
+    .settings-card {
+      padding: 1.15rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .setting-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .setting-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .segmented {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      background: rgba(217, 222, 201, 0.55);
+      padding: 3px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--sage-light);
+      gap: 2px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.81rem;
+      font-weight: 500;
+      padding: 0.42rem 0.5rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      text-align: center;
+    }
+
+    .segmented button:hover {
+      color: var(--text-main);
+      background: rgba(252, 251, 248, 0.5);
+    }
+
+    .segmented button.active {
+      background: var(--slate-petrol);
+      color: #FCFBF8;
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(38, 49, 51, 0.14);
+    }
+
+    /* 2. Aktiv uppgift */
+    .task-card {
+      padding: 1.35rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .task-status-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .task-status-text {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
+
+    .task-mode-tag {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--slate-petrol);
+      background: rgba(217, 222, 201, 0.55);
+      border: 1px solid var(--sage-light);
+      padding: 0.15rem 0.6rem;
+      border-radius: 99px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      background: var(--sage-mist);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 1rem;
+      display: none;
+    }
+
+    .progress-track.visible {
+      display: block;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--sage-mid);
+      border-radius: 99px;
+      transition: width 0.25s ease;
+      width: 0%;
+    }
+
+    .task-instruction {
+      font-size: 0.96rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.95rem;
+    }
+
+    /* Målkoordinat i läget "Sätta ut" */
+    .target-coord-box {
+      background: var(--bg-page);
+      border: 1px solid var(--sage-mist);
+      border-radius: var(--radius-md);
+      padding: 0.9rem 1rem;
+      text-align: center;
+      margin-bottom: 1.15rem;
+    }
+
+    .target-coord-value {
+      font-size: 1.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: -0.01em;
+    }
+
+    .target-coord-value .point-name {
+      color: var(--slate-petrol);
+    }
+
+    /* Inmatningsfält i läget "Läsa av" */
+    .read-inputs-container {
+      display: none;
+      margin-bottom: 1.15rem;
+      background: var(--bg-page);
+      border: 1px solid var(--sage-mist);
+      border-radius: var(--radius-md);
+      padding: 1rem 0.75rem;
+    }
+
+    .read-inputs-container.visible {
+      display: block;
+    }
+
+    .coord-formula-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .formula-prefix {
+      font-size: 1.55rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      padding-bottom: 0.42rem;
+    }
+
+    .formula-prefix .point-name {
+      color: var(--slate-petrol);
+      font-weight: 700;
+    }
+
+    .formula-comma {
+      font-size: 1.65rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding-bottom: 0.35rem;
+    }
+
+    .axis-input-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .axis-input-label {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg-board);
+      border: 1px solid var(--sage-light);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .stepper:focus-within {
+      border-color: var(--slate-petrol);
+      box-shadow: 0 0 0 3px rgba(95, 113, 116, 0.16);
+    }
+
+    .stepper button {
+      width: 34px;
+      height: 40px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.12s, color 0.12s;
+    }
+
+    .stepper button:hover:not(:disabled) {
+      background: rgba(217, 222, 201, 0.5);
+      color: var(--text-main);
+    }
+
+    .stepper button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .stepper input {
+      width: 50px;
+      height: 40px;
+      border: none;
+      border-left: 1px solid var(--sage-mist);
+      border-right: 1px solid var(--sage-mist);
+      text-align: center;
+      font-family: inherit;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-main);
+      background: var(--bg-board);
+      outline: none;
+      -moz-appearance: textfield;
+    }
+
+    .stepper input::-webkit-outer-spin-button,
+    .stepper input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    /* Knappar i uppgiftskortet */
+    .task-actions {
+      display: flex;
+      gap: 0.65rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 0.68rem 1rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-primary {
+      flex: 1.4;
+      background: var(--slate-petrol);
+      color: #FCFBF8;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--slate-hover);
+    }
+
+    .btn-secondary {
+      flex: 1;
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      border-color: var(--sage-mid);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: rgba(217, 222, 201, 0.45);
+      color: var(--text-main);
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    /* Pedagogisk återkopplingsruta med vänsterställd färgmarkering */
+    .feedback-panel {
+      display: none;
+      margin-top: 1rem;
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--sage-mist);
+      border-left-width: 4px;
+      font-size: 0.88rem;
+      line-height: 1.48;
+    }
+
+    .feedback-panel.visible {
+      display: block;
+      animation: subtleFade 0.18s ease;
+    }
+
+    .feedback-panel.success {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      border-left-color: var(--cypress);
+      color: var(--cypress-dark);
+    }
+
+    .feedback-panel.warning {
+      background: var(--warning-bg);
+      border-color: var(--warning-border);
+      border-left-color: var(--sage-mid);
+      color: var(--text-main);
+    }
+
+    .feedback-panel.error {
+      background: var(--error-bg);
+      border-color: var(--error-border);
+      border-left-color: var(--error);
+      color: #6B3627;
+    }
+
+    .feedback-header {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+
+    .feedback-header svg {
+      flex-shrink: 0;
+    }
+
+    /* 3. Statistikkort (Fyrspaltigt nyckeltalskort) */
+    .stats-card {
+      padding: 1rem 1rem;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.35rem;
+    }
+
+    .metric {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 0.35rem 0.15rem;
+      position: relative;
+    }
+
+    .metric:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      right: -0.175rem;
+      top: 15%;
+      height: 70%;
+      width: 1px;
+      background: var(--sage-light);
+    }
+
+    .metric-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    .metric-label {
+      font-size: 0.74rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-top: 0.2rem;
+    }
+
+    /* ==========================================================================
+       MODAL FÖR AVKLARAD UTMANING (Utan emojis)
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(38, 49, 51, 0.45);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 100;
+    }
+
+    .modal-backdrop.visible {
+      display: flex;
+      animation: subtleFade 0.2s ease;
+    }
+
+    .modal-dialog {
+      background: var(--bg-card);
+      border: 1px solid var(--sage-light);
+      border-radius: var(--radius-lg);
+      max-width: 440px;
+      width: 100%;
+      padding: 1.75rem;
+      box-shadow: var(--shadow-modal);
+    }
+
+    .modal-icon-wrap {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--success-bg);
+      border: 1px solid var(--sage-mid);
+      color: var(--cypress-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1rem;
+    }
+
+    .modal-dialog h2 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 0.35rem;
+    }
+
+    .modal-summary-text {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      margin-bottom: 1.35rem;
+    }
+
+    .modal-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      background: var(--bg-page);
+      border: 1px solid var(--sage-mist);
+      border-radius: var(--radius-md);
+      padding: 0.9rem 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 0.65rem;
+    }
+
+    @keyframes subtleFade {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       RESPONSIV ANPASSNING
+       ========================================================================== */
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+        padding: 1rem;
+        gap: 1rem;
+      }
+
+      .svg-wrapper {
+        max-width: 500px;
+      }
+    }
+
+    @media (max-width: 540px) {
+      header {
+        padding: 0.75rem 1rem;
+      }
+
+      .brand-text p {
+        display: none;
+      }
+
+      .segmented button {
+        font-size: 0.75rem;
+        padding: 0.4rem 0.3rem;
+      }
+
+      .board-footer {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.35rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       TOPPLIST
+       ======================================================================== -->
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="3" x2="12" y2="21"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <polyline points="9 5 12 2 15 5"></polyline>
+            <polyline points="19 9 22 12 19 15"></polyline>
+            <circle cx="16.5" cy="7.5" r="2" fill="currentColor"></circle>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Koordinatträning</h1>
+          <p>Interaktiv övning i koordinatsystemet</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="btn-challenge-toggle" class="header-btn" aria-pressed="false" title="Växla mellan fri övning och en utmaning på 10 uppgifter">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <circle cx="12" cy="12" r="4"></circle>
+          </svg>
+          <span>Utmaning (10)</span>
+        </button>
+
+        <button type="button" id="btn-reset-stats" class="header-btn" title="Nollställ din statistik">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          <span>Nollställ</span>
+        </button>
+
+        <button type="button" id="btn-sound-toggle" class="header-btn active-sound" aria-pressed="true" title="Växla ljudeffekter">
+          <svg id="icon-sound-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="icon-sound-off" style="display:none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="22" y1="9" x2="16" y2="15"></line>
+            <line x1="16" y1="9" x2="22" y2="15"></line>
+          </svg>
+          <span id="sound-status-text">Ljud på</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       HUVUDINNEHÅLL
+       ======================================================================== -->
+  <main>
+    <!-- VÄNSTER KOLUMN (~58%): INTERAKTIVT KOORDINATSYSTEM -->
+    <section class="card board-card" aria-label="Koordinatsystem">
+      <div class="svg-wrapper">
+        <svg id="coord-svg" viewBox="0 0 520 520" tabindex="0" role="application" aria-label="Interaktivt koordinatsystem. Klicka eller använd piltangenter och Enter för att markera en punkt."></svg>
+      </div>
+      <div class="board-footer">
+        <span id="board-hint-caption">Klicka i rutnätet för att markera punkten P.</span>
+        <span class="axis-legend">
+          <span>x: vågrät axel</span>
+          <span>y: lodrät axel</span>
+        </span>
+      </div>
+    </section>
+
+    <!-- HÖGER KOLUMN (~42%): TRE STRUKTURERADE KORT -->
+    <div class="side-column">
+
+      <!-- KORT 1: INSTÄLLNINGAR -->
+      <section class="card settings-card" aria-label="Inställningar">
+        <div class="setting-row">
+          <span class="setting-label">Övningsläge</span>
+          <div class="segmented" role="tablist" aria-label="Övningsläge">
+            <button type="button" class="active" data-mode="place">Sätta ut</button>
+            <button type="button" data-mode="read">Läsa av</button>
+            <button type="button" data-mode="mixed">Blandat</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <span class="setting-label">Nivå</span>
+          <div class="segmented" role="tablist" aria-label="Nivå">
+            <button type="button" data-range="q1">Kvadrant 1 (0–10)</button>
+            <button type="button" class="active" data-range="all5">Alla (−5 till 5)</button>
+            <button type="button" data-range="all10">Alla (−10 till 10)</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- KORT 2: AKTIV UPPGIFT -->
+      <section class="card task-card" aria-label="Aktiv uppgift">
+        <div class="task-status-header">
+          <span id="task-status-text" class="task-status-text tabular">Uppgift 1</span>
+          <span id="task-mode-tag" class="task-mode-tag">Sätta ut punkt</span>
+        </div>
+
+        <div id="challenge-progress-track" class="progress-track" aria-hidden="true">
+          <div id="challenge-progress-fill" class="progress-fill"></div>
+        </div>
+
+        <p id="task-instruction" class="task-instruction">
+          Markera punkten i koordinatsystemet.
+        </p>
+
+        <!-- Målkoordinat (visas i läget Sätta ut) -->
+        <div id="target-coord-box" class="target-coord-box">
+          <div id="target-coord-value" class="target-coord-value tabular">
+            <span class="point-name">P</span> = (3, −2)
+          </div>
+        </div>
+
+        <!-- Koordinatinmatning (visas i läget Läsa av) -->
+        <div id="read-inputs-container" class="read-inputs-container">
+          <div class="coord-formula-row">
+            <span class="formula-prefix"><span class="point-name">P</span> = (</span>
+
+            <div class="axis-input-group">
+              <label for="input-x" class="axis-input-label">x-värde</label>
+              <div class="stepper">
+                <button type="button" data-axis="x" data-delta="-1" aria-label="Minska x-värde">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                </button>
+                <input type="number" id="input-x" class="tabular" inputmode="numeric" placeholder="x" autocomplete="off">
+                <button type="button" data-axis="x" data-delta="1" aria-label="Öka x-värde">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                </button>
+              </div>
+            </div>
+
+            <span class="formula-comma">,</span>
+
+            <div class="axis-input-group">
+              <label for="input-y" class="axis-input-label">y-värde</label>
+              <div class="stepper">
+                <button type="button" data-axis="y" data-delta="-1" aria-label="Minska y-värde">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                </button>
+                <input type="number" id="input-y" class="tabular" inputmode="numeric" placeholder="y" autocomplete="off">
+                <button type="button" data-axis="y" data-delta="1" aria-label="Öka y-värde">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                </button>
+              </div>
+            </div>
+
+            <span class="formula-prefix">)</span>
+          </div>
+        </div>
+
+        <!-- Knapprad -->
+        <div class="task-actions">
+          <button type="button" id="btn-submit" class="btn btn-primary" style="display:none;">
+            Kontrollera svar
+          </button>
+          <button type="button" id="btn-next" class="btn btn-primary" style="display:none;">
+            <span>Nästa uppgift</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </button>
+          <button type="button" id="btn-hint" class="btn btn-secondary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <span id="btn-hint-label">Ledtråd</span>
+          </button>
+          <button type="button" id="btn-skip" class="btn btn-secondary" style="display:none;">
+            Hoppa över uppgift
+          </button>
+        </div>
+
+        <!-- Återkopplingsruta -->
+        <div id="feedback-panel" class="feedback-panel" role="status" aria-live="polite">
+          <div class="feedback-header">
+            <span id="feedback-icon" aria-hidden="true"></span>
+            <span id="feedback-title"></span>
+          </div>
+          <div id="feedback-body"></div>
+        </div>
+      </section>
+
+      <!-- KORT 3: STATISTIK -->
+      <section class="card stats-card" aria-label="Statistik">
+        <div class="metric">
+          <span id="stat-correct" class="metric-value tabular">0</span>
+          <span class="metric-label">Rätt</span>
+        </div>
+        <div class="metric">
+          <span id="stat-attempts" class="metric-value tabular">0</span>
+          <span class="metric-label">Försök</span>
+        </div>
+        <div class="metric">
+          <span id="stat-accuracy" class="metric-value tabular">0 %</span>
+          <span class="metric-label">Träffsäkerhet</span>
+        </div>
+        <div class="metric">
+          <span id="stat-streak" class="metric-value tabular">0</span>
+          <span class="metric-label">Svit</span>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ========================================================================
+       SAMMANFATTNINGSMODAL FÖR UTMANING (10 UPPGIFTER)
+       ======================================================================== -->
+  <div id="challenge-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-heading">
+    <div class="modal-dialog">
+      <div class="modal-icon-wrap" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+          <polyline points="22 4 12 14.01 9 11.01"></polyline>
+        </svg>
+      </div>
+      <h2 id="modal-heading">Utmaningen slutförd</h2>
+      <p id="modal-summary-text" class="modal-summary-text">
+        Sammanställning av dina tio uppgifter i koordinatsystemet.
+      </p>
+
+      <div class="modal-metrics">
+        <div class="metric">
+          <span id="modal-score" class="metric-value tabular">0 / 10</span>
+          <span class="metric-label">Poäng</span>
+        </div>
+        <div class="metric">
+          <span id="modal-accuracy" class="metric-value tabular">0 %</span>
+          <span class="metric-label">Träffsäkerhet</span>
+        </div>
+        <div class="metric">
+          <span id="modal-best-streak" class="metric-value tabular">0</span>
+          <span class="metric-label">Längsta svit</span>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="btn-modal-new" class="btn btn-primary">Starta ny omgång</button>
+        <button type="button" id="btn-modal-free" class="btn btn-secondary">Till fri övning</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       APPLIKATIONSLOGIK
+       ======================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ======================================================================
+         1. KONSTANTER & TILLSTÅND
+         ====================================================================== */
+      const RANGES = {
+        q1:    { minX: 0,   maxX: 10, minY: 0,   maxY: 10 },
+        all5:  { minX: -5,  maxX: 5,  minY: -5,  maxY: 5  },
+        all10: { minX: -10, maxX: 10, minY: -10, maxY: 10 }
+      };
+
+      const SVG_SIZE = 520;
+      const PADDING = 46;
+      const PLOT_SIZE = SVG_SIZE - PADDING * 2;
+      const CHALLENGE_LENGTH = 10;
+
+      // Minimalistiska SVG-ikoner för återkoppling
+      const ICONS = {
+        success: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>',
+        warning: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>',
+        error:   '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>'
+      };
+
+      const state = {
+        mode: 'place',            // 'place' | 'read' | 'mixed'
+        currentTaskType: 'place', // 'place' | 'read'
+        rangeKey: 'all5',         // 'q1' | 'all5' | 'all10'
+        sessionType: 'free',      // 'free' | 'challenge'
+        soundEnabled: true,
+
+        freeTaskCount: 0,
+        target: { x: 0, y: 0 },
+        lastTarget: null,
+        solved: false,
+        taskAttempts: 0,
+        wrongGuess: null,
+        hintStep: 0,              // 0, 1 eller 2
+        hoverCoord: null,
+
+        stats: {
+          correct: 0,
+          attempts: 0,
+          streak: 0
+        },
+
+        challenge: {
+          index: 0,
+          correct: 0,
+          streak: 0,
+          bestStreak: 0
+        }
+      };
+
+      /* ======================================================================
+         2. DOM-ELEMENT
+         ====================================================================== */
+      const svg = document.getElementById('coord-svg');
+      const boardHintCaption = document.getElementById('board-hint-caption');
+
+      const btnResetStats = document.getElementById('btn-reset-stats');
+      const btnChallengeToggle = document.getElementById('btn-challenge-toggle');
+      const btnSoundToggle = document.getElementById('btn-sound-toggle');
+      const iconSoundOn = document.getElementById('icon-sound-on');
+      const iconSoundOff = document.getElementById('icon-sound-off');
+      const soundStatusText = document.getElementById('sound-status-text');
+
+      const modeButtons = document.querySelectorAll('[data-mode]');
+      const rangeButtons = document.querySelectorAll('[data-range]');
+
+      const taskStatusText = document.getElementById('task-status-text');
+      const taskModeTag = document.getElementById('task-mode-tag');
+      const challengeProgressTrack = document.getElementById('challenge-progress-track');
+      const challengeProgressFill = document.getElementById('challenge-progress-fill');
+      const taskInstruction = document.getElementById('task-instruction');
+
+      const targetCoordBox = document.getElementById('target-coord-box');
+      const targetCoordValue = document.getElementById('target-coord-value');
+
+      const readInputsContainer = document.getElementById('read-inputs-container');
+      const inputX = document.getElementById('input-x');
+      const inputY = document.getElementById('input-y');
+
+      const btnSubmit = document.getElementById('btn-submit');
+      const btnNext = document.getElementById('btn-next');
+      const btnHint = document.getElementById('btn-hint');
+      const btnHintLabel = document.getElementById('btn-hint-label');
+      const btnSkip = document.getElementById('btn-skip');
+
+      const feedbackPanel = document.getElementById('feedback-panel');
+      const feedbackIcon = document.getElementById('feedback-icon');
+      const feedbackTitle = document.getElementById('feedback-title');
+      const feedbackBody = document.getElementById('feedback-body');
+
+      const statCorrect = document.getElementById('stat-correct');
+      const statAttempts = document.getElementById('stat-attempts');
+      const statAccuracy = document.getElementById('stat-accuracy');
+      const statStreak = document.getElementById('stat-streak');
+
+      const challengeModal = document.getElementById('challenge-modal');
+      const modalSummaryText = document.getElementById('modal-summary-text');
+      const modalScore = document.getElementById('modal-score');
+      const modalAccuracy = document.getElementById('modal-accuracy');
+      const modalBestStreak = document.getElementById('modal-best-streak');
+      const btnModalNew = document.getElementById('btn-modal-new');
+      const btnModalFree = document.getElementById('btn-modal-free');
+
+      /* ======================================================================
+         3. DISKRET WEB AUDIO (Inga externa ljudfiler)
+         ====================================================================== */
+      let audioCtx = null;
+
+      function ensureAudioContext() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, duration, type = 'sine', peak = 0.08, delay = 0) {
+        if (!state.soundEnabled) return;
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+
+        try {
+          const start = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, start);
+
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(peak, start + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(start);
+          osc.stop(start + duration + 0.02);
+        } catch (e) {
+          // Tyst fallback om ljud blockeras
+        }
+      }
+
+      function soundCorrect() {
+        playTone(587.33, 0.13, 'sine', 0.075, 0);     // D5
+        playTone(880.00, 0.20, 'sine', 0.075, 0.08);  // A5
+      }
+
+      function soundWrong() {
+        playTone(246.94, 0.15, 'triangle', 0.07, 0);    // B3
+        playTone(220.00, 0.22, 'triangle', 0.07, 0.09); // A3
+      }
+
+      function soundHint() {
+        playTone(440.00, 0.10, 'sine', 0.045, 0);
+      }
+
+      function soundComplete() {
+        playTone(523.25, 0.12, 'sine', 0.075, 0);
+        playTone(659.25, 0.12, 'sine', 0.075, 0.09);
+        playTone(783.99, 0.14, 'sine', 0.075, 0.18);
+        playTone(1046.50, 0.28, 'sine', 0.085, 0.28);
+      }
+
+      /* ======================================================================
+         4. KOORDINAT- OCH SVG-HJÄLPMEDEL
+         ====================================================================== */
+      function getRange() {
+        return RANGES[state.rangeKey];
+      }
+
+      function fmtNum(n) {
+        return n < 0 ? `−${Math.abs(n)}` : `${n}`;
+      }
+
+      function fmtCoord(x, y) {
+        return `(${fmtNum(x)}, ${fmtNum(y)})`;
+      }
+
+      function coordToSvg(x, y) {
+        const r = getRange();
+        const px = PADDING + ((x - r.minX) / (r.maxX - r.minX)) * PLOT_SIZE;
+        const py = PADDING + ((r.maxY - y) / (r.maxY - r.minY)) * PLOT_SIZE;
+        return { px, py };
+      }
+
+      function svgToCoord(px, py) {
+        const r = getRange();
+        const rawX = r.minX + ((px - PADDING) / PLOT_SIZE) * (r.maxX - r.minX);
+        const rawY = r.maxY - ((py - PADDING) / PLOT_SIZE) * (r.maxY - r.minY);
+        const x = Math.round(rawX);
+        const y = Math.round(rawY);
+
+        if (x < r.minX || x > r.maxX || y < r.minY || y > r.maxY) {
+          return null;
+        }
+        return { x, y };
+      }
+
+      function elSvg(tag, attrs = {}) {
+        const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          el.setAttribute(k, v);
+        }
+        return el;
+      }
+
+      /* ======================================================================
+         5. RITA STATISKT KOORDINATSYSTEM (Rutnät, axlar, pilar, siffror)
+         ====================================================================== */
+      function renderBoard() {
+        const r = getRange();
+        svg.innerHTML = '';
+
+        // Pilspetsdefinitioner
+        const defs = elSvg('defs');
+
+        const axisArrow = elSvg('marker', {
+          id: 'axis-arrow',
+          viewBox: '0 0 10 10',
+          refX: '8.5',
+          refY: '5',
+          markerWidth: '6.5',
+          markerHeight: '6.5',
+          orient: 'auto'
+        });
+        axisArrow.appendChild(elSvg('path', {
+          d: 'M 0 1.2 L 9.5 5 L 0 8.8 z',
+          fill: '#263133'
+        }));
+        defs.appendChild(axisArrow);
+
+        const hintArrow = elSvg('marker', {
+          id: 'hint-arrow',
+          viewBox: '0 0 10 10',
+          refX: '8',
+          refY: '5',
+          markerWidth: '5.5',
+          markerHeight: '5.5',
+          orient: 'auto'
+        });
+        hintArrow.appendChild(elSvg('path', {
+          d: 'M 0 1.2 L 9.5 5 L 0 8.8 z',
+          fill: '#8E997F'
+        }));
+        defs.appendChild(hintArrow);
+
+        svg.appendChild(defs);
+
+        // 1. Rutnät (Färgprov 1 & 2: #D9DEC9 och #C4CBAF)
+        const gridGroup = elSvg('g');
+        for (let x = r.minX; x <= r.maxX; x++) {
+          if (x === 0) continue;
+          const p1 = coordToSvg(x, r.minY);
+          const p2 = coordToSvg(x, r.maxY);
+          const isMajor = (x % 5 === 0);
+          gridGroup.appendChild(elSvg('line', {
+            x1: p1.px, y1: p1.py, x2: p2.px, y2: p2.py,
+            stroke: isMajor ? '#C4CBAF' : '#D9DEC9',
+            'stroke-width': isMajor ? 1.2 : 0.95
+          }));
+        }
+        for (let y = r.minY; y <= r.maxY; y++) {
+          if (y === 0) continue;
+          const p1 = coordToSvg(r.minX, y);
+          const p2 = coordToSvg(r.maxX, y);
+          const isMajor = (y % 5 === 0);
+          gridGroup.appendChild(elSvg('line', {
+            x1: p1.px, y1: p1.py, x2: p2.px, y2: p2.py,
+            stroke: isMajor ? '#C4CBAF' : '#D9DEC9',
+            'stroke-width': isMajor ? 1.2 : 0.95
+          }));
+        }
+        svg.appendChild(gridGroup);
+
+        // 2. Huvudaxlar (Färgprov 5 mörk skiffer: #263133 / #5F7174)
+        const axesGroup = elSvg('g');
+        const origin = coordToSvg(0, 0);
+        const xMinPos = coordToSvg(r.minX, 0);
+        const xMaxPos = coordToSvg(r.maxX, 0);
+        const yMinPos = coordToSvg(0, r.minY);
+        const yMaxPos = coordToSvg(0, r.maxY);
+
+        // x-axel
+        axesGroup.appendChild(elSvg('line', {
+          x1: xMinPos.px,
+          y1: origin.py,
+          x2: xMaxPos.px + 20,
+          y2: origin.py,
+          stroke: '#263133',
+          'stroke-width': 2.2,
+          'marker-end': 'url(#axis-arrow)'
+        }));
+
+        // y-axel
+        axesGroup.appendChild(elSvg('line', {
+          x1: origin.px,
+          y1: yMinPos.py,
+          x2: origin.px,
+          y2: yMaxPos.py - 20,
+          stroke: '#263133',
+          'stroke-width': 2.2,
+          'marker-end': 'url(#axis-arrow)'
+        }));
+
+        // Axelbeteckningar "x" och "y"
+        const xTitle = elSvg('text', {
+          x: xMaxPos.px + 28,
+          y: origin.py + 5,
+          fill: '#263133',
+          'font-size': '16',
+          'font-weight': '700',
+          'font-style': 'italic'
+        });
+        xTitle.textContent = 'x';
+        axesGroup.appendChild(xTitle);
+
+        const yTitle = elSvg('text', {
+          x: origin.px,
+          y: yMaxPos.py - 29,
+          fill: '#263133',
+          'font-size': '16',
+          'font-weight': '700',
+          'font-style': 'italic',
+          'text-anchor': 'middle'
+        });
+        yTitle.textContent = 'y';
+        axesGroup.appendChild(yTitle);
+
+        // 3. Skalstreck och axelvärden
+        const isDense = (r.maxX - r.minX) >= 20;
+        const labelFontSize = isDense ? '10.5' : '12.5';
+
+        for (let x = r.minX; x <= r.maxX; x++) {
+          if (x === 0) continue;
+          const pos = coordToSvg(x, 0);
+          axesGroup.appendChild(elSvg('line', {
+            x1: pos.px, y1: origin.py - 3.5,
+            x2: pos.px, y2: origin.py + 3.5,
+            stroke: '#263133', 'stroke-width': 1.5
+          }));
+
+          const lbl = elSvg('text', {
+            x: pos.px,
+            y: origin.py + (isDense ? 16 : 19),
+            fill: '#495759',
+            'font-size': labelFontSize,
+            'font-weight': '500',
+            'text-anchor': 'middle',
+            style: 'font-variant-numeric: tabular-nums;'
+          });
+          lbl.textContent = fmtNum(x);
+          axesGroup.appendChild(lbl);
+        }
+
+        for (let y = r.minY; y <= r.maxY; y++) {
+          if (y === 0) continue;
+          const pos = coordToSvg(0, y);
+          axesGroup.appendChild(elSvg('line', {
+            x1: origin.px - 3.5, y1: pos.py,
+            x2: origin.px + 3.5, y2: pos.py,
+            stroke: '#263133', 'stroke-width': 1.5
+          }));
+
+          const lbl = elSvg('text', {
+            x: origin.px - (isDense ? 8 : 10),
+            y: pos.py + 4,
+            fill: '#495759',
+            'font-size': labelFontSize,
+            'font-weight': '500',
+            'text-anchor': 'end',
+            style: 'font-variant-numeric: tabular-nums;'
+          });
+          lbl.textContent = fmtNum(y);
+          axesGroup.appendChild(lbl);
+        }
+
+        // Origo "0"
+        const zeroLbl = elSvg('text', {
+          x: origin.px - 9,
+          y: origin.py + 17,
+          fill: '#495759',
+          'font-size': labelFontSize,
+          'font-weight': '600',
+          'text-anchor': 'end'
+        });
+        zeroLbl.textContent = '0';
+        axesGroup.appendChild(zeroLbl);
+
+        svg.appendChild(axesGroup);
+
+        // 4. Dynamiska lager
+        svg.appendChild(elSvg('g', { id: 'layer-projections' }));
+        svg.appendChild(elSvg('g', { id: 'layer-hints' }));
+        svg.appendChild(elSvg('g', { id: 'layer-hover' }));
+        svg.appendChild(elSvg('g', { id: 'layer-points' }));
+
+        renderDynamicLayers();
+      }
+
+      /* ======================================================================
+         6. RITA DYNAMISKA LAGER (Ledtrådar, siktesmarkering, projektionslinjer, punkter)
+         ====================================================================== */
+      function renderDynamicLayers() {
+        const layerProj = document.getElementById('layer-projections');
+        const layerHints = document.getElementById('layer-hints');
+        const layerHover = document.getElementById('layer-hover');
+        const layerPoints = document.getElementById('layer-points');
+
+        if (!layerProj) return;
+        layerProj.innerHTML = '';
+        layerHints.innerHTML = '';
+        layerHover.innerHTML = '';
+        layerPoints.innerHTML = '';
+
+        const targetPos = coordToSvg(state.target.x, state.target.y);
+
+        // A. Pedagogiska ledtrådar utan att avslöja exakta koordinatvärden
+        if (!state.solved && state.hintStep > 0) {
+          const r = getRange();
+          const origin = coordToSvg(0, 0);
+
+          if (state.hintStep === 1) {
+            // Steg 1: Markera origo och axelriktningarna med mjuka salviapilar
+            layerHints.appendChild(elSvg('circle', {
+              cx: origin.px, cy: origin.py, r: 6.5,
+              fill: 'none', stroke: '#8E997F', 'stroke-width': 2
+            }));
+          } else if (state.hintStep >= 2) {
+            // Steg 2: Skugga rätt kvadrant eller axel subtilt i salvia
+            const tx = state.target.x;
+            const ty = state.target.y;
+
+            if (tx !== 0 && ty !== 0) {
+              const qMinX = tx > 0 ? 0 : r.minX;
+              const qMaxX = tx > 0 ? r.maxX : 0;
+              const qMinY = ty > 0 ? 0 : r.minY;
+              const qMaxY = ty > 0 ? r.maxY : 0;
+              const topLeft = coordToSvg(qMinX, qMaxY);
+              const bottomRight = coordToSvg(qMaxX, qMinY);
+
+              layerHints.appendChild(elSvg('rect', {
+                x: topLeft.px,
+                y: topLeft.py,
+                width: bottomRight.px - topLeft.px,
+                height: bottomRight.py - topLeft.py,
+                fill: 'rgba(142, 153, 127, 0.13)',
+                stroke: '#8E997F',
+                'stroke-width': 1.2,
+                'stroke-dasharray': '4 4'
+              }));
+            } else if (tx === 0 && ty !== 0) {
+              const p1 = coordToSvg(0, ty > 0 ? 0 : r.minY);
+              const p2 = coordToSvg(0, ty > 0 ? r.maxY : 0);
+              layerHints.appendChild(elSvg('line', {
+                x1: p1.px, y1: p1.py, x2: p2.px, y2: p2.py,
+                stroke: '#8E997F', 'stroke-width': 5, opacity: '0.45'
+              }));
+            } else if (ty === 0 && tx !== 0) {
+              const p1 = coordToSvg(tx > 0 ? 0 : r.minX, 0);
+              const p2 = coordToSvg(tx > 0 ? r.maxX : 0, 0);
+              layerHints.appendChild(elSvg('line', {
+                x1: p1.px, y1: p1.py, x2: p2.px, y2: p2.py,
+                stroke: '#8E997F', 'stroke-width': 5, opacity: '0.45'
+              }));
+            }
+          }
+        }
+
+        // B. Diskret siktesmarkering i skiffer-petrol (#5F7174) vid hovring/piltangenter
+        if (state.currentTaskType === 'place' && !state.solved && state.hoverCoord) {
+          const h = coordToSvg(state.hoverCoord.x, state.hoverCoord.y);
+          layerHover.appendChild(elSvg('circle', {
+            cx: h.px, cy: h.py, r: 10,
+            fill: 'rgba(95, 113, 116, 0.14)',
+            stroke: '#5F7174',
+            'stroke-width': 1.6
+          }));
+          layerHover.appendChild(elSvg('line', {
+            x1: h.px - 14, y1: h.py, x2: h.px + 14, y2: h.py,
+            stroke: '#5F7174', 'stroke-width': 1.1, opacity: '0.7'
+          }));
+          layerHover.appendChild(elSvg('line', {
+            x1: h.px, y1: h.py - 14, x2: h.px, y2: h.py + 14,
+            stroke: '#5F7174', 'stroke-width': 1.1, opacity: '0.7'
+          }));
+        }
+
+        // C. I läget "Läsa av" visas den aktiva punkten P i skiffer-petrol (#5F7174) innan den är löst
+        if (state.currentTaskType === 'read' && !state.solved) {
+          drawPointMarker(layerPoints, state.target.x, state.target.y, '#5F7174', 'P', false);
+        }
+
+        // D. Vid felaktigt försök i läget "Sätta ut": behåll elevens senaste markering i terrakotta
+        //    med streckad ring, men avslöja ALDRIG den rätta målkoordinaten
+        if (!state.solved && state.wrongGuess && state.currentTaskType === 'place') {
+          const r = getRange();
+          const inBounds = state.wrongGuess.x >= r.minX && state.wrongGuess.x <= r.maxX &&
+                           state.wrongGuess.y >= r.minY && state.wrongGuess.y <= r.maxY;
+          if (inBounds) {
+            const wp = coordToSvg(state.wrongGuess.x, state.wrongGuess.y);
+            layerPoints.appendChild(elSvg('circle', {
+              cx: wp.px,
+              cy: wp.py,
+              r: 13,
+              fill: 'rgba(166, 93, 71, 0.10)',
+              stroke: '#A65D47',
+              'stroke-width': 1.5,
+              'stroke-dasharray': '3 3'
+            }));
+            drawPointMarker(
+              layerPoints,
+              state.wrongGuess.x,
+              state.wrongGuess.y,
+              '#A65D47',
+              `Ditt val ${fmtCoord(state.wrongGuess.x, state.wrongGuess.y)}`,
+              true
+            );
+          }
+        }
+
+        // E. Först när uppgiften är LÖST: rita ut den rätta punkten P i cypress-salvia (#4E5E46)
+        //    tillsammans med streckade projektionslinjer mot axlarna
+        if (state.solved) {
+          drawProjections(layerProj, state.target.x, state.target.y, '#8E997F');
+          drawPointMarker(
+            layerPoints,
+            state.target.x,
+            state.target.y,
+            '#4E5E46',
+            `P ${fmtCoord(state.target.x, state.target.y)}`,
+            false
+          );
+        }
+      }
+
+      function drawProjections(container, x, y, color, subtle = false) {
+        const p = coordToSvg(x, y);
+        const pxAxis = coordToSvg(x, 0);
+        const pyAxis = coordToSvg(0, y);
+
+        container.appendChild(elSvg('line', {
+          x1: p.px, y1: p.py, x2: pxAxis.px, y2: pxAxis.py,
+          stroke: color,
+          'stroke-width': subtle ? 1.5 : 2,
+          'stroke-dasharray': '5 4',
+          opacity: subtle ? '0.55' : '0.85'
+        }));
+        container.appendChild(elSvg('line', {
+          x1: p.px, y1: p.py, x2: pyAxis.px, y2: pyAxis.py,
+          stroke: color,
+          'stroke-width': subtle ? 1.5 : 2,
+          'stroke-dasharray': '5 4',
+          opacity: subtle ? '0.55' : '0.85'
+        }));
+      }
+
+      function drawPointMarker(container, x, y, color, label, preferBelow = false) {
+        const p = coordToSvg(x, y);
+
+        // Vit kontur runt punkten för hög läsbarhet mot rutnätet
+        container.appendChild(elSvg('circle', {
+          cx: p.px, cy: p.py, r: 8.5, fill: '#FFFFFF'
+        }));
+        container.appendChild(elSvg('circle', {
+          cx: p.px, cy: p.py, r: 6, fill: color
+        }));
+
+        if (label) {
+          let offsetY = preferBelow ? 22 : -14;
+          if (p.py < 42) offsetY = 22;
+          if (p.py > SVG_SIZE - 42) offsetY = -14;
+
+          let anchor = 'middle';
+          let offsetX = 0;
+          if (p.px < 75) { anchor = 'start'; offsetX = 10; }
+          if (p.px > SVG_SIZE - 75) { anchor = 'end'; offsetX = -10; }
+
+          const txt = elSvg('text', {
+            x: p.px + offsetX,
+            y: p.py + offsetY,
+            fill: color,
+            'font-size': '12.5',
+            'font-weight': '700',
+            'text-anchor': anchor,
+            stroke: '#FFFFFF',
+            'stroke-width': 4,
+            'paint-order': 'stroke',
+            style: 'font-variant-numeric: tabular-nums;'
+          });
+          txt.textContent = label;
+          container.appendChild(txt);
+        }
+      }
+
+      /* ======================================================================
+         7. UPPGIFTSGENERERING OCH GRÄNSSNITT
+         ====================================================================== */
+      function generateNewTask() {
+        const r = getRange();
+        state.solved = false;
+        state.taskAttempts = 0;
+        state.wrongGuess = null;
+        state.hintStep = 0;
+        state.hoverCoord = null;
+
+        if (state.sessionType === 'free') {
+          state.freeTaskCount++;
+        }
+
+        if (state.mode === 'mixed') {
+          state.currentTaskType = Math.random() < 0.5 ? 'place' : 'read';
+        } else {
+          state.currentTaskType = state.mode;
+        }
+
+        // Slumpa ny koordinat skild från föregående
+        let nx, ny;
+        let attempts = 0;
+        do {
+          nx = Math.floor(Math.random() * (r.maxX - r.minX + 1)) + r.minX;
+          ny = Math.floor(Math.random() * (r.maxY - r.minY + 1)) + r.minY;
+          attempts++;
+        } while (
+          state.lastTarget &&
+          nx === state.lastTarget.x &&
+          ny === state.lastTarget.y &&
+          attempts < 25
+        );
+
+        state.target = { x: nx, y: ny };
+        state.lastTarget = { x: nx, y: ny };
+
+        updateTaskUI();
+        renderDynamicLayers();
+      }
+
+      function updateTaskUI() {
+        hideFeedback();
+        btnNext.style.display = 'none';
+        btnSkip.style.display = 'none';
+        btnHint.style.display = 'inline-flex';
+        btnHint.disabled = false;
+        btnHintLabel.textContent = 'Ledtråd';
+
+        // Statusrad & förloppsindikator
+        if (state.sessionType === 'challenge') {
+          const current = Math.min(state.challenge.index + 1, CHALLENGE_LENGTH);
+          taskStatusText.textContent = `Uppgift ${current} av ${CHALLENGE_LENGTH}`;
+          challengeProgressTrack.classList.add('visible');
+          challengeProgressFill.style.width = `${(state.challenge.index / CHALLENGE_LENGTH) * 100}%`;
+        } else {
+          taskStatusText.textContent = `Uppgift ${state.freeTaskCount}`;
+          challengeProgressTrack.classList.remove('visible');
+        }
+
+        if (state.currentTaskType === 'place') {
+          svg.classList.add('interactive');
+          taskModeTag.textContent = 'Sätta ut punkt';
+          taskInstruction.textContent = 'Markera punkten i koordinatsystemet.';
+          targetCoordBox.style.display = 'block';
+          targetCoordValue.innerHTML = `<span class="point-name">P</span> = ${fmtCoord(state.target.x, state.target.y)}`;
+          readInputsContainer.classList.remove('visible');
+          btnSubmit.style.display = 'none';
+          boardHintCaption.textContent = 'Klicka i rutnätet eller använd piltangenter och Enter för att markera punkten P.';
+        } else {
+          svg.classList.remove('interactive');
+          taskModeTag.textContent = 'Läsa av punkt';
+          taskInstruction.textContent = 'Ange koordinaterna för den markerade punkten P.';
+          targetCoordBox.style.display = 'none';
+          readInputsContainer.classList.add('visible');
+          btnSubmit.style.display = 'inline-flex';
+          boardHintCaption.textContent = 'Läs av x-värdet på den vågräta axeln och y-värdet på den lodräta axeln.';
+
+          inputX.value = '';
+          inputY.value = '';
+          inputX.disabled = false;
+          inputY.disabled = false;
+          document.querySelectorAll('[data-axis]').forEach((b) => { b.disabled = false; });
+
+          if (window.innerWidth > 900) {
+            setTimeout(() => inputX.focus(), 25);
+          }
+        }
+      }
+
+      /* ======================================================================
+         8. SVARSKONTROLL & PEDAGOGISK ÅTERKOPPLING (Utan att avslöja facit vid fel)
+         ====================================================================== */
+      function buildPedagogicalExplanation(ux, uy, tx, ty, isPlaceMode) {
+        const xMatches = (ux === tx);
+        const yMatches = (uy === ty);
+        const isSwapped = (ux === ty && uy === tx);
+        const absXMatches = (Math.abs(ux) === Math.abs(tx));
+        const absYMatches = (Math.abs(uy) === Math.abs(ty));
+        const isSignError = (!isSwapped && absXMatches && absYMatches);
+
+        if (isPlaceMode) {
+          // 1. Förväxlade axlar
+          if (isSwapped) {
+            return {
+              variant: 'warning',
+              title: 'Kontrollera ordningen på x och y',
+              body: `Du markerade ${fmtCoord(ux, uy)}. Kom ihåg att det första talet i parentesen anger läget vågrätt längs x-axeln (åt höger eller vänster) och det andra talet anger läget lodrätt längs y-axeln (uppåt eller nedåt). Klicka på en ny punkt för att försöka igen.`
+            };
+          }
+
+          // 2. Rätt avstånd men fel tecken (+/−)
+          if (isSignError) {
+            const wrongParts = [];
+            if (ux !== tx) {
+              wrongParts.push(tx < 0
+                ? 'x-värdet är negativt och ska ligga till vänster om origo'
+                : 'x-värdet är positivt och ska ligga till höger om origo');
+            }
+            if (uy !== ty) {
+              wrongParts.push(ty < 0
+                ? 'y-värdet är negativt och ska ligga nedanför origo'
+                : 'y-värdet är positivt och ska ligga ovanför origo');
+            }
+            return {
+              variant: 'warning',
+              title: 'Rätt avstånd från origo, men fel riktning',
+              body: `Du har räknat rätt antal steg från origo i ${fmtCoord(ux, uy)}, men tänk på tecknen: ${wrongParts.join(', samt att ')}. Flytta punkten och försök igen.`
+            };
+          }
+
+          // 3. x-koordinaten stämmer, men y-koordinaten är fel
+          if (xMatches && !yMatches) {
+            let yDirection = 'på själva x-axeln eftersom y-värdet är 0';
+            if (ty > 0) yDirection = 'rakt uppåt ovanför x-axeln';
+            if (ty < 0) yDirection = 'rakt nedåt nedanför x-axeln';
+
+            return {
+              variant: 'warning',
+              title: 'x-värdet stämmer – justera höjden (y-värdet)',
+              body: `Din markering ligger rätt i sidled längs x-axeln, men höjden stämmer inte. Behåll läget i sidled och flytta punkten lodrätt (${yDirection}) tills den motsvarar det andra talet i parentesen. Försök igen.`
+            };
+          }
+
+          // 4. y-koordinaten stämmer, men x-koordinaten är fel
+          if (yMatches && !xMatches) {
+            let xDirection = 'på själva y-axeln eftersom x-värdet är 0';
+            if (tx > 0) xDirection = 'åt höger om y-axeln';
+            if (tx < 0) xDirection = 'åt vänster om y-axeln';
+
+            return {
+              variant: 'warning',
+              title: 'y-värdet stämmer – justera läget i sidled (x-värdet)',
+              body: `Din markering ligger på rätt höjd längs y-axeln, men läget i sidled stämmer inte. Behåll höjden och flytta punkten vågrätt (${xDirection}) tills den motsvarar det första talet i parentesen. Försök igen.`
+            };
+          }
+
+          // 5. Både x och y är fel – steg-för-steg-förklaring från origo
+          const step1 = tx === 0
+            ? 'stanna kvar vid 0 i sidled (på y-axeln)'
+            : (tx > 0 ? 'gå åt höger från origo längs den vågräta x-axeln' : 'gå åt vänster från origo längs den vågräta x-axeln');
+          const step2 = ty === 0
+            ? 'stanna kvar på x-axeln'
+            : (ty > 0 ? 'gå sedan rakt uppåt parallellt med y-axeln' : 'gå sedan rakt nedåt parallellt med y-axeln');
+
+          return {
+            variant: 'error',
+            title: 'Inte riktigt rätt placering – försök igen',
+            body: `Du markerade ${fmtCoord(ux, uy)}. Utgå från origo (0, 0): använd det första talet för att ${step1}, och använd sedan det andra talet för att ${step2}. Klicka i rutnätet för att försöka igen.`
+          };
+        } else {
+          // LÄGET "LÄSA AV" (Avslöja aldrig rätt siffror)
+          // 1. Förväxlade axlar
+          if (isSwapped) {
+            return {
+              variant: 'warning',
+              title: 'Kontrollera ordningen på x och y',
+              body: `Du angav ${fmtCoord(ux, uy)}. Man läser alltid av den vågräta x-axeln först (första talet) och den lodräta y-axeln sedan (andra talet). Ändra dina värden och försök igen.`
+            };
+          }
+
+          // 2. Siffrorna stämmer men tecknet (+/−) är fel
+          if (isSignError) {
+            const signHints = [];
+            if (ux !== tx) {
+              signHints.push(tx < 0
+                ? 'punkten ligger till vänster om y-axeln, vilket ger ett negativt x-värde'
+                : 'punkten ligger till höger om y-axeln, vilket ger ett positivt x-värde');
+            }
+            if (uy !== ty) {
+              signHints.push(ty < 0
+                ? 'punkten ligger nedanför x-axeln, vilket ger ett negativt y-värde'
+                : 'punkten ligger ovanför x-axeln, vilket ger ett positivt y-värde');
+            }
+            return {
+              variant: 'warning',
+              title: 'Siffrorna stämmer, men kontrollera tecknen (+ och −)',
+              body: `Avstånden från axlarna är rätt i ${fmtCoord(ux, uy)}, men tänk på att ${signHints.join(' och att ')}. Ändra tecknet och försök igen.`
+            };
+          }
+
+          // 3. x-värdet stämmer men y-värdet är fel
+          if (xMatches && !yMatches) {
+            const ySide = ty === 0
+              ? 'Punkten ligger rakt på den vågräta x-axeln.'
+              : (ty > 0
+                ? 'Eftersom punkten ligger ovanför x-axeln ska y-värdet vara positivt.'
+                : 'Eftersom punkten ligger nedanför x-axeln ska y-värdet vara negativt.');
+            return {
+              variant: 'warning',
+              title: 'x-värdet stämmer – kontrollera y-värdet',
+              body: `Ditt x-värde (${fmtNum(ux)}) är rätt! För att hitta y-värdet följer du rutnätet vågrätt från punkten P in mot den lodräta y-axeln. ${ySide} Ändra y-värdet och försök igen.`
+            };
+          }
+
+          // 4. y-värdet stämmer men x-värdet är fel
+          if (yMatches && !xMatches) {
+            const xSide = tx === 0
+              ? 'Punkten ligger rakt på den lodräta y-axeln.'
+              : (tx > 0
+                ? 'Eftersom punkten ligger till höger om y-axeln ska x-värdet vara positivt.'
+                : 'Eftersom punkten ligger till vänster om y-axeln ska x-värdet vara negativt.');
+            return {
+              variant: 'warning',
+              title: 'y-värdet stämmer – kontrollera x-värdet',
+              body: `Ditt y-värde (${fmtNum(uy)}) är rätt! För att hitta x-värdet följer du rutnätet lodrätt från punkten P rakt ner eller upp till den vågräta x-axeln. ${xSide} Ändra x-värdet och försök igen.`
+            };
+          }
+
+          // 5. Både x och y är fel
+          return {
+            variant: 'error',
+            title: 'Inte riktigt rätt – kontrollera avläsningen',
+            body: `Ditt svar ${fmtCoord(ux, uy)} stämmer inte. Följ rutnätet lodrätt från punkten P till den vågräta x-axeln för att läsa av det första talet, och följ rutnätet vågrätt från punkten P in till den lodräta y-axeln för att läsa av det andra talet. Ändra dina värden och försök igen.`
+          };
+        }
+      }
+
+      function evaluateAnswer(guessX, guessY) {
+        if (state.solved) return;
+
+        state.taskAttempts++;
+        state.stats.attempts++;
+        state.hoverCoord = null;
+
+        const isCorrect = (guessX === state.target.x && guessY === state.target.y);
+
+        if (isCorrect) {
+          state.solved = true;
+          state.wrongGuess = null;
+          state.stats.correct++;
+          state.stats.streak++;
+
+          // Uppdatera utmaningsstatus när uppgiften är avklarad
+          if (state.sessionType === 'challenge') {
+            state.challenge.index++;
+            if (state.taskAttempts === 1) {
+              state.challenge.correct++;
+              state.challenge.streak++;
+              if (state.challenge.streak > state.challenge.bestStreak) {
+                state.challenge.bestStreak = state.challenge.streak;
+              }
+            } else {
+              state.challenge.streak = 0;
+            }
+            challengeProgressFill.style.width = `${(state.challenge.index / CHALLENGE_LENGTH) * 100}%`;
+          }
+
+          updateStatsUI();
+
+          // Lås kontroller och visa knappen för nästa uppgift
+          svg.classList.remove('interactive');
+          inputX.disabled = true;
+          inputY.disabled = true;
+          document.querySelectorAll('[data-axis]').forEach((b) => { b.disabled = true; });
+          btnSubmit.style.display = 'none';
+          btnHint.style.display = 'none';
+          btnSkip.style.display = 'none';
+          btnNext.style.display = 'inline-flex';
+
+          const nextLabel = (state.sessionType === 'challenge' && state.challenge.index >= CHALLENGE_LENGTH)
+            ? 'Visa sammanställning'
+            : 'Nästa uppgift';
+          btnNext.querySelector('span').textContent = nextLabel;
+
+          const successHeading = state.taskAttempts === 1
+            ? `Rätt svar! P = ${fmtCoord(state.target.x, state.target.y)}`
+            : `Rätt på försök ${state.taskAttempts}! P = ${fmtCoord(state.target.x, state.target.y)}`;
+
+          soundCorrect();
+          showFeedback(
+            'success',
+            ICONS.success,
+            successHeading,
+            `Punkten P ligger vid ${fmtNum(state.target.x)} på den vågräta x-axeln och ${fmtNum(state.target.y)} på den lodräta y-axeln.`
+          );
+        } else {
+          // FEL SVAR: Avslöja INTE rätt koordinater, lås INTE uppgiften, låt eleven försöka igen
+          state.stats.streak = 0;
+          if (state.sessionType === 'challenge') {
+            state.challenge.streak = 0;
+          }
+          state.wrongGuess = { x: guessX, y: guessY };
+
+          updateStatsUI();
+          soundWrong();
+
+          const explanation = buildPedagogicalExplanation(
+            guessX,
+            guessY,
+            state.target.x,
+            state.target.y,
+            state.currentTaskType === 'place'
+          );
+
+          showFeedback(
+            explanation.variant,
+            ICONS[explanation.variant],
+            explanation.title,
+            explanation.body
+          );
+
+          // Visa diskret knapp "Hoppa över uppgift" efter minst 3 misslyckade försök
+          if (state.taskAttempts >= 3) {
+            btnSkip.style.display = 'inline-flex';
+          }
+
+          if (state.currentTaskType === 'read' && window.innerWidth > 900) {
+            inputX.focus();
+            inputX.select();
+          }
+        }
+
+        renderDynamicLayers();
+      }
+
+      function skipCurrentTask() {
+        if (state.solved) return;
+        if (state.sessionType === 'challenge') {
+          state.challenge.index++;
+          state.challenge.streak = 0;
+          if (state.challenge.index >= CHALLENGE_LENGTH) {
+            openChallengeSummary();
+            return;
+          }
+        }
+        generateNewTask();
+      }
+
+      /* ======================================================================
+         9. PROGRESSIVA PEDAGOGISKA LEDTRÅDAR (Utan att avslöja exakta tal)
+         ====================================================================== */
+      function showNextHint() {
+        if (state.solved) return;
+        soundHint();
+
+        if (state.hintStep < 2) {
+          state.hintStep++;
+        }
+
+        const tx = state.target.x;
+        const ty = state.target.y;
+
+        if (state.hintStep === 1) {
+          const bodyText = state.currentTaskType === 'place'
+            ? 'Börja alltid i origo (0, 0). Det första talet anger hur långt du ska gå vågrätt längs x-axeln (höger för positiva tal, vänster för negativa), och det andra talet anger hur långt du går lodrätt längs y-axeln (uppåt för positiva, nedåt för negativa).'
+            : 'Läs alltid av i ordningen (x, y): följ först rutnätet lodrätt från punkten P till den vågräta x-axeln för det första talet, och följ sedan rutnätet vågrätt in till den lodräta y-axeln för det andra talet.';
+
+          showFeedback(
+            'warning',
+            ICONS.warning,
+            'Ledtråd – Steg 1 (Axelordning)',
+            bodyText
+          );
+          btnHintLabel.textContent = 'Ledtråd (steg 2)';
+        } else {
+          let regionDesc = '';
+          if (tx === 0 && ty === 0) {
+            regionDesc = 'Punkten ligger precis i origo där x-axeln och y-axeln korsar varandra.';
+          } else if (tx === 0) {
+            regionDesc = ty > 0
+              ? 'Eftersom x-värdet är 0 ligger punkten rakt på den övre delen av y-axeln.'
+              : 'Eftersom x-värdet är 0 ligger punkten rakt på den nedre delen av y-axeln.';
+          } else if (ty === 0) {
+            regionDesc = tx > 0
+              ? 'Eftersom y-värdet är 0 ligger punkten rakt på den högra delen av x-axeln.'
+              : 'Eftersom y-värdet är 0 ligger punkten rakt på den vänstra delen av x-axeln.';
+          } else if (tx > 0 && ty > 0) {
+            regionDesc = 'Både x och y är positiva – punkten finns i den första kvadranten (uppe till höger).';
+          } else if (tx < 0 && ty > 0) {
+            regionDesc = 'x är negativt och y är positivt – punkten finns i den andra kvadranten (uppe till vänster).';
+          } else if (tx < 0 && ty < 0) {
+            regionDesc = 'Både x och y är negativa – punkten finns i den tredje kvadranten (nere till vänster).';
+          } else {
+            regionDesc = 'x är positivt och y är negativt – punkten finns i den fjärde kvadranten (nere till höger).';
+          }
+
+          showFeedback(
+            'warning',
+            ICONS.warning,
+            'Ledtråd – Steg 2 (Område i koordinatsystemet)',
+            `${regionDesc} Det aktuella området har markerats i salviagrönt.`
+          );
+          btnHint.disabled = true;
+        }
+
+        renderDynamicLayers();
+      }
+
+      /* ======================================================================
+         9. LEDTRÅDAR I TVÅ STEG
+         ====================================================================== */
+      function showNextHint() {
+        if (state.answered) return;
+        soundHint();
+
+        if (state.hintStep < 2) {
+          state.hintStep++;
+        }
+
+        const tx = state.target.x;
+        const ty = state.target.y;
+
+        if (state.currentTaskType === 'place') {
+          if (state.hintStep === 1) {
+            let dirX = 'stanna kvar vid 0 på x-axeln';
+            if (tx > 0) dirX = `gå ${tx} steg åt höger längs den vågräta x-axeln`;
+            if (tx < 0) dirX = `gå ${Math.abs(tx)} steg åt vänster längs den vågräta x-axeln`;
+
+            showFeedback(
+              'warning',
+              ICONS.warning,
+              'Ledtråd – Steg 1 (x-axeln)',
+              `Utgå från origo (0, 0) och ${dirX}.`
+            );
+            btnHintLabel.textContent = 'Ledtråd (steg 2)';
+          } else {
+            let dirY = 'stanna kvar på x-axeln eftersom y = 0';
+            if (ty > 0) dirY = `gå därefter ${ty} steg rakt uppåt parallellt med y-axeln`;
+            if (ty < 0) dirY = `gå därefter ${Math.abs(ty)} steg rakt nedåt parallellt med y-axeln`;
+
+            showFeedback(
+              'warning',
+              ICONS.warning,
+              'Ledtråd – Steg 2 (y-axeln)',
+              `Från ${fmtNum(tx)} på x-axeln, ${dirY}. Markera punkten där pilen slutar.`
+            );
+            btnHint.disabled = true;
+          }
+        } else {
+          if (state.hintStep === 1) {
+            showFeedback(
+              'warning',
+              ICONS.warning,
+              'Ledtråd – Steg 1 (x-värdet)',
+              'Följ den streckade lodräta linjen från punkten P ned eller upp till den vågräta x-axeln för att läsa av x-värdet.'
+            );
+            btnHintLabel.textContent = 'Ledtråd (steg 2)';
+          } else {
+            showFeedback(
+              'warning',
+              ICONS.warning,
+              'Ledtråd – Steg 2 (y-värdet)',
+              'Följ den streckade vågräta linjen från punkten P in till den lodräta y-axeln för att läsa av y-värdet.'
+            );
+            btnHint.disabled = true;
+          }
+        }
+
+        renderDynamicLayers();
+      }
+
+      function showFeedback(variant, iconMarkup, title, body) {
+        feedbackPanel.className = `feedback-panel visible ${variant}`;
+        feedbackIcon.innerHTML = iconMarkup;
+        feedbackTitle.textContent = title;
+        feedbackBody.textContent = body;
+      }
+
+      function hideFeedback() {
+        feedbackPanel.className = 'feedback-panel';
+      }
+
+      /* ======================================================================
+         10. STATISTIK & UTMANINGSSAMMANSTÄLLNING
+         ====================================================================== */
+      function updateStatsUI() {
+        statCorrect.textContent = state.stats.correct;
+        statAttempts.textContent = state.stats.attempts;
+        const acc = state.stats.attempts === 0
+          ? 0
+          : Math.round((state.stats.correct / state.stats.attempts) * 100);
+        statAccuracy.textContent = `${acc} %`;
+        statStreak.textContent = state.stats.streak;
+      }
+
+      function startNewChallenge() {
+        state.sessionType = 'challenge';
+        state.challenge = { index: 0, correct: 0, streak: 0, bestStreak: 0 };
+        btnChallengeToggle.classList.add('is-active');
+        btnChallengeToggle.setAttribute('aria-pressed', 'true');
+        challengeModal.classList.remove('visible');
+        generateNewTask();
+      }
+
+      function switchToFreePractice() {
+        state.sessionType = 'free';
+        state.freeTaskCount = 0;
+        btnChallengeToggle.classList.remove('is-active');
+        btnChallengeToggle.setAttribute('aria-pressed', 'false');
+        challengeModal.classList.remove('visible');
+        generateNewTask();
+      }
+
+      function openChallengeSummary() {
+        soundComplete();
+        const score = state.challenge.correct;
+        const acc = Math.round((score / CHALLENGE_LENGTH) * 100);
+
+        modalScore.textContent = `${score} / ${CHALLENGE_LENGTH}`;
+        modalAccuracy.textContent = `${acc} %`;
+        modalBestStreak.textContent = state.challenge.bestStreak;
+
+        if (score === CHALLENGE_LENGTH) {
+          modalSummaryText.textContent = 'Utmärkt resultat. Du löste samtliga tio uppgifter utan misstag.';
+        } else if (score >= 8) {
+          modalSummaryText.textContent = 'Mycket väl genomfört. Du visar säker förståelse för koordinatsystemet.';
+        } else if (score >= 5) {
+          modalSummaryText.textContent = 'Godkänt resultat. Fortsätt öva för att befästa sambandet mellan x- och y-axel.';
+        } else {
+          modalSummaryText.textContent = 'Bra genomförd omgång. Använd gärna steg-för-steg-ledtrådarna i nästa omgång.';
+        }
+
+        challengeModal.classList.add('visible');
+      }
+
+      /* ======================================================================
+         11. HÄNDELSEHANTERARE
+         ====================================================================== */
+      function getSvgPoint(evt) {
+        const rect = svg.getBoundingClientRect();
+        const px = ((evt.clientX - rect.left) / rect.width) * SVG_SIZE;
+        const py = ((evt.clientY - rect.top) / rect.height) * SVG_SIZE;
+        return { px, py };
+      }
+
+      svg.addEventListener('pointermove', (evt) => {
+        if (state.currentTaskType !== 'place' || state.solved) return;
+        const { px, py } = getSvgPoint(evt);
+        const snapped = svgToCoord(px, py);
+
+        const changed = (!snapped && state.hoverCoord) ||
+          (snapped && (!state.hoverCoord || snapped.x !== state.hoverCoord.x || snapped.y !== state.hoverCoord.y));
+
+        if (changed) {
+          state.hoverCoord = snapped;
+          renderDynamicLayers();
+        }
+      });
+
+      svg.addEventListener('pointerleave', () => {
+        if (state.hoverCoord) {
+          state.hoverCoord = null;
+          renderDynamicLayers();
+        }
+      });
+
+      svg.addEventListener('pointerdown', (evt) => {
+        if (state.currentTaskType !== 'place' || state.solved) return;
+        evt.preventDefault();
+        const { px, py } = getSvgPoint(evt);
+        const snapped = svgToCoord(px, py);
+        if (snapped) {
+          evaluateAnswer(snapped.x, snapped.y);
+        }
+      });
+
+      function submitReadAnswer() {
+        if (state.solved || state.currentTaskType !== 'read') return;
+        const rawX = inputX.value.trim();
+        const rawY = inputY.value.trim();
+
+        if (rawX === '' || rawY === '') {
+          showFeedback(
+            'warning',
+            ICONS.warning,
+            'Ofullständig inmatning',
+            'Fyll i både ett x-värde och ett y-värde innan du kontrollerar svaret.'
+          );
+          if (rawX === '') inputX.focus();
+          else inputY.focus();
+          return;
+        }
+
+        const gx = parseInt(rawX, 10);
+        const gy = parseInt(rawY, 10);
+        if (Number.isNaN(gx) || Number.isNaN(gy)) return;
+
+        evaluateAnswer(gx, gy);
+      }
+
+      btnSubmit.addEventListener('click', submitReadAnswer);
+
+      // Integrerade minus/plus-knappar (− / +)
+      document.querySelectorAll('[data-axis]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (state.solved) return;
+          const axis = btn.getAttribute('data-axis');
+          const delta = parseInt(btn.getAttribute('data-delta'), 10);
+          const input = axis === 'x' ? inputX : inputY;
+          const r = getRange();
+          const min = axis === 'x' ? r.minX : r.minY;
+          const max = axis === 'x' ? r.maxX : r.maxY;
+
+          let val = parseInt(input.value, 10);
+          if (Number.isNaN(val)) {
+            val = 0;
+          } else {
+            val = Math.max(min, Math.min(max, val + delta));
+          }
+          input.value = val;
+        });
+      });
+
+      function goNext() {
+        if (state.sessionType === 'challenge' && state.challenge.index >= CHALLENGE_LENGTH) {
+          openChallengeSummary();
+        } else {
+          generateNewTask();
+        }
+      }
+
+      btnNext.addEventListener('click', goNext);
+      btnHint.addEventListener('click', showNextHint);
+      btnSkip.addEventListener('click', skipCurrentTask);
+
+      // Tangentbordsstöd: Piltangenter för att finjustera utsatt punkt, Enter för att bekräfta/gå vidare
+      document.addEventListener('keydown', (evt) => {
+        if (challengeModal.classList.contains('visible')) return;
+
+        // Piltangenter i läget "Sätta ut" flyttar siktet i rutnätet
+        if (
+          state.currentTaskType === 'place' &&
+          !state.solved &&
+          ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(evt.key)
+        ) {
+          evt.preventDefault();
+          const r = getRange();
+          const cur = state.hoverCoord ? { ...state.hoverCoord } : { x: 0, y: 0 };
+
+          if (evt.key === 'ArrowRight') cur.x = Math.min(r.maxX, cur.x + 1);
+          if (evt.key === 'ArrowLeft')  cur.x = Math.max(r.minX, cur.x - 1);
+          if (evt.key === 'ArrowUp')    cur.y = Math.min(r.maxY, cur.y + 1);
+          if (evt.key === 'ArrowDown')  cur.y = Math.max(r.minY, cur.y - 1);
+
+          state.hoverCoord = cur;
+          renderDynamicLayers();
+          return;
+        }
+
+        if (evt.key === 'Enter') {
+          if (state.solved) {
+            evt.preventDefault();
+            goNext();
+          } else if (state.currentTaskType === 'read') {
+            evt.preventDefault();
+            submitReadAnswer();
+          } else if (state.currentTaskType === 'place' && state.hoverCoord) {
+            evt.preventDefault();
+            evaluateAnswer(state.hoverCoord.x, state.hoverCoord.y);
+          }
+        }
+      });
+
+      // Inställningsknappar: Övningsläge
+      modeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          modeButtons.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.mode = btn.getAttribute('data-mode');
+          generateNewTask();
+        });
+      });
+
+      // Inställningsknappar: Nivå / Koordinatområde
+      rangeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          rangeButtons.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.rangeKey = btn.getAttribute('data-range');
+          state.lastTarget = null;
+          renderBoard();
+          generateNewTask();
+        });
+      });
+
+      // Topplistknapp: Växla Utmaning (10 uppgifter)
+      btnChallengeToggle.addEventListener('click', () => {
+        if (state.sessionType === 'challenge') {
+          switchToFreePractice();
+        } else {
+          startNewChallenge();
+        }
+      });
+
+      // Ljudreglage
+      btnSoundToggle.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        btnSoundToggle.classList.toggle('active-sound', state.soundEnabled);
+        btnSoundToggle.setAttribute('aria-pressed', String(state.soundEnabled));
+        iconSoundOn.style.display = state.soundEnabled ? 'inline' : 'none';
+        iconSoundOff.style.display = state.soundEnabled ? 'none' : 'inline';
+        soundStatusText.textContent = state.soundEnabled ? 'Ljud på' : 'Ljud av';
+      });
+
+      // Nollställ statistik
+      btnResetStats.addEventListener('click', () => {
+        state.stats = { correct: 0, attempts: 0, streak: 0 };
+        updateStatsUI();
+      });
+
+      // Modalknappar
+      btnModalNew.addEventListener('click', startNewChallenge);
+      btnModalFree.addEventListener('click', switchToFreePractice);
+
+      /* ======================================================================
+         12. STARTA APPLIKATIONEN
+         ====================================================================== */
+      renderBoard();
+      updateStatsUI();
+      generateNewTask();
+    })();
+  </script>
+</body>
+</html>

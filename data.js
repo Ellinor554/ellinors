@@ -30,7 +30,11 @@ var AMNEN = [
       { titel:'Sänka skepp – Koordinatoperationen', typ:'spel',
         url:'https://ellinor554.github.io/koordinatoperationen/',
         beskrivning:'Öva koordinater i ett sjöslag-spel med algebra och koordinatoperationer.',
-        bild:'bilder/koordinatoperationen.png' }
+        bild:'bilder/koordinatoperationen.png' },
+      { titel:'Koordinatträning', typ:'verktyg',
+        url:'resurser/koordinatraning/',
+        beskrivning:'Interaktiv övning i koordinatsystemet – sätta ut och läsa av punkter på olika nivåer.',
+        bild:'bilder/koordinatraning.png' }
     ]},
     { id:'brak-och-procent', namn:'Bråk och procent', resurser:[
       { titel:'Bråkhoppet', typ:'spel',
