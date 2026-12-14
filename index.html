@@ -62,7 +62,7 @@ h1 i,h2 i{font-style:italic}
     </nav>
     <label class="search">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="q" type="search" placeholder="Sök" aria-label="Sök resurser" autocomplete="off">
+      <input id="q" type="search" placeholder="Sök" aria-label="Sök resurser" autocomplete="new-search">
     </label>
   </div>
 </header>
@@ -321,9 +321,11 @@ const render = () => {
   $('#btn-escape').classList.toggle('on', /^escaperoom/.test(h) && !q);
 };
 
-window.addEventListener('hashchange', () => { $('#q').value = ''; typFilter = 'alla'; render(); window.scrollTo(0,0); });
-$('a.logo').addEventListener('click', () => { $('#q').value = ''; typFilter = 'alla'; });
-$('#q').addEventListener('input', render);
+let ignoreraSok = false;
+const rensaSok = () => { ignoreraSok = true; $('#q').value = ''; typFilter = 'alla'; setTimeout(() => { ignoreraSok = false; }, 2000); };
+window.addEventListener('hashchange', () => { rensaSok(); render(); window.scrollTo(0,0); });
+$('a.logo').addEventListener('click', () => { rensaSok(); });
+$('#q').addEventListener('input', () => { if (!ignoreraSok) render(); });
 $('#main').addEventListener('click', e => {
   const res = e.target.closest('[data-key]');
   if (res) {
