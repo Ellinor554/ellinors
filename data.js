@@ -63,6 +63,10 @@ var AMNEN = [
         bild:'bilder/vinklar.png' }
     ]},
     { id:'traning', namn:'Träning & verktyg', resurser:[
+      { titel:'Räknestjärnan', typ:'verktyg',
+        url:'resurser/raknestjarnan/',
+        beskrivning:'Träna huvudräkning på din egen nivå – addition, subtraktion och multiplikation.',
+        bild:'bilder/raknestjarnan.png' },
       { titel:'Matematik – Träning & Övning', typ:'verktyg',
         url:'https://ellinor554.github.io/matematik/',
         beskrivning:'Interaktiva övningar i matematik.',
