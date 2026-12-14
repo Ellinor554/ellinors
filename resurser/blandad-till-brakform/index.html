@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Blandad form ↔ Bråkform</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg:       #eeeee8;
+      --teal:     #3d7a6a;
+      --blue:     #4a72a8;
+      --amber:    #d97706;
+      --empty:    #c8c6be;
+      --text:     #1e293b;
+      --dim:      #7a8a99;
+      --accent:   #2563eb;
+      --green:    #16a34a;
+      --white:    #ffffff;
+    }
+
+    html, body {
+      width: 100vw; height: 100vh;
+      overflow: hidden;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(rgba(90,130,180,.13) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(90,130,180,.13) 1px, transparent 1px);
+      background-size: 36px 36px;
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+
+    /* ── Stage ── */
+    #stage { width: 100%; height: 100%; position: relative; }
+
+    .seq {
+      position: absolute; inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2vh;
+      padding: 2vh 8vw;
+    }
+    .seq.active { display: flex; }
+
+    /* ── Animerade element ── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    .reveal.on { opacity: 1; transform: translateY(0); }
+
+    /* ── Rubrik ── */
+    .title {
+      font-size: clamp(1.4rem, 2.3vw, 2.4rem);
+      font-weight: 700;
+      color: var(--dim);
+      text-align: center;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    /* ── Stor blandad form ── */
+    .mixed-num {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .whole {
+      font-size: clamp(4rem, 8vw, 7.5rem);
+      font-weight: 900;
+      color: var(--text);
+      line-height: 1;
+    }
+    .frac {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: clamp(2rem, 3.8vw, 3.5rem);
+      font-weight: 900;
+      line-height: 1.15;
+      color: var(--text);
+    }
+
+    /* ── Stor bråkform ── */
+    .big-frac {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: clamp(2.8rem, 5vw, 5rem);
+      font-weight: 900;
+      color: var(--text);
+      line-height: 1.1;
+    }
+
+    .fbar {
+      width: 100%;
+      height: 5px;
+      background: var(--text);
+      margin: 5px 0;
+      border-radius: 2px;
+    }
+
+    /* ── Cirklar ── */
+    .circles-row {
+      display: flex;
+      align-items: center;
+      gap: clamp(14px, 2.6vw, 44px);
+    }
+
+    .circle-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      opacity: 0;
+      transform: scale(0.45);
+      transition:
+        opacity   0.55s cubic-bezier(.34, 1.56, .64, 1),
+        transform 0.55s cubic-bezier(.34, 1.56, .64, 1),
+        filter    0.45s ease;
+    }
+    .circle-group.on { opacity: 1; transform: scale(1); }
+
+    .circle-group svg {
+      display: block;
+      width: clamp(90px, 11vw, 150px);
+      height: auto;
+      filter: drop-shadow(0 5px 14px rgba(0,0,0,.18));
+    }
+
+    /* Glow vid markering */
+    .circle-group.glow-teal  svg { filter: drop-shadow(0 0 16px rgba(61,122,106,.7))  drop-shadow(0 5px 12px rgba(0,0,0,.18)); }
+    .circle-group.glow-blue  svg { filter: drop-shadow(0 0 16px rgba(74,114,168,.75)) drop-shadow(0 5px 12px rgba(0,0,0,.18)); }
+    .circle-group.glow-amber svg { filter: drop-shadow(0 0 16px rgba(217,119,6,.8))  drop-shadow(0 5px 12px rgba(0,0,0,.18)); }
+
+    .op {
+      font-size: clamp(2rem, 3.2vw, 3rem);
+      font-weight: 900;
+      color: var(--dim);
+      margin-top: -14px;
+    }
+
+    /* Pill-label under cirkel */
+    .c-pill {
+      background: var(--white);
+      border: 2px solid #d1cfc7;
+      border-radius: 999px;
+      padding: 4px 18px;
+      font-size: clamp(0.95rem, 1.5vw, 1.45rem);
+      font-weight: 700;
+      color: var(--text);
+      box-shadow: 0 2px 5px rgba(0,0,0,.1);
+    }
+
+    /* ── Steg ── */
+    .steps { display: flex; flex-direction: column; align-items: center; gap: 1.2vh; }
+
+    .step {
+      opacity: 0;
+      transform: translateX(-18px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+      font-size: clamp(1.4rem, 2.4vw, 2.5rem);
+      font-weight: 700;
+      text-align: center;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .step.on { opacity: 1; transform: translateX(0); }
+
+    .step .lbl  { color: var(--dim); font-weight: 500; }
+    .step .calc { color: var(--accent); }
+    .step .ans  {
+      color: var(--amber);
+      font-size: 1.22em;
+      background: rgba(217,119,6,.1);
+      padding: 2px 10px;
+      border-radius: 8px;
+    }
+
+    /* Inlinfraktion i steg */
+    .ifrac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 0.82em;
+      font-weight: 900;
+      color: var(--amber);
+      line-height: 1.1;
+      vertical-align: middle;
+      background: rgba(217,119,6,.1);
+      padding: 3px 10px;
+      border-radius: 8px;
+    }
+    .ifrac .ibar {
+      width: 100%;
+      height: 3px;
+      background: var(--amber);
+      margin: 2px 0;
+      border-radius: 1px;
+    }
+
+    /* ── Svar ── */
+    .result-row {
+      display: flex;
+      align-items: center;
+      gap: clamp(14px, 2.2vw, 30px);
+    }
+    .result-before {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      opacity: 0.4;
+    }
+    .rb-whole { font-size: clamp(2.4rem, 4.5vw, 4.5rem); font-weight: 900; }
+    .rb-frac {
+      display: flex; flex-direction: column; align-items: center;
+      font-size: clamp(1.1rem, 2vw, 2rem);
+      font-weight: 900; line-height: 1.15;
+    }
+    .eq-sign {
+      font-size: clamp(2.4rem, 4.5vw, 4.5rem);
+      font-weight: 900;
+      color: var(--accent);
+    }
+
+    /* Svar bråkform */
+    .answer-frac {
+      display: flex; flex-direction: column; align-items: center;
+      font-size: clamp(2.4rem, 4.5vw, 4.5rem);
+      font-weight: 900;
+      color: var(--green);
+      line-height: 1.15;
+    }
+    .answer-frac .abar {
+      width: 100%; height: 5px;
+      background: var(--green); margin: 6px 0; border-radius: 2px;
+    }
+
+    /* Svar blandad form */
+    .answer-mixed {
+      display: flex; align-items: center;
+      gap: 12px; color: var(--green);
+    }
+    .ans-whole { font-size: clamp(2.4rem, 4.5vw, 4.5rem); font-weight: 900; line-height: 1; }
+    .ans-frac {
+      display: flex; flex-direction: column; align-items: center;
+      font-size: clamp(1.2rem, 2.2vw, 2.2rem);
+      font-weight: 900; line-height: 1.15;
+    }
+    .ans-frac .abar {
+      width: 100%; height: 4px;
+      background: var(--green); margin: 5px 0; border-radius: 2px;
+    }
+
+    /* ── Badge ── */
+    #seq-badge {
+      position: fixed; top: 16px; right: 20px;
+      font-size: clamp(0.7rem, 1vw, 1rem);
+      font-weight: 700; color: var(--dim);
+      letter-spacing: 0.06em; text-transform: uppercase;
+      background: rgba(255,255,255,.7);
+      padding: 4px 12px; border-radius: 999px;
+      border: 1.5px solid #d1cfc7;
+      z-index: 50; transition: opacity 0.4s;
+    }
+
+    /* ── Framstegslist ── */
+    #prog {
+      position: fixed; bottom: 0; left: 0;
+      height: 5px; background: var(--accent);
+      width: 0; z-index: 50;
+      border-radius: 0 3px 3px 0; opacity: 0.6;
+    }
+
+    /* ── Overlay ── */
+    #overlay {
+      position: fixed; inset: 0;
+      background: var(--bg);
+      opacity: 1;
+      transition: opacity 0.9s ease;
+      pointer-events: none; z-index: 999;
+    }
+  </style>
+</head>
+<body>
+
+<div id="overlay"></div>
+<div id="seq-badge"></div>
+
+<div id="stage">
+
+  <!-- ═══════════════════════════════════════
+       SEQ 1 – Blandad form → Bråkform
+       2¼ = 9/4
+  ═══════════════════════════════════════ -->
+  <div class="seq active" id="seq1">
+
+    <div class="reveal" id="s1-title">
+      <p class="title">Omvandla från blandad form till bråkform</p>
+    </div>
+
+    <div class="reveal" id="s1-num">
+      <div class="mixed-num">
+        <span class="whole">2</span>
+        <div class="frac">
+          <span>1</span>
+          <div class="fbar"></div>
+          <span>4</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="reveal" id="s1-circles">
+      <div class="circles-row">
+        <div class="circle-group" id="s1-cg1">
+          <div id="s1-sv1"></div>
+          <span class="c-pill">1 hel</span>
+        </div>
+        <span class="op">+</span>
+        <div class="circle-group" id="s1-cg2">
+          <div id="s1-sv2"></div>
+          <span class="c-pill">1 hel</span>
+        </div>
+        <span class="op">+</span>
+        <div class="circle-group" id="s1-cg3">
+          <div id="s1-sv3"></div>
+          <span class="c-pill">¼</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="reveal" id="s1-steps">
+      <div class="steps">
+        <div class="step" id="s1-step1">
+          <span class="lbl">hela tal × nämnare&nbsp;</span>
+          <span class="calc">2 × 4 =&nbsp;</span><span class="ans">8</span>
+        </div>
+        <div class="step" id="s1-step2">
+          <span class="lbl">+ täljare&nbsp;</span>
+          <span class="calc">8 + 1 =&nbsp;</span><span class="ans">9</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="reveal" id="s1-result">
+      <div class="result-row">
+        <div class="result-before">
+          <span class="rb-whole">2</span>
+          <div class="rb-frac">
+            <span>1</span><div class="fbar"></div><span>4</span>
+          </div>
+        </div>
+        <span class="eq-sign">=</span>
+        <div class="answer-frac">
+          <span>9</span><div class="abar"></div><span>4</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════════════════════════
+       SEQ 2 – Bråkform → Blandad form
+       8/3 = 2⅔
+  ═══════════════════════════════════════ -->
+  <div class="seq" id="seq2">
+
+    <div class="reveal" id="s2-title">
+      <p class="title">Omvandla från bråkform till blandad form</p>
+    </div>
+
+    <div class="reveal" id="s2-num">
+      <div class="big-frac">
+        <span>8</span>
+        <div class="fbar"></div>
+        <span>3</span>
+      </div>
+    </div>
+
+    <div class="reveal" id="s2-circles">
+      <div class="circles-row">
+        <div class="circle-group" id="s2-cg1">
+          <div id="s2-sv1"></div>
+          <span class="c-pill">1 hel</span>
+        </div>
+        <span class="op">+</span>
+        <div class="circle-group" id="s2-cg2">
+          <div id="s2-sv2"></div>
+          <span class="c-pill">1 hel</span>
+        </div>
+        <span class="op">+</span>
+        <div class="circle-group" id="s2-cg3">
+          <div id="s2-sv3"></div>
+          <span class="c-pill">⅔</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="reveal" id="s2-steps">
+      <div class="steps">
+        <div class="step" id="s2-step1">
+          <span class="lbl">täljare ÷ nämnare&nbsp;</span>
+          <span class="calc">8 ÷ 3 =&nbsp;</span><span class="ans">2</span>
+          <span class="lbl">&nbsp;hela tal (rest&nbsp;</span><span class="ans" style="background:none;padding:0">2</span><span class="lbl">)</span>
+        </div>
+        <div class="step" id="s2-step2">
+          <span class="lbl">resten → ny täljare&nbsp;</span>
+          <span class="calc">2 av 3 delar =&nbsp;</span>
+          <span class="ifrac">
+            <span>2</span><div class="ibar"></div><span>3</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="reveal" id="s2-result">
+      <div class="result-row">
+        <div class="result-before">
+          <div class="rb-frac" style="font-size:clamp(1.8rem,3.5vw,3.5rem)">
+            <span>8</span><div class="fbar"></div><span>3</span>
+          </div>
+        </div>
+        <span class="eq-sign">=</span>
+        <div class="answer-mixed">
+          <span class="ans-whole">2</span>
+          <div class="ans-frac">
+            <span>2</span><div class="abar"></div><span>3</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<div id="prog"></div>
+
+<script>
+  // ── SVG-bråkcirkel med bråktext inuti varje sektor ──────────────
+  function makeSVG(filled, total, filledColor, num, den) {
+    const cx = 50, cy = 50, r = 43;
+    const fs  = total <= 3 ? 8   : 7.2;   // font-storlek
+    const lhw = total <= 3 ? 5.5 : 4.8;   // halv linjbredd
+    let html = '';
+
+    for (let i = 0; i < total; i++) {
+      const a1   = (i / total)       * 2 * Math.PI - Math.PI / 2;
+      const a2   = ((i + 1) / total) * 2 * Math.PI - Math.PI / 2;
+      const midA = (a1 + a2) / 2;
+
+      const x1 = (cx + r * Math.cos(a1)).toFixed(3);
+      const y1 = (cy + r * Math.sin(a1)).toFixed(3);
+      const x2 = (cx + r * Math.cos(a2)).toFixed(3);
+      const y2 = (cy + r * Math.sin(a2)).toFixed(3);
+
+      const fill  = i < filled ? filledColor : '#c8c6be';
+      const tFill = i < filled ? 'white' : 'rgba(255,255,255,0.45)';
+
+      html += `<path d="M50,50 L${x1},${y1} A${r},${r} 0 0,1 ${x2},${y2} Z"
+               fill="${fill}" stroke="white" stroke-width="2.5" stroke-linejoin="round"/>`;
+
+      // Bråktext inuti sektorn
+      const tr = r * 0.61;
+      const tx = (cx + tr * Math.cos(midA)).toFixed(2);
+      const ty = (cy + tr * Math.sin(midA)).toFixed(2);
+
+      html += `
+        <text x="${tx}" y="${(+ty - 4.2).toFixed(1)}"
+              text-anchor="middle" dominant-baseline="middle"
+              font-size="${fs}" font-weight="700" fill="${tFill}"
+              font-family="Segoe UI, system-ui, sans-serif">${num}</text>
+        <line x1="${(+tx - lhw).toFixed(1)}" y1="${ty}"
+              x2="${(+tx + lhw).toFixed(1)}" y2="${ty}"
+              stroke="${tFill}" stroke-width="1.6" stroke-linecap="round"/>
+        <text x="${tx}" y="${(+ty + 4.2).toFixed(1)}"
+              text-anchor="middle" dominant-baseline="middle"
+              font-size="${fs}" font-weight="700" fill="${tFill}"
+              font-family="Segoe UI, system-ui, sans-serif">${den}</text>`;
+    }
+
+    html += `<circle cx="50" cy="50" r="${r}" fill="none" stroke="white" stroke-width="3"/>`;
+    return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">${html}</svg>`;
+  }
+
+  // Seq 1: fjärdedelar
+  document.getElementById('s1-sv1').innerHTML = makeSVG(4, 4, '#3d7a6a', '1', '4');
+  document.getElementById('s1-sv2').innerHTML = makeSVG(4, 4, '#3d7a6a', '1', '4');
+  document.getElementById('s1-sv3').innerHTML = makeSVG(1, 4, '#d97706', '1', '4');
+
+  // Seq 2: tredjedelar
+  document.getElementById('s2-sv1').innerHTML = makeSVG(3, 3, '#4a72a8', '1', '3');
+  document.getElementById('s2-sv2').innerHTML = makeSVG(3, 3, '#4a72a8', '1', '3');
+  document.getElementById('s2-sv3').innerHTML = makeSVG(2, 3, '#d97706', '1', '3');
+
+  // ── Hjälpare ────────────────────────────────────────────────────
+  const ov    = document.getElementById('overlay');
+  const pg    = document.getElementById('prog');
+  const badge = document.getElementById('seq-badge');
+  const $     = id => document.getElementById(id);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  function show(el) { el.classList.add('on'); }
+
+  function resetSeq(p) {
+    [`${p}-title`,`${p}-num`,`${p}-circles`,`${p}-steps`,`${p}-result`]
+      .forEach(id => $(id)?.classList.remove('on'));
+    [`${p}-cg1`,`${p}-cg2`,`${p}-cg3`].forEach(id =>
+      $(id)?.classList.remove('on','glow-teal','glow-blue','glow-amber'));
+    [`${p}-step1`,`${p}-step2`].forEach(id => $(id)?.classList.remove('on'));
+  }
+
+  async function fadeIn()  { ov.style.opacity = '0'; await sleep(950); }
+  async function fadeOut() { ov.style.opacity = '1'; await sleep(950); }
+
+  function startProgress(ms) {
+    pg.style.transition = 'none';
+    pg.style.width = '0';
+    requestAnimationFrame(() => {
+      pg.style.transition = `width ${ms}ms linear`;
+      pg.style.width = '100%';
+    });
+  }
+
+  // ── Sekvens 1 (~23 s) ───────────────────────────────────────────
+  async function runSeq1() {
+    resetSeq('s1');
+    $('seq1').classList.add('active');
+    $('seq2').classList.remove('active');
+    badge.textContent = 'Blandad form → Bråkform';
+
+    await fadeIn();
+    startProgress(23_000);
+
+    show($('s1-title'));               await sleep(2800);
+    show($('s1-num'));                 await sleep(2800);
+
+    show($('s1-circles'));             await sleep(300);
+    $('s1-cg1').classList.add('on');  await sleep(450);
+    $('s1-cg2').classList.add('on');  await sleep(450);
+    $('s1-cg3').classList.add('on');  await sleep(3000);
+
+    show($('s1-steps'));               await sleep(300);
+    show($('s1-step1'));
+    $('s1-cg1').classList.add('glow-teal');
+    $('s1-cg2').classList.add('glow-teal');
+    await sleep(3000);
+
+    show($('s1-step2'));
+    $('s1-cg3').classList.add('glow-amber');
+    await sleep(3000);
+
+    show($('s1-result'));              await sleep(5500);
+    await fadeOut();                   await sleep(400);
+  }
+
+  // ── Sekvens 2 (~23 s) ───────────────────────────────────────────
+  async function runSeq2() {
+    resetSeq('s2');
+    $('seq2').classList.add('active');
+    $('seq1').classList.remove('active');
+    badge.textContent = 'Bråkform → Blandad form';
+
+    await fadeIn();
+    startProgress(23_000);
+
+    show($('s2-title'));               await sleep(2800);
+    show($('s2-num'));                 await sleep(2800);
+
+    show($('s2-circles'));             await sleep(300);
+    $('s2-cg1').classList.add('on');  await sleep(450);
+    $('s2-cg2').classList.add('on');  await sleep(450);
+    $('s2-cg3').classList.add('on');  await sleep(3000);
+
+    show($('s2-steps'));               await sleep(300);
+    show($('s2-step1'));
+    $('s2-cg1').classList.add('glow-blue');
+    $('s2-cg2').classList.add('glow-blue');
+    await sleep(3000);
+
+    show($('s2-step2'));
+    $('s2-cg3').classList.add('glow-amber');
+    await sleep(3000);
+
+    show($('s2-result'));              await sleep(5500);
+    await fadeOut();                   await sleep(400);
+  }
+
+  // ── Huvudloop ────────────────────────────────────────────────────
+  async function loop() {
+    while (true) {
+      await runSeq1();
+      await runSeq2();
+    }
+  }
+
+  loop();
+</script>
+</body>
+</html>

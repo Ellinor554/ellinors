@@ -36,7 +36,15 @@ var AMNEN = [
       { titel:'Bråkhoppet', typ:'spel',
         url:'https://ellinor554.github.io/brakhoppet/',
         beskrivning:'Plattformsspel där du övar bråk och procent.',
-        bild:'bilder/brakhoppet.png' }
+        bild:'bilder/brakhoppet.png' },
+      { titel:'Förlänga och förkorta bråk', typ:'loop',
+        url:'resurser/forlanga-forkorta-loop/',
+        beskrivning:'Smartboardloop som visar hur man förlänger och förkortar bråk med visuella cirklar.',
+        bild:'bilder/forlanga-forkorta-loop.png' },
+      { titel:'Blandad form ↔ Bråkform', typ:'loop',
+        url:'resurser/blandad-till-brakform/',
+        beskrivning:'Smartboardloop som visar omvandling mellan blandad form och bråkform.',
+        bild:'bilder/blandad-till-brakform.png' }
     ]},
     { id:'decimaltal', namn:'Decimaltal', resurser:[
       { titel:'Pling plong decimaltal', typ:'spel',
