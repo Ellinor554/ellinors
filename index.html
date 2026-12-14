@@ -322,7 +322,14 @@ const render = () => {
 };
 
 let ignoreraSok = false;
-const rensaSok = () => { ignoreraSok = true; $('#q').value = ''; typFilter = 'alla'; setTimeout(() => { ignoreraSok = false; }, 2000); };
+const rensaSok = () => {
+  ignoreraSok = true;
+  const q = $('#q');
+  q.value = '';
+  q.setAttribute('readonly', '');
+  typFilter = 'alla';
+  setTimeout(() => { ignoreraSok = false; q.removeAttribute('readonly'); }, 2000);
+};
 window.addEventListener('hashchange', () => { rensaSok(); render(); window.scrollTo(0,0); });
 $('a.logo').addEventListener('click', () => { rensaSok(); });
 $('#q').addEventListener('input', () => { if (!ignoreraSok) render(); });
