@@ -323,7 +323,7 @@ const render = () => {
 
 const rensaSok = () => { $('#q').value = ''; typFilter = 'alla'; $('#q').blur(); };
 window.addEventListener('hashchange', () => { rensaSok(); render(); window.scrollTo(0,0); });
-$('a.logo').addEventListener('click', () => { rensaSok(); });
+$('a.logo').addEventListener('click', () => { rensaSok(); render(); });
 let brukarTypar = false;
 $('#q').addEventListener('keydown', () => { brukarTypar = true; });
 $('#q').addEventListener('blur', () => { brukarTypar = false; });
