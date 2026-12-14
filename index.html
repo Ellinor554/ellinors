@@ -321,13 +321,26 @@ const render = () => {
   $('#btn-escape').classList.toggle('on', /^escaperoom/.test(h) && !q);
 };
 
-const rensaSok = () => { $('#q').value = ''; typFilter = 'alla'; $('#q').blur(); };
+let sokFokus = false;
+let bevakare = null;
+const rensaSok = () => {
+  typFilter = 'alla';
+  sokFokus = false;
+  clearInterval(bevakare);
+  const q = $('#q');
+  q.value = '';
+  q.blur();
+  const slut = Date.now() + 3000;
+  bevakare = setInterval(() => {
+    if (q.value && !sokFokus) q.value = '';
+    if (Date.now() > slut) clearInterval(bevakare);
+  }, 50);
+};
 window.addEventListener('hashchange', () => { rensaSok(); render(); window.scrollTo(0,0); });
 $('a.logo').addEventListener('click', () => { rensaSok(); render(); });
-let brukarTypar = false;
-$('#q').addEventListener('keydown', () => { brukarTypar = true; });
-$('#q').addEventListener('blur', () => { brukarTypar = false; });
-$('#q').addEventListener('input', () => { if (brukarTypar) render(); else $('#q').value = ''; });
+$('#q').addEventListener('focus', () => { sokFokus = true; clearInterval(bevakare); });
+$('#q').addEventListener('blur',  () => { sokFokus = false; });
+$('#q').addEventListener('input', () => { if (sokFokus) render(); else $('#q').value = ''; });
 $('#main').addEventListener('click', e => {
   const res = e.target.closest('[data-key]');
   if (res) {
