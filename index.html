@@ -339,7 +339,7 @@ const rensaSok = () => {
 window.addEventListener('hashchange', () => { rensaSok(); render(); window.scrollTo(0,0); });
 $('a.logo').addEventListener('click', () => { rensaSok(); render(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { rensaSok(); render(); } });
-$('#q').addEventListener('focus', () => { sokFokus = true; clearInterval(bevakare); });
+$('#q').addEventListener('pointerdown', () => { sokFokus = true; clearInterval(bevakare); });
 $('#q').addEventListener('blur',  () => { sokFokus = false; });
 $('#q').addEventListener('input', () => { if (sokFokus) render(); else $('#q').value = ''; });
 $('#main').addEventListener('click', e => {
