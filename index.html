@@ -62,7 +62,7 @@ h1 i,h2 i{font-style:italic}
     </nav>
     <label class="search">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="q" type="search" placeholder="Sök" aria-label="Sök resurser" autocomplete="new-search">
+      <input id="q" type="text" placeholder="Sök" aria-label="Sök resurser" autocomplete="off">
     </label>
   </div>
 </header>
@@ -338,6 +338,7 @@ const rensaSok = () => {
 };
 window.addEventListener('hashchange', () => { rensaSok(); render(); window.scrollTo(0,0); });
 $('a.logo').addEventListener('click', () => { rensaSok(); render(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) rensaSok(); });
 $('#q').addEventListener('focus', () => { sokFokus = true; clearInterval(bevakare); });
 $('#q').addEventListener('blur',  () => { sokFokus = false; });
 $('#q').addEventListener('input', () => { if (sokFokus) render(); else $('#q').value = ''; });
