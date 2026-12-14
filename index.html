@@ -321,18 +321,13 @@ const render = () => {
   $('#btn-escape').classList.toggle('on', /^escaperoom/.test(h) && !q);
 };
 
-let ignoreraSok = false;
-const rensaSok = () => {
-  ignoreraSok = true;
-  const q = $('#q');
-  q.value = '';
-  q.setAttribute('readonly', '');
-  typFilter = 'alla';
-  setTimeout(() => { ignoreraSok = false; q.removeAttribute('readonly'); }, 2000);
-};
+const rensaSok = () => { $('#q').value = ''; typFilter = 'alla'; $('#q').blur(); };
 window.addEventListener('hashchange', () => { rensaSok(); render(); window.scrollTo(0,0); });
 $('a.logo').addEventListener('click', () => { rensaSok(); });
-$('#q').addEventListener('input', () => { if (!ignoreraSok) render(); });
+let brukarTypar = false;
+$('#q').addEventListener('keydown', () => { brukarTypar = true; });
+$('#q').addEventListener('blur', () => { brukarTypar = false; });
+$('#q').addEventListener('input', () => { if (brukarTypar) render(); else $('#q').value = ''; });
 $('#main').addEventListener('click', e => {
   const res = e.target.closest('[data-key]');
   if (res) {
