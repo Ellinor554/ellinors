@@ -214,8 +214,8 @@ var AMNEN = [
 // Ange amne-id, kategori-id och exakt titel som ovan.
 //
 var FORSLAG = [
-  { amne:'svenska',   kategori:'jul',              titel:'Snötrollet Kylvald' },
-  { amne:'engelska',  kategori:'jul',              titel:'Escape from the North Pole' },
-  { amne:'matematik', kategori:'koordinatsystem',  titel:'Sänka skepp – Koordinatoperationen' },
-  { amne:'matematik', kategori:'brak-och-procent', titel:'Bråkhoppet' }
+  { amne:'svenska',  kategori:'jul', titel:'Snötrollet Kylvald' },
+  { amne:'engelska', kategori:'jul', titel:'Escape from the North Pole' },
+  { amne:'engelska', kategori:'jul', titel:'Jack Frost\'s Revenge' },
+  { amne:'matematik', kategori:'koordinatsystem', titel:'Sänka skepp – Koordinatoperationen' }
 ];
