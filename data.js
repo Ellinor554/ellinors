@@ -63,6 +63,9 @@ var AMNEN = [
         bild:'bilder/vinklar.png' }
     ]},
     { id:'algebra', namn:'Algebra', resurser:[
+      { titel:'Förenkla algebraiska uttryck', typ:'loop',
+        url:'resurser/forenkla-uttryck-loop/',
+        beskrivning:'Smartboardloop som visar hur man förenklar uttryck genom att räkna ihop likadana termer.' },
       { titel:'Prioriteringsregler – × och ÷ före + och −', typ:'loop',
         url:'resurser/prioriteringsregler-loop/',
         beskrivning:'Smartboardloop som visar hur multiplikation och division räknas före addition och subtraktion.',
