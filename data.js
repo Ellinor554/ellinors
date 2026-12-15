@@ -63,6 +63,14 @@ var AMNEN = [
         bild:'bilder/vinklar.png' }
     ]},
     { id:'traning', namn:'Träning & verktyg', resurser:[
+      { titel:'Prioriteringsregler – × och ÷ före + och −', typ:'loop',
+        url:'resurser/prioriteringsregler-loop/',
+        beskrivning:'Smartboardloop som visar hur multiplikation och division räknas före addition och subtraktion.',
+        bild:'bilder/prioriteringsregler-loop.png' },
+      { titel:'Prioriteringsregler – parenteser', typ:'loop',
+        url:'resurser/prioriteringsregler-paren-loop/',
+        beskrivning:'Smartboardloop som visar hur parenteser alltid räknas ut först, även med tvåstegsexempel.',
+        bild:'bilder/prioriteringsregler-paren-loop.png' },
       { titel:'Räknestjärnan', typ:'verktyg',
         url:'resurser/raknestjarnan/',
         beskrivning:'Träna huvudräkning på din egen nivå – addition, subtraktion och multiplikation.',
