@@ -107,6 +107,10 @@ var AMNEN = [
         bild:'bilder/satslara.png' }
     ]},
     { id:'jul', namn:'Jul & Advent', resurser:[
+      { titel:'Snötrollet Kylvald', typ:'escaperoom',
+        url:'resurser/radda-julen-ak4/',
+        beskrivning:'Julescape room med 9 rum – hjälp tomten besegra snötrollet Kylvald. Ca 45 minuter.',
+        bild:'bilder/radda-julen-ak4.png', skyddad:true },
       { titel:'Rädda julen!', typ:'escaperoom',
         url:'https://ellinor554.github.io/escaperoom/radda-julen/',
         beskrivning:'Jultemad escape room – hjälp tomten rädda julen!',

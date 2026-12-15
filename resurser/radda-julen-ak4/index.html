@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rädda julen! – Escape Room åk 4–6</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#0b1a33; --red:#d7263d; --red2:#a3172b; --gold:#f4c542; --green:#1f7a4d;
+  --snow:#f5f9ff; --ink:#2b1a10; --paper:#fffaf0;
+  --roombg:linear-gradient(160deg,#1b3a5c,#0b1a33);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;}
+body{
+  font-family:'Nunito',system-ui,sans-serif;color:var(--snow);
+  background:radial-gradient(ellipse at top,#1d3461 0%,#0b1a33 55%,#050b18 100%) fixed;
+  overflow-x:hidden;
+}
+h1,h2,h3,.fancy{font-family:'Mountains of Christmas','Comic Sans MS',cursive;letter-spacing:1px}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+.screen{position:relative;z-index:2;display:none;min-height:100vh;padding:56px 16px 30px}
+.screen.active{display:block}
+button{font-family:inherit;cursor:pointer}
+/* ---------- Julbelysning ---------- */
+.lights{position:fixed;top:0;left:0;right:0;height:46px;z-index:5;display:flex;justify-content:space-around;pointer-events:none}
+.lights::before{content:"";position:absolute;top:-30px;left:-5%;width:110%;height:50px;border-bottom:3px solid #18331f;border-radius:0 0 50% 50%/0 0 100% 100%;}
+.lights span{position:relative;top:12px;width:14px;height:22px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;animation:blink 1.4s infinite alternate}
+.lights span::before{content:"";position:absolute;top:-5px;left:3px;width:8px;height:6px;background:#333;border-radius:2px}
+.lights span:nth-child(4n+1){background:#ff4d5e;box-shadow:0 0 14px #ff4d5e}
+.lights span:nth-child(4n+2){background:#ffd84d;box-shadow:0 0 14px #ffd84d;animation-delay:.35s}
+.lights span:nth-child(4n+3){background:#4dff88;box-shadow:0 0 14px #4dff88;animation-delay:.7s}
+.lights span:nth-child(4n+4){background:#4dc3ff;box-shadow:0 0 14px #4dc3ff;animation-delay:1.05s}
+.lights span:nth-child(odd){top:18px}
+@keyframes blink{from{opacity:1;filter:brightness(1.3)}to{opacity:.35;filter:brightness(.7)}}
+
+/* ---------- Startskärm ---------- */
+.hero{max-width:860px;margin:0 auto;text-align:center}
+.hero h1{font-size:clamp(46px,8vw,92px);margin:10px 0 0;color:var(--gold);
+  text-shadow:0 0 18px rgba(244,197,66,.55),3px 4px 0 var(--red2)}
+.hero .sub{font-size:20px;opacity:.9;margin:6px 0 22px}
+.panel{background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.18);border-radius:22px;padding:24px;backdrop-filter:blur(4px);text-align:left;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.story{font-size:18px;line-height:1.55}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:18px 0}
+.rule{background:rgba(0,0,0,.25);border-radius:14px;padding:12px 14px;font-size:15.5px;line-height:1.4}
+.rule b{color:var(--gold)}
+.form{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:12px}
+.form label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:15px}
+.form input,.form select{font:inherit;font-size:18px;padding:12px 14px;border-radius:12px;border:3px solid var(--gold);background:var(--paper);color:var(--ink);min-width:220px}
+.btn{font-weight:900;font-size:20px;padding:14px 26px;border:none;border-radius:16px;color:#fff;
+  background:linear-gradient(180deg,#ef3b50,#b5162b);box-shadow:0 6px 0 #7a0e1c,0 10px 24px rgba(0,0,0,.35);transition:transform .1s}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #7a0e1c}
+.btn.green{background:linear-gradient(180deg,#2fa866,#1b6b40);box-shadow:0 6px 0 #0f4027,0 10px 24px rgba(0,0,0,.35)}
+.btn.gold{background:linear-gradient(180deg,#ffd76a,#e0a61a);color:#3a2500;box-shadow:0 6px 0 #9a6d0a,0 10px 24px rgba(0,0,0,.35)}
+.btn.ghost{background:rgba(255,255,255,.12);box-shadow:none;font-size:15px;padding:10px 16px}
+.btn.small{font-size:16px;padding:10px 18px}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.mapPreview{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:18px 0 4px}
+.mapPreview div{background:rgba(0,0,0,.3);border-radius:12px;padding:6px 10px;font-size:14px}
+
+/* ---------- Spelets topp ---------- */
+.topbar{max-width:1100px;margin:0 auto 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.team{font-size:26px;color:var(--gold)}
+.stats{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.chip{background:rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.2);border-radius:14px;padding:8px 14px;font-weight:900;font-size:18px}
+#timer{font-size:28px;font-variant-numeric:tabular-nums;min-width:120px;text-align:center}
+#timer.warn{color:#ffb347;animation:pulse 1s infinite}
+#timer.over{color:#ff5a6a}
+@keyframes pulse{50%{transform:scale(1.07)}}
+.iconbtn{background:rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.2);border-radius:14px;padding:8px 12px;font-size:20px;color:#fff}
+
+/* ---------- Karta ---------- */
+.map{max-width:1100px;margin:0 auto 18px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0}
+.node{display:flex;flex-direction:column;align-items:center;width:92px}
+.node .door{width:52px;height:60px;border-radius:26px 26px 6px 6px;display:grid;place-items:center;font-size:26px;
+  background:#2b3a52;border:3px solid #55657e;position:relative;transition:.3s}
+.node .lbl{font-size:12px;margin-top:4px;text-align:center;opacity:.75;line-height:1.1}
+.node.done .door{background:linear-gradient(#2fa866,#16583a);border-color:#7cf0b0}
+.node.done .door::after{content:"✓";position:absolute;right:-8px;top:-8px;background:var(--gold);color:#3a2500;border-radius:50%;width:22px;height:22px;font-size:14px;display:grid;place-items:center;font-weight:900}
+.node.cur .door{background:linear-gradient(#ef3b50,#9c1326);border-color:var(--gold);box-shadow:0 0 18px var(--gold);animation:pulse 1.6s infinite}
+.node.cur .lbl{opacity:1;color:var(--gold);font-weight:900}
+.link{width:16px;height:4px;background:#55657e;border-radius:2px;margin-bottom:20px}
+.link.done{background:#7cf0b0}
+
+/* ---------- Rummet ---------- */
+.frame{max-width:1000px;margin:0 auto;padding:9px;border-radius:30px;
+  background:repeating-linear-gradient(45deg,#d7263d 0 16px,#fff 16px 32px);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.room{position:relative;border-radius:22px;padding:26px clamp(14px,3vw,34px) 30px;background:var(--roombg);overflow:hidden;min-height:520px}
+.deco{position:absolute;font-size:80px;opacity:.13;pointer-events:none;user-select:none}
+.roomhead{position:relative;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.roomicon{font-size:56px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
+.roomhead h2{margin:0;font-size:clamp(32px,5vw,48px);color:#fff;text-shadow:2px 3px 0 rgba(0,0,0,.4)}
+.roomnum{font-size:14px;font-weight:900;text-transform:uppercase;letter-spacing:2px;color:var(--gold)}
+.subject{margin-left:auto;background:var(--gold);color:#3a2500;font-weight:900;border-radius:999px;padding:6px 14px;font-size:15px}
+.bubble{position:relative;display:flex;gap:12px;align-items:flex-start;background:rgba(255,255,255,.12);border-radius:16px;padding:12px 16px;margin:16px 0 18px;font-size:17px;line-height:1.5}
+.bubble .elf{font-size:34px}
+.card{position:relative;background:var(--paper);color:var(--ink);border-radius:20px;padding:22px clamp(14px,3vw,30px);
+  box-shadow:0 10px 0 rgba(0,0,0,.15),0 16px 40px rgba(0,0,0,.35);overflow:hidden}
+.card.shake{animation:shake .5s}
+.card.win{animation:glow 1s}
+@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+@keyframes glow{0%{box-shadow:0 0 0 0 rgba(47,168,102,.9)}100%{box-shadow:0 0 0 30px rgba(47,168,102,0)}}
+.phead{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.ptitle{font-weight:900;color:var(--red2);font-size:16px;text-transform:uppercase;letter-spacing:1.5px}
+.dots{display:flex;gap:6px}
+.dots i{width:14px;height:14px;border-radius:50%;background:#e4d7bd;display:block}
+.dots i.ok{background:var(--green)}
+.dots i.now{background:var(--red);box-shadow:0 0 0 3px rgba(215,38,61,.3)}
+.q{font-size:clamp(19px,2.4vw,23px);line-height:1.55;margin:4px 0 18px}
+.q b{color:#8c1022}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.opt{font-size:20px;font-weight:700;padding:16px;border-radius:14px;border:3px solid #d9c9a8;background:#fff;color:var(--ink);transition:.15s;text-align:center}
+.opt:hover{border-color:var(--red);transform:translateY(-2px);box-shadow:0 6px 14px rgba(0,0,0,.12)}
+.inrow{display:flex;gap:10px;flex-wrap:wrap}
+.inrow input{flex:1;min-width:200px;font:inherit;font-size:24px;font-weight:700;padding:14px 16px;border-radius:14px;border:3px solid #d9c9a8;background:#fff;color:var(--ink)}
+.inrow input:focus{outline:none;border-color:var(--red)}
+.lock{display:flex;flex-direction:column;align-items:center;gap:14px}
+.lockbody{background:linear-gradient(#8a8f99,#4a4f59);border-radius:22px;padding:18px 22px;display:flex;gap:12px;box-shadow:inset 0 3px 0 rgba(255,255,255,.3),0 8px 20px rgba(0,0,0,.3);position:relative;margin-top:44px}
+.lockbody::before{content:"";position:absolute;top:-46px;left:50%;transform:translateX(-50%);width:110px;height:48px;border:14px solid #7a808a;border-bottom:none;border-radius:60px 60px 0 0}
+.dial{display:flex;flex-direction:column;align-items:center;gap:4px}
+.dial button{width:56px;height:34px;border:none;border-radius:10px;background:#d6dae0;font-size:18px;font-weight:900;color:#333}
+.dial button:hover{background:#fff}
+.digit{width:56px;height:72px;border-radius:12px;background:#151a22;color:var(--gold);font-size:44px;font-weight:900;display:grid;place-items:center;font-variant-numeric:tabular-nums;box-shadow:inset 0 4px 10px rgba(0,0,0,.6)}
+.ordpicked{display:flex;flex-wrap:wrap;gap:10px;min-height:66px;padding:10px;border:3px dashed #d9c9a8;border-radius:14px;margin-bottom:12px;background:#fff8e8}
+.ordpool{display:flex;flex-wrap:wrap;gap:10px}
+.tile{font-size:20px;font-weight:900;padding:12px 18px;border-radius:12px;border:3px solid #d9c9a8;background:#fff;color:var(--ink)}
+.tile:hover{border-color:var(--red)}
+.tile.p{background:#fde9a8;border-color:#e0a61a}
+.tile.ghost{visibility:hidden}
+.tile.letter{font-size:30px;width:58px;text-align:center;padding:10px 0}
+.slot{width:auto;min-width:50px;height:46px;border-radius:12px;border:2px dashed #d9c9a8}
+.hintrow{margin-top:18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.hintbtn{border:none;background:#fff1c7;color:#6b4a00;font-weight:900;font-size:16px;padding:10px 16px;border-radius:12px;border:2px solid #f0d27a}
+.hint{background:#fff1c7;border-left:6px solid var(--gold);padding:10px 14px;border-radius:10px;font-size:17px}
+.fb{min-height:30px;margin-top:12px;font-weight:900;font-size:20px}
+.fb.ok{color:var(--green)}
+.fb.bad{color:var(--red)}
+.ice{position:absolute;inset:0;background:linear-gradient(135deg,rgba(190,230,255,.93),rgba(140,200,240,.93));display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#0b3556;z-index:3;padding:20px}
+.ice .big{font-size:64px}
+.ice h3{font-size:34px;margin:6px 0}
+.ice .cnt{font-size:52px;font-weight:900}
+.done{text-align:center}
+.done .key{font-size:80px;animation:spin 1.2s ease-out}
+@keyframes spin{from{transform:rotate(-200deg) scale(.2)}to{transform:none}}
+.bigletter{display:inline-grid;place-items:center;width:110px;height:130px;margin:10px auto;border-radius:18px;font-size:84px;font-weight:900;
+  background:linear-gradient(#ffd76a,#e0a61a);color:#5a1a00;box-shadow:0 8px 0 #9a6d0a,0 0 40px rgba(244,197,66,.7);animation:flip 1s .3s both}
+@keyframes flip{from{transform:rotateY(90deg)}to{transform:none}}
+.collected{display:flex;justify-content:center;gap:8px;margin:14px 0 20px;flex-wrap:wrap}
+.collected span{width:44px;height:52px;border-radius:10px;display:grid;place-items:center;font-size:28px;font-weight:900;background:#f3e6c9;color:#b9a57c;border:2px dashed #c9b68c}
+.collected span.have{background:linear-gradient(#ffd76a,#e0a61a);color:#5a1a00;border:none}
+
+/* ---------- Dörrar ---------- */
+#doors{position:fixed;inset:0;z-index:50;pointer-events:none;display:flex}
+#doors .half{flex:1;height:100%;transition:transform .85s cubic-bezier(.7,0,.3,1);position:relative;
+  background:linear-gradient(90deg,rgba(0,0,0,.15),transparent 20%,transparent 80%,rgba(0,0,0,.15)),
+  repeating-linear-gradient(0deg,#7a1222 0 90px,#8f1a2c 90px 180px);border:10px solid #e0a61a}
+#doors .l{transform:translateX(calc(-100% - 30px));border-right-width:5px}
+#doors .r{transform:translateX(calc(100% + 30px));border-left-width:5px}
+#doors.closed{pointer-events:all}
+#doors.closed .l,#doors.closed .r{transform:none}
+#doors .wreath{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.6);opacity:0;transition:.4s;z-index:2;text-align:center;width:90%}
+#doors.closed .wreath{opacity:1;transform:translate(-50%,-50%) scale(1);transition-delay:.6s}
+.wreath .w{font-size:110px}
+.wreath .t{font-family:'Mountains of Christmas',cursive;font-size:clamp(34px,6vw,60px);color:var(--gold);text-shadow:3px 3px 0 #3a0710}
+.wreath .s{font-size:20px;color:#fff;font-weight:700}
+
+/* ---------- Modal ---------- */
+.modal{position:fixed;inset:0;background:rgba(5,10,25,.75);z-index:60;display:none;align-items:center;justify-content:center;padding:16px}
+.modal.show{display:flex}
+.mbox{background:var(--paper);color:var(--ink);border-radius:22px;padding:26px;max-width:640px;width:100%;max-height:90vh;overflow:auto;border:6px solid var(--gold);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.mbox h3{font-size:36px;margin:0 0 10px;color:var(--red2)}
+.mbox .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.mbox input{font:inherit;font-size:22px;padding:10px 14px;border-radius:12px;border:3px solid #d9c9a8;width:160px;letter-spacing:6px}
+.facit h4{margin:16px 0 4px;color:var(--red2)}
+.facit ol{margin:0;padding-left:22px;line-height:1.5}
+.ans{background:#e8f6ee;border-left:6px solid var(--green);padding:10px 14px;border-radius:10px;font-weight:900;font-size:18px;margin:8px 0}
+
+/* ---------- Vinst ---------- */
+.winwrap{max-width:880px;margin:0 auto;text-align:center}
+.winwrap h1{font-size:clamp(48px,9vw,96px);color:var(--gold);margin:0;text-shadow:0 0 24px rgba(244,197,66,.6),3px 4px 0 var(--red2)}
+.sky{position:relative;height:150px;overflow:hidden}
+.sleigh{position:absolute;top:30px;font-size:64px;white-space:nowrap;animation:fly 6s linear infinite}
+@keyframes fly{from{left:-40%;transform:translateY(20px) rotate(-6deg)}50%{transform:translateY(-10px) rotate(-3deg)}to{left:110%;transform:translateY(10px) rotate(-6deg)}}
+.diploma{background:var(--paper);color:var(--ink);border-radius:20px;padding:30px;margin:20px auto;max-width:720px;border:10px double #b5162b;position:relative}
+.diploma h2{font-size:54px;margin:0;color:#b5162b}
+.diploma .team{font-size:44px;color:#1b6b40;font-family:'Mountains of Christmas',cursive;margin:10px 0}
+.diploma .stat{display:flex;justify-content:center;gap:24px;flex-wrap:wrap;margin-top:12px;font-size:18px}
+.diploma .stat b{display:block;font-size:30px;color:#b5162b}
+.confetti{position:fixed;top:-20px;z-index:70;font-size:22px;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+#pause{position:fixed;inset:0;background:rgba(5,10,25,.88);z-index:55;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:16px}
+#pause.show{display:flex}
+#pause h2{font-size:64px;color:var(--gold);margin:0}
+.teachbtn{position:fixed;right:12px;bottom:12px;z-index:40;opacity:.55}
+.teachbtn:hover{opacity:1}
+@media (max-width:600px){.node{width:64px}.node .door{width:42px;height:50px;font-size:20px}.link{width:6px}.node .lbl{font-size:10px}}
+@media print{
+  body{background:#fff}
+  body *{visibility:hidden}
+  .diploma,.diploma *{visibility:visible}
+  .diploma{position:absolute;left:0;top:0;right:0;margin:0 auto}
+}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="lights" id="lights"></div>
+
+<!-- ================= START ================= -->
+<section class="screen active" id="start">
+  <div class="hero">
+    <div style="font-size:64px">🎄🔒🎁</div>
+    <h1>Rädda julen!</h1>
+    <div class="sub">Ett julescape room för åk 4–6 · 9 frusna rum · ca 45 minuter</div>
+    <div class="panel">
+      <p class="story">❄️ <b>Katastrof i Tomtens verkstad!</b> Det sura snötrollet <b>Kylvald</b> tycker att julen är alldeles för glad och mysig. I natt har han frusit in hela verkstaden och låst varenda dörr med kluriga gåtor. Om inte Tomtens släde lyfter före julafton blir det <b>ingen jul i år</b>!</p>
+      <p class="story">Ert lag måste ta er igenom alla rum. Varje rum ni klarar ger er en <b>magisk bokstav</b>. I sista rummet behöver ni alla bokstäver för att starta släden. 🛷</p>
+      <div class="rules">
+        <div class="rule">👥 <b>Jobba tillsammans.</b> Läs högt, diskutera och kom överens innan ni svarar.</div>
+        <div class="rule">🔒 <b>Klara gåtan för att gå vidare.</b> Det finns 32 gåtor i matte, svenska, SO, NO, engelska och logik.</div>
+        <div class="rule">🧊 <b>Fel svar fryser låset</b> i några sekunder. Använd tiden till att tänka!</div>
+        <div class="rule">💡 <b>Ledtrådar</b> finns, men varje ledtråd kostar <b>1 minut</b> av er tid.</div>
+      </div>
+      <div class="mapPreview" id="mapPreview"></div>
+      <div class="form">
+        <label>Lagets namn<input id="teamName" maxlength="30" placeholder="t.ex. Pepparkaksgänget"></label>
+        <label>Speltid<select id="dur"><option value="40">40 minuter</option><option value="45">45 minuter</option><option value="50" selected>50 minuter</option><option value="60">60 minuter</option></select></label>
+        <button class="btn green" onclick="startGame()">Starta äventyret ▶</button>
+      </div>
+      <div id="resumeBox" style="margin-top:16px;display:none"></div>
+    </div>
+    <p style="margin-top:16px"><button class="btn ghost" onclick="openTeacher()">🎓 Lärare: facit och inställningar</button></p>
+  </div>
+</section>
+
+<!-- ================= SPEL ================= -->
+<section class="screen" id="game">
+  <div class="topbar">
+    <div class="team fancy" id="teamLbl">🎅 Lag</div>
+    <div class="stats">
+      <div class="chip" title="Använda ledtrådar">💡 <span id="hintCnt">0</span></div>
+      <div class="chip" title="Magiska bokstäver">🔑 <span id="letterCnt">0</span>/8</div>
+      <div class="chip" id="timer">50:00</div>
+      <button class="iconbtn" id="soundBtn" onclick="toggleSound()" title="Ljud">🔊</button>
+    </div>
+  </div>
+  <div class="map" id="map"></div>
+  <div class="frame"><div class="room" id="room"></div></div>
+</section>
+
+<!-- ================= VINST ================= -->
+<section class="screen" id="win">
+  <div class="winwrap">
+    <div class="sky"><div class="sleigh">🛷🦌🦌🦌 ✨✨</div></div>
+    <h1>Julen är räddad!</h1>
+    <p class="story" id="winText" style="font-size:20px"></p>
+    <div class="diploma" id="diploma"></div>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+      <button class="btn gold" onclick="window.print()">🖨️ Skriv ut diplomet</button>
+      <button class="btn ghost" onclick="openTeacher()">🎓 Lärare</button>
+    </div>
+  </div>
+</section>
+
+<div id="doors"><div class="half l"></div><div class="half r"></div>
+  <div class="wreath"><div class="w">🎄</div><div class="t" id="doorTitle"></div><div class="s" id="doorSub"></div></div>
+</div>
+
+<div id="pause"><h2>⏸ Pausat</h2><p style="font-size:20px">Läraren har pausat spelet. Klockan står still.</p><button class="btn gold" onclick="openTeacher()">Fortsätt (lärare)</button></div>
+
+<div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+
+<button class="iconbtn teachbtn" onclick="openTeacher()" title="Lärarmeny">⚙️</button>
+
+<script>
+/* =====================================================
+   INNEHÅLL – rum och gåtor
+   ===================================================== */
+const ROOMS = [
+ { name:"Den frusna porten", short:"Porten", icon:"🚪", subject:"Uppvärmning", letter:"N",
+   bg:"linear-gradient(160deg,#24507a,#0b1a33)", deco:["❄️","🌲","⛄","❄️"],
+   story:"Ni står framför Tomtens verkstad. Porten är täckt av tjock is och har ett gammalt kodlås. Kylvald har ristat in gåtor i snön. Lös dem så smälter isen!",
+   puzzles:[
+    {type:"code", answer:"126", q:"På låset står det: <b>Tomten har packat 7 säckar med 18 julklappar i varje.</b><br>Hur många julklappar är det sammanlagt? Ställ in svaret på låset.", hint:"Räkna 7 × 18. Tips: 7 × 10 = 70 och 7 × 8 = 56. Lägg ihop!"},
+    {type:"choice", q:"En snöig skylt frågar: <b>Vilket datum firar vi Lucia i Sverige?</b>", options:["6 december","13 december","24 december","1 december"], answer:"13 december", hint:"Det är mitt i december, några dagar efter den 10:e."},
+    {type:"input", q:"Gåtan i snön:<br><i>”Jag föds i molnen och faller tyst till marken. Jag har sex armar men inga händer. Ingen av oss är den andra lik.”</i><br><b>Vad är jag?</b>", accept:["snöflinga","snöflingan","snöflingor","en snöflinga","snöstjärna","snökristall","snöflingorna","snö"], hint:"Titta ut genom fönstret en kall vinterdag … Ordet börjar på ”snö”."}
+   ]},
+ { name:"Pepparkaksbageriet", short:"Bageriet", icon:"🍪", subject:"Matte", letter:"Ä",
+   bg:"linear-gradient(160deg,#7a3d18,#2b1408)", deco:["🍪","🧁","⭐","🍬"],
+   story:"Det doftar kanel och ingefära! Men bagarnissen Smula har tappat bort alla sina uträkningar. Hjälp henne så öppnas den stora ugnsluckan som leder vidare.",
+   puzzles:[
+    {type:"input", num:true, answer:"900", q:"Receptet räcker till <b>20 pepparkakor</b> och behöver <b>300 gram mjöl</b>.<br>Smula vill baka <b>60 pepparkakor</b>. Hur många gram mjöl behövs?", hint:"60 pepparkakor är 3 gånger så många som 20. Då behövs 3 gånger så mycket mjöl."},
+    {type:"input", num:true, answer:"1614", q:"Varje plåt ska vara i ugnen i <b>6 minuter</b>. Bara en plåt får plats åt gången.<br>Smula sätter in första plåten <b>kl. 15:50</b> och har <b>4 plåtar</b>.<br>Vilken tid är sista plåten klar? <i>(Skriv t.ex. 12:30)</i>", hint:"4 plåtar × 6 minuter = 24 minuter. Lägg till 24 minuter på 15:50. Kom ihåg att en timme har 60 minuter!"},
+    {type:"code", answer:"192", q:"Pepparkakshusets tak består av <b>två</b> rektangulära plattor. Varje platta är <b>12 cm lång</b> och <b>8 cm bred</b>.<br>Hur stor är takets <b>totala area</b> i cm²?", hint:"Arean av en rektangel = längd × bredd. 12 × 8 = ? Glöm inte att det är två plattor!"},
+    {type:"choice", q:"Smula har <b>12 lussekatter</b>. Hon ger bort <b>en fjärdedel (¼)</b> till renarna.<br>Hur många lussekatter har hon <b>kvar</b>?", options:["3","8","9","4"], answer:"9", hint:"Dela 12 i fyra lika stora delar. En del ges bort, hur många är kvar?"}
+   ]},
+ { name:"Tomtens brevkontor", short:"Brevkontoret", icon:"✉️", subject:"Svenska", letter:"S",
+   bg:"linear-gradient(160deg,#8f2534,#3a0c14)", deco:["✉️","📜","✏️","📮"],
+   story:"Tusentals önskelistor har blåst ut ur sina kuvert! Brevtomten Bläck behöver hjälp att rätta och sortera innan breven kan läggas i rätt säck.",
+   puzzles:[
+    {type:"choice", q:"Ett barn har skrivit sin önskelista lite slarvigt. <b>Vilket ord är rätt stavat?</b>", options:["julklap","jullklapp","julklapp","juhlklapp"], answer:"julklapp", hint:"Två p på slutet, men bara ett l."},
+    {type:"choice", q:"Klicka på <b>verbet</b> i meningen:<br><i>”Renarna flög snabbt över de snötäckta taken.”</i>", options:["Renarna","flög","snabbt","över","snötäckta","taken"], answer:"flög", hint:"Ett verb är något man gör. Vad gjorde renarna?"},
+    {type:"order", items:["Ebba","Elias","Elsa","Emil","Erik"], q:"Breven måste sorteras i <b>bokstavsordning</b> (A–Ö). Klicka på namnen i rätt ordning!", hint:"Alla börjar på E. Titta på andra bokstaven, och om den är samma, titta på den tredje!"},
+    {type:"input", q:"På ett kuvert har bokstäverna blandats ihop:<br><b style='font-size:30px;letter-spacing:6px'>N E T M O T</b><br>Vem är brevet till?", accept:["tomten","tomte","jultomten"], hint:"Han har skägg och röd luva och kommer på julafton."}
+   ]},
+ { name:"Renstallet", short:"Renstallet", icon:"🦌", subject:"Geografi", letter:"A",
+   bg:"linear-gradient(160deg,#2f5a45,#10241b)", deco:["🦌","🗺️","🧭","🌲"],
+   story:"Renarna stampar oroligt i stallet. Tomtens karta har gått sönder och nu vet de inte vart de ska flyga! Visa att ni hittar i Sverige och Norden.",
+   puzzles:[
+    {type:"choice", q:"Vilket av Sveriges landskap ligger <b>längst norrut</b>?", options:["Skåne","Dalarna","Lappland","Jämtland"], answer:"Lappland", hint:"Där ligger Kiruna och Sveriges högsta fjäll, Kebnekaise."},
+    {type:"order", items:["Kiruna","Umeå","Stockholm","Göteborg","Malmö"], q:"Renarna ska landa i städerna i ordning från <b>norr till söder</b>. Klicka i rätt ordning!", hint:"Kiruna ligger långt uppe i norr och Malmö längst ner i Skåne. Göteborg ligger söder om Stockholm."},
+    {type:"choice", q:"Släden flyger från Göteborg <b>rakt österut</b> tvärs över Sverige och fortsätter ut över havet. <b>Vilket hav</b> kommer den till?", options:["Östersjön","Nordsjön","Norska havet","Medelhavet"], answer:"Östersjön", hint:"Öster … Vilket hav har nästan samma namn som väderstrecket?"},
+    {type:"choice", q:"Renen Blixten ska hälsa på sin kusin i <b>Helsingfors</b>. Vilket lands huvudstad är det?", options:["Norge","Finland","Danmark","Estland"], answer:"Finland", hint:"Landet ligger öster om Sverige, på andra sidan Bottenviken."}
+   ]},
+ { name:"Traditionsrummet", short:"Traditioner", icon:"🕯️", subject:"SO", letter:"J",
+   bg:"linear-gradient(160deg,#4b3575,#170f2a)", deco:["🕯️","🔔","📅","🌍"],
+   story:"Här hänger klockor, ljus och kalendrar från hela världen. Kylvald har blandat ihop alla traditioner! Ställ allt till rätta.",
+   puzzles:[
+    {type:"choice", q:"I ett land i Europa ställer barnen fram sina skor kvällen <b>den 5 december</b>. På morgonen har <i>Sinterklaas</i> lagt godis i dem. <b>Vilket land?</b>", options:["Nederländerna","Spanien","Finland","Polen"], answer:"Nederländerna", hint:"Landet är känt för tulpaner, väderkvarnar och träskor."},
+    {type:"choice", q:"Lucia var från början ett helgon som enligt legenden levde i staden <b>Syrakusa</b>. I vilket land ligger Syrakusa?", options:["Italien","Sverige","Grekland","Frankrike"], answer:"Italien", hint:"Landet ser ut som en stövel på kartan."},
+    {type:"order", items:["Första advent","Lucia","Julafton","Nyårsafton","Trettondedag jul"], q:"Sätt högtiderna i den ordning de kommer under vintern. Den som kommer <b>först</b> klickar ni på först!", hint:"Advent börjar fyra söndagar före jul. Trettondedag jul är den 6 januari."},
+    {type:"choice", q:"Vad kallas dagen <b>den 13 januari</b> då man i Sverige ”dansar ut julen” och plundrar granen?", options:["Tjugondag Knut","Trettondagen","Annandag jul","Lillejulafton"], answer:"Tjugondag Knut", hint:"Dagen har ett mansnamn som börjar på K."}
+   ]},
+ { name:"Tomtens laboratorium", short:"Labbet", icon:"🧪", subject:"NO", letter:"T",
+   bg:"linear-gradient(160deg,#14606f,#062027)", deco:["🧪","⚗️","🔬","❄️"],
+   story:"Bubblande flaskor och frost på fönstren! Tomtens snömaskin har slutat fungera. Svara rätt så startar maskinen och dörren tinar upp.",
+   puzzles:[
+    {type:"choice", q:"Vid hur många <b>grader Celsius</b> fryser vatten till is?", options:["0 °C","10 °C","−10 °C","100 °C"], answer:"0 °C", hint:"Det är där Celsiusskalan har sin nollpunkt."},
+    {type:"choice", q:"Julstjärnan lyser i toppen av granen. Men vilken av dessa är faktiskt en <b>riktig stjärna</b>?", options:["Månen","Solen","Venus","Jorden"], answer:"Solen", hint:"Den ger oss ljus och värme varje dag."},
+    {type:"choice", q:"Sant eller falskt?<br><i>”Hos renar kan både hanar och honor ha horn.”</i>", options:["Sant","Falskt"], answer:"Sant", hint:"Renen är speciell bland hjortdjuren. Tänk på bilderna av Tomtens renar!"},
+    {type:"input", q:"Is smälter till vatten. Om man värmer vattnet blir det till vattenånga.<br><b>Vad kallas det när vatten blir till ånga?</b>", accept:["avdunstning","avdunstar","avdunsta","förångning","förångas","förånga","kokning","kokar","koka","avdunstningen","förångningen"], hint:"Ordet börjar på ”av…” eller ”för…”. Det händer också med pölar en solig dag."}
+   ]},
+ { name:"The English Toy Workshop", short:"Workshop", icon:"🧸", subject:"Engelska", letter:"N",
+   bg:"linear-gradient(160deg,#284d8f,#0a1630)", deco:["🧸","🎁","🚂","🪀"],
+   story:"Här bor de engelska tomtenissarna, <i>the elves</i>. De förstår bara engelska! <b>Answer in English, please!</b>",
+   puzzles:[
+    {type:"choice", q:"What is <b>pepparkaka</b> in English?", options:["gingerbread","cupcake","pancake","cookie dough"], answer:"gingerbread", hint:"Ingefära heter <i>ginger</i> på engelska …"},
+    {type:"input", q:"The elves built a man out of snow in the garden. What do you call him in English? <i>(one word)</i>", accept:["snowman","a snowman","snowmen","snow man"], hint:"Snö = snow. Man = man. Sätt ihop!"},
+    {type:"choice", q:"Read the text:<br><i>”Tom got a red scarf. Mia got blue gloves. Sam got a green hat, and Lily got yellow socks.”</i><br><b>What did Mia get?</b>", options:["blue gloves","a red scarf","a green hat","yellow socks"], answer:"blue gloves", hint:"Hitta namnet Mia i texten. Gloves = vantar."},
+    {type:"order", items:["Monday","Tuesday","Wednesday","Thursday","Friday"], q:"The elves work five days a week. Put the days in the right order, starting with <b>Monday</b>!", hint:"Tuesday = tisdag och Thursday = torsdag."}
+   ]},
+ { name:"Kylvalds isverkstad", short:"Isverkstaden", icon:"⚙️", subject:"Logik", letter:"R",
+   bg:"linear-gradient(160deg,#4a5d7a,#121a26)", deco:["⚙️","🧊","🔧","🔩"],
+   story:"Ni är nästan framme! Detta är Kylvalds egen verkstad, full av kugghjul och kluriga lås. Här krävs riktig problemlösning, så hjälps åt!",
+   puzzles:[
+    {type:"input", num:true, answer:"47", q:"Vilket tal kommer härnäst?<br><b style='font-size:30px'>2 → 5 → 11 → 23 → ?</b>", hint:"Dubbla talet … och lägg sedan till 1. Testa: 2 × 2 + 1 = 5."},
+    {type:"choice", q:"Fyra nissar står i kö till godisfabriken:<br>• Tomas står <b>först</b>.<br>• Knytte står <b>sist</b>.<br>• Nisse står <b>före</b> Pysen.<br>Vem står på <b>andra plats</b>?", options:["Nisse","Pysen","Tomas","Knytte"], answer:"Nisse", hint:"Rita kön! Skriv först in de två nissar ni vet säkert var de står."},
+    {type:"code", answer:"534", q:"Varje symbol är en siffra:<br><span style='font-size:28px'>🎄 + 🎄 = 10<br>🎄 + ⭐ = 8<br>⭐ + 🔔 = 7</span><br>Koden är <b>🎄 ⭐ 🔔</b>", hint:"Börja med granen: vilket tal plus sig självt blir 10? Använd sedan det svaret i nästa rad."},
+    {type:"choice", q:"En snigel vill upp i toppen av en <b>5 meter</b> hög julgran. Varje <b>dag</b> klättrar den upp <b>3 meter</b>. Varje <b>natt</b> glider den ner <b>2 meter</b>.<br>Vilken <b>dag</b> når snigeln toppen?", options:["Dag 2","Dag 3","Dag 4","Dag 5"], answer:"Dag 3", hint:"Räkna dag för dag. Dag 1: upp till 3 m, natt: ner till 1 m. Dag 2: … Glider den ner när den redan nått toppen?"}
+   ]},
+ { name:"Tomtens släde", short:"Släden", icon:"🛷", subject:"Finalen", letter:"",
+   bg:"linear-gradient(160deg,#7a1424,#1a0507)", deco:["🛷","⭐","🎁","✨"],
+   story:"Där står den: Tomtens släde! Men den startar bara med ett <b>hemligt magiskt ord</b>. Kylvald har gömt det, men ni har samlat alla bokstäver som behövs!",
+   puzzles:[
+    {type:"order", final:true, items:["S","T","J","Ä","R","N","A","N"], q:"Lägg era <b>8 magiska bokstäver</b> i rätt ordning så att de bildar det hemliga ordet.<br><i>Ledtråd: Den lyser högst upp i granen.</i>", hint:"Ordet börjar på S och slutar på N. Det har 8 bokstäver."}
+   ]}
+];
+
+/* =====================================================
+   SPELMOTOR
+   ===================================================== */
+const PIN = "2412";
+const KEY = "raddaJulenEscape_v1";
+let S = null, busy = false, soundOn = true, teacherOK = false;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function load(){ try{ const t = localStorage.getItem(KEY); return t ? JSON.parse(t) : null; }catch(e){ return null; } }
+function clearSave(){ try{ localStorage.removeItem(KEY); }catch(e){} }
+
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active', s.id===id)); window.scrollTo(0,0); }
+
+/* ---- tid ---- */
+function elapsed(){
+  if(!S) return 0;
+  if(S.done) return S.finishedAt;
+  const now = Date.now();
+  return now - S.start - S.pausedTotal - (S.pausedAt ? now - S.pausedAt : 0);
+}
+function remaining(){ return S.dur*60000 - elapsed() - S.penalty; }
+function fmt(ms){
+  const neg = ms < 0; ms = Math.abs(ms);
+  const t = Math.floor(ms/1000), m = Math.floor(t/60), s = t%60;
+  return (neg?"−":"") + String(m).padStart(2,"0") + ":" + String(s).padStart(2,"0");
+}
+
+/* ---- start ---- */
+function initStart(){
+  $('#mapPreview').innerHTML = ROOMS.map((r,i)=>`<div>${r.icon} ${i+1}. ${r.short}</div>`).join('');
+  const saved = load();
+  const box = $('#resumeBox');
+  if(saved && !saved.done){
+    box.style.display = 'block';
+    box.innerHTML = `<div class="rule">💾 Det finns ett sparat spel: <b>${esc(saved.team)}</b>, rum ${saved.r+1} av ${ROOMS.length}.
+      <button class="btn small gold" style="margin-left:10px" onclick="resumeGame()">Fortsätt där ni var</button></div>`;
+  } else box.style.display = 'none';
+}
+function startGame(){
+  const team = ($('#teamName').value || '').trim() || 'Julnissarna';
+  S = { team, dur:+$('#dur').value, start:Date.now(), penalty:0, pausedTotal:0, pausedAt:null,
+        r:0, p:0, hints:0, wrong:0, done:false, finishedAt:0, timeoutShown:false,
+        hintOpen:false, lockUntil:0, order:null, picked:[], digits:null, letters:[] };
+  save();
+  show('game');
+  renderGame();
+  doorTransition(null, ROOMS[0]);
+}
+function resumeGame(){
+  S = load(); if(!S) return;
+  show('game'); renderGame();
+  if(S.pausedAt) $('#pause').classList.add('show');
+}
+
+/* ---- rendering ---- */
+function renderGame(){
+  $('#teamLbl').textContent = '🎅 ' + S.team;
+  $('#hintCnt').textContent = S.hints;
+  $('#letterCnt').textContent = S.letters.length;
+  renderMap(); renderRoom(); tick();
+}
+function roomDone(i){ return i < S.r || (i===S.r && S.p >= ROOMS[i].puzzles.length); }
+function renderMap(){
+  let h = '';
+  ROOMS.forEach((r,i)=>{
+    const cls = roomDone(i) ? 'done' : (i===S.r ? 'cur' : '');
+    const icon = (i<=S.r) ? r.icon : '🔒';
+    if(i>0) h += `<div class="link ${i<=S.r?'done':''}"></div>`;
+    h += `<div class="node ${cls}" title="${esc(r.name)}"><div class="door">${icon}</div><div class="lbl">${i+1}. ${r.short}</div></div>`;
+  });
+  $('#map').innerHTML = h;
+}
+function renderRoom(){
+  const r = ROOMS[S.r];
+  const room = $('#room');
+  room.style.setProperty('--roombg', r.bg);
+  const pos = [["6%","70%"],["80%","8%"],["85%","72%"],["40%","88%"]];
+  room.innerHTML =
+    r.deco.map((d,i)=>`<div class="deco" style="left:${pos[i][0]};top:${pos[i][1]}">${d}</div>`).join('') +
+    `<div class="roomhead"><div class="roomicon">${r.icon}</div><div><div class="roomnum">Rum ${S.r+1} av ${ROOMS.length}</div><h2>${r.name}</h2></div><div class="subject">${r.subject}</div></div>
+     <div class="bubble"><div class="elf">🧝</div><div><b>Nissen Pyssel viskar:</b> ${r.story}</div></div>
+     <div class="card" id="card"></div>`;
+  renderPuzzle();
+}
+function lettersRow(){
+  const total = ROOMS.filter(r=>r.letter).length;
+  let h = '<div class="collected">';
+  for(let i=0;i<total;i++) h += S.letters[i] ? `<span class="have">${S.letters[i]}</span>` : `<span>?</span>`;
+  return h + '</div>';
+}
+function renderPuzzle(){
+  const r = ROOMS[S.r], card = $('#card');
+  if(!card) return;
+  card.classList.remove('shake','win');
+  if(S.p >= r.puzzles.length){
+    const last = S.letters[S.letters.length-1];
+    card.innerHTML = `<div class="done">
+      <div class="key">🔑</div>
+      <h3 class="fancy" style="font-size:40px;margin:4px 0;color:#1b6b40">Rummet är klart!</h3>
+      <p style="font-size:19px;margin:4px 0">Isen smälter … och bakom den hittar ni en magisk bokstav:</p>
+      <div class="bigletter">${last||'★'}</div>
+      <p style="font-weight:700;margin:6px 0 0">Era magiska bokstäver hittills:</p>
+      ${lettersRow()}
+      <button class="btn green" onclick="nextRoom()">Öppna dörren till ${ROOMS[S.r+1].icon} ${ROOMS[S.r+1].name} →</button>
+    </div>`;
+    return;
+  }
+  const p = r.puzzles[S.p];
+  let body = '';
+  if(p.type==='choice'){
+    body = `<div class="opts">${p.options.map((o,i)=>`<button class="opt" onclick="choose(${i})">${o}</button>`).join('')}</div>`;
+  } else if(p.type==='input'){
+    body = `<div class="inrow"><input id="ans" autocomplete="off" placeholder="Skriv ert svar här…" onkeydown="if(event.key==='Enter')submitInput()">
+            <button class="btn" onclick="submitInput()">Svara ✓</button></div>`;
+  } else if(p.type==='code'){
+    if(!S.digits || S.digits.length!==p.answer.length) S.digits = Array(p.answer.length).fill(0);
+    body = `<div class="lock"><div class="lockbody">${S.digits.map((d,i)=>`
+        <div class="dial"><button onclick="dial(${i},1)">▲</button><div class="digit">${d}</div><button onclick="dial(${i},-1)">▼</button></div>`).join('')}
+      </div><button class="btn gold" onclick="submitCode()">🔓 Öppna låset</button></div>`;
+  } else if(p.type==='order'){
+    if(!S.order || S.order.length!==p.items.length){ S.order = shuffledOrder(p.items); S.picked = []; }
+    const L = p.final ? ' letter' : '';
+    let picked = S.picked.map((k,j)=>`<button class="tile p${L}" onclick="orderUnpick(${j})" title="Klicka för att ta bort">${p.items[S.order[k]]}</button>`).join('');
+    for(let j=S.picked.length;j<p.items.length;j++) picked += `<div class="slot${L?' ':''}" style="${p.final?'width:58px;height:62px':''}"></div>`;
+    const pool = S.order.map((idx,k)=> S.picked.includes(k)
+        ? `<button class="tile ghost${L}">${p.items[idx]}</button>`
+        : `<button class="tile${L}" onclick="orderPick(${k})">${p.items[idx]}</button>`).join('');
+    body = `<div style="font-size:14px;font-weight:700;opacity:.7;margin-bottom:4px">ER ORDNING (klicka på en ruta för att ta bort den):</div>
+            <div class="ordpicked">${picked}</div>
+            <div class="ordpool">${pool}</div>
+            <div style="margin-top:10px"><button class="btn ghost" style="color:var(--ink);background:#efe3c8" onclick="orderReset()">↺ Börja om</button></div>`;
+  }
+  const dots = r.puzzles.map((_,i)=>`<i class="${i<S.p?'ok':(i===S.p?'now':'')}"></i>`).join('');
+  const hint = S.hintOpen
+     ? `<div class="hint">💡 <b>Ledtråd:</b> ${p.hint}</div>`
+     : `<button class="hintbtn" onclick="useHint()">💡 Visa ledtråd (kostar 1 minut)</button>`;
+  card.innerHTML = `
+    <div class="phead"><div class="ptitle">${p.final?'Sista gåtan!':`Gåta ${S.p+1} av ${r.puzzles.length}`}</div><div class="dots">${dots}</div></div>
+    ${p.final ? lettersRow() : ''}
+    <div class="q">${p.q}</div>
+    ${body}
+    <div class="fb" id="fb"></div>
+    <div class="hintrow">${hint}</div>
+    <div id="iceHolder"></div>`;
+  updateIce();
+  const inp = $('#ans'); if(inp) setTimeout(()=>inp.focus(),50);
+}
+function shuffledOrder(items){
+  const idx = items.map((_,i)=>i);
+  for(let tries=0;tries<50;tries++){
+    for(let i=idx.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [idx[i],idx[j]]=[idx[j],idx[i]]; }
+    if(idx.map(i=>items[i]).join('|') !== items.join('|')) break;
+  }
+  return idx.slice();
+}
+
+/* ---- interaktion ---- */
+function locked(){ return busy || Date.now() < S.lockUntil || S.pausedAt; }
+function cur(){ return ROOMS[S.r].puzzles[S.p]; }
+function norm(s){ return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,''); }
+
+function choose(i){ if(locked()) return; const p=cur(); p.options[i]===p.answer ? correct() : wrong(); }
+function submitInput(){
+  if(locked()) return;
+  const p = cur(), v = ($('#ans').value||'').trim();
+  if(!v){ feedback('Skriv något först! ✏️','bad'); return; }
+  let ok;
+  if(p.num) ok = v.replace(/\D/g,'').replace(/^0+(?=\d)/,'') === String(p.answer);
+  else ok = p.accept.some(a => norm(a) === norm(v));
+  ok ? correct() : wrong();
+}
+function dial(i,d){ if(locked()) return; S.digits[i] = (S.digits[i]+d+10)%10; save(); renderPuzzle(); sfx('tick'); }
+function submitCode(){ if(locked()) return; S.digits.join('')===cur().answer ? correct() : wrong(); }
+function orderPick(k){
+  if(locked() || S.picked.includes(k)) return;
+  S.picked.push(k); sfx('tick');
+  const p = cur();
+  if(S.picked.length === p.items.length){
+    const seq = S.picked.map(k=>p.items[S.order[k]]).join('|');
+    renderPuzzle();
+    if(seq === p.items.join('|')) correct(); else { S.picked=[]; wrong(); }
+  } else { save(); renderPuzzle(); }
+}
+function orderUnpick(j){ if(locked()) return; S.picked.splice(j,1); save(); renderPuzzle(); }
+function orderReset(){ if(locked()) return; S.picked=[]; save(); renderPuzzle(); }
+
+function feedback(t,cls){ const f=$('#fb'); if(f){ f.textContent=t; f.className='fb '+cls; } }
+
+const PRAISE = ["Rätt! Isen spricker! ✨","Snyggt jobbat! 🎉","Helt rätt! Tomten är stolt! 🎅","Ja! Låset klickar upp! 🔓","Rätt svar! Vilket lag! ⭐"];
+function correct(){
+  busy = true; sfx('ok');
+  feedback(PRAISE[Math.floor(Math.random()*PRAISE.length)],'ok');
+  $('#card').classList.add('win');
+  miniConfetti(14);
+  setTimeout(()=>{
+    const r = ROOMS[S.r];
+    S.p++; resetPuzzleState();
+    if(S.p >= r.puzzles.length){
+      if(S.r === ROOMS.length-1){ busy=false; finish(); return; }
+      if(r.letter) S.letters.push(r.letter);
+      sfx('door');
+    }
+    save(); busy=false;
+    $('#letterCnt').textContent = S.letters.length;
+    renderMap(); renderPuzzle();
+  }, 1200);
+}
+function wrong(){
+  S.wrong++;
+  const p = cur();
+  const secs = (p.type==='choice'||p.type==='order') ? 10 : 5;
+  S.lockUntil = Date.now() + secs*1000;
+  save(); sfx('bad');
+  renderPuzzle();
+  $('#card').classList.add('shake');
+}
+function resetPuzzleState(){ S.hintOpen=false; S.order=null; S.picked=[]; S.digits=null; S.lockUntil=0; }
+function useHint(){
+  if(S.hintOpen || S.pausedAt) return;
+  S.hintOpen = true; S.hints++; S.penalty += 60000;
+  $('#hintCnt').textContent = S.hints;
+  save(); renderPuzzle(); tick();
+}
+function updateIce(){
+  const h = $('#iceHolder'); if(!h || !S) return;
+  const left = Math.ceil((S.lockUntil - Date.now())/1000);
+  if(left > 0){
+    if(!h.firstChild) h.innerHTML = `<div class="ice"><div class="big">🧊</div><h3 class="fancy">Fel svar – låset frös!</h3>
+      <p style="font-size:18px;margin:0 0 6px">Diskutera i gruppen: vad kan det rätta svaret vara?</p><div class="cnt" id="iceCnt">${left}</div></div>`;
+    else { const c=$('#iceCnt'); if(c) c.textContent = left; }
+  } else if(h.firstChild){ h.innerHTML=''; }
+}
+
+/* ---- rum-byte ---- */
+function nextRoom(){
+  if(busy) return;
+  doorTransition(()=>{ S.r++; S.p=0; resetPuzzleState(); save(); renderGame(); }, ROOMS[S.r+1]);
+}
+function doorTransition(mid, room){
+  busy = true;
+  $('#doorTitle').textContent = room.icon + ' ' + room.name;
+  $('#doorSub').textContent = 'Rum ' + (ROOMS.indexOf(room)+1) + ' av ' + ROOMS.length + ' · ' + room.subject;
+  const d = $('#doors');
+  d.classList.add('closed'); sfx('door');
+  setTimeout(()=>{ if(mid) mid(); }, 950);
+  setTimeout(()=>{ d.classList.remove('closed'); busy=false; }, 2400);
+}
+
+/* ---- slut ---- */
+function finish(){
+  S.finishedAt = elapsed(); S.done = true; save();
+  const total = S.finishedAt + S.penalty;
+  const left = S.dur*60000 - total;
+  $('#winText').innerHTML = left >= 0
+    ? `Släden lyfter mot stjärnhimlen med <b>${fmt(left)}</b> kvar på klockan! Kylvald blev så förvånad att han började le. Det sägs att han till och med fick en julklapp i år. 🎁`
+    : `Det var i sista stund (ni gick över tiden med ${fmt(-left)}), men släden lyfter! Kylvald blev så förvånad att han började le. 🎁`;
+  const d = new Date();
+  $('#diploma').innerHTML = `
+    <div style="font-size:46px">🎄⭐🎄</div>
+    <h2 class="fancy">Diplom</h2>
+    <div>Härmed intygas att laget</div>
+    <div class="team">${esc(S.team)}</div>
+    <div style="font-size:18px">har klarat alla 9 rum, besegrat snötrollet Kylvald<br>och <b>räddat julen</b>!</div>
+    <div class="stat">
+      <div>Total tid<b>${fmt(total)}</b></div>
+      <div>Ledtrådar<b>${S.hints}</b></div>
+      <div>Gåtor lösta<b>${ROOMS.reduce((a,r)=>a+r.puzzles.length,0)}</b></div>
+    </div>
+    <div style="margin-top:16px;font-style:italic">Tomtens verkstad, ${d.toLocaleDateString('sv-SE')} · Underskrift: 🎅 Tomten</div>`;
+  show('win'); sfx('win'); bigConfetti();
+}
+
+/* ---- timer ---- */
+function tick(){
+  if(!S) return;
+  if(!S.done && $('#game').classList.contains('active')){
+    const rem = remaining();
+    const t = $('#timer');
+    t.textContent = '⏱ ' + fmt(rem);
+    t.className = 'chip' + (rem < 0 ? ' over' : rem < 300000 ? ' warn' : '');
+    if(rem <= 0 && !S.timeoutShown && !S.pausedAt){
+      S.timeoutShown = true; save();
+      sfx('bad');
+      modal(`<h3 class="fancy">⏰ Tiden är ute!</h3>
+        <p style="font-size:18px">Kylvald skrattar: <i>”Ha! Klockan har frusit fast!”</i></p>
+        <p style="font-size:18px">Men julens magi är starkare än is. Ni får fortsätta, så skynda er! Klockan visar nu hur mycket ni går över tiden.</p>
+        <div class="row"><button class="btn green" onclick="closeModal()">Vi fortsätter! 💪</button></div>`);
+    }
+  }
+  updateIce();
+}
+setInterval(tick, 250);
+
+/* ---- modal / lärare ---- */
+function modal(html){ $('#mbox').innerHTML = html; $('#modal').classList.add('show'); }
+function closeModal(){ $('#modal').classList.remove('show'); }
+$('#modal').addEventListener('click', e=>{ if(e.target.id==='modal') closeModal(); });
+
+function openTeacher(){
+  if(teacherOK) return teacherMenu();
+  modal(`<h3 class="fancy">🎓 Lärarmeny</h3>
+    <p>Skriv lärarens PIN-kod:</p>
+    <div class="row"><input id="pin" type="password" inputmode="numeric" maxlength="8" onkeydown="if(event.key==='Enter')checkPin()">
+    <button class="btn small" onclick="checkPin()">OK</button><button class="btn small ghost" style="color:var(--ink)" onclick="closeModal()">Avbryt</button></div>
+    <div id="pinFb" class="fb bad"></div>`);
+  setTimeout(()=>$('#pin').focus(),50);
+}
+function checkPin(){
+  if($('#pin').value === PIN){ teacherOK = true; teacherMenu(); }
+  else { $('#pinFb').textContent = 'Fel kod'; }
+}
+function answerText(p){
+  if(p.type==='order') return p.items.join(' → ');
+  if(p.type==='input') return p.num ? (p.answer==='1614' ? '16:14' : p.answer) : p.accept[0];
+  return p.answer;
+}
+function teacherMenu(){
+  const inGame = S && !S.done && $('#game').classList.contains('active');
+  let h = `<h3 class="fancy">🎓 Lärarmeny</h3>`;
+  if(inGame){
+    const r = ROOMS[S.r], p = r.puzzles[S.p];
+    h += `<p><b>Lag:</b> ${esc(S.team)} · <b>Rum:</b> ${S.r+1}. ${r.name} · <b>Fel svar:</b> ${S.wrong} · <b>Ledtrådar:</b> ${S.hints}</p>`;
+    if(p) h += `<div class="ans">Svar på nuvarande gåta: ${answerText(p)}</div>`;
+    h += `<div class="row">
+      ${p?`<button class="btn small" onclick="tSkip()">⏭ Hoppa över gåtan</button>`:''}
+      <button class="btn small gold" onclick="tPause()">${S.pausedAt?'▶ Fortsätt spelet':'⏸ Pausa spelet'}</button>
+      <button class="btn small green" onclick="tAdd(5)">+5 min</button>
+      <button class="btn small green" onclick="tAdd(-5)">−5 min</button>
+      <button class="btn small" onclick="tUnfreeze()">🧊 Tina låset</button>
+    </div>`;
+  }
+  h += `<div class="row">
+    <button class="btn small gold" onclick="showFacit()">📋 Visa hela facit</button>
+    ${S?`<button class="btn small" onclick="tRestart()">🔄 Nytt spel</button>`:''}
+    <button class="btn small ghost" style="color:var(--ink)" onclick="closeModal()">Stäng</button></div>
+    <p style="font-size:14px;opacity:.75;margin-top:14px">Spelet sparas automatiskt i webbläsaren. Om sidan laddas om kan laget fortsätta från startsidan.</p>`;
+  modal(h);
+}
+function tSkip(){ busy=false; closeModal(); S.lockUntil=0; correct(); }
+function tPause(){
+  if(S.pausedAt){ S.pausedTotal += Date.now()-S.pausedAt; S.pausedAt=null; $('#pause').classList.remove('show'); closeModal(); }
+  else { S.pausedAt = Date.now(); $('#pause').classList.add('show'); teacherMenu(); }
+  save(); tick();
+}
+function tAdd(m){ S.dur += m; if(m>0 && remaining()>0) S.timeoutShown=false; save(); tick(); teacherMenu(); }
+function tUnfreeze(){ S.lockUntil=0; save(); renderPuzzle(); closeModal(); }
+function tRestart(){
+  if(!confirm('Vill du verkligen avsluta det här spelet och börja om från början?')) return;
+  clearSave(); S=null; closeModal(); $('#pause').classList.remove('show'); initStart(); show('start');
+}
+function showFacit(){
+  let h = `<h3 class="fancy">📋 Facit</h3><div class="facit">`;
+  ROOMS.forEach((r,i)=>{
+    h += `<h4>${r.icon} Rum ${i+1}: ${r.name} (${r.subject})${r.letter?` · bokstav <b>${r.letter}</b>`:''}</h4><ol>`;
+    r.puzzles.forEach(p=>{ h += `<li>${answerText(p)}</li>`; });
+    h += `</ol>`;
+  });
+  h += `<p><b>Slutordet:</b> STJÄRNAN</p></div><div class="row"><button class="btn small" onclick="teacherMenu()">← Tillbaka</button></div>`;
+  modal(h);
+}
+
+/* ---- ljud ---- */
+let AC = null;
+function toggleSound(){ soundOn = !soundOn; $('#soundBtn').textContent = soundOn ? '🔊' : '🔇'; }
+function sfx(kind){
+  if(!soundOn) return;
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    const n = AC.currentTime;
+    const seqs = {
+      ok:[[784,0],[988,.09],[1319,.18]],
+      bad:[[260,0],[196,.16]],
+      tick:[[1400,0]],
+      door:[[523,0],[659,.12],[784,.24],[1047,.36]],
+      win:[[659,0],[659,.15],[659,.3],[659,.5],[659,.65],[659,.8],[659,1],[784,1.15],[523,1.3],[587,1.45],[659,1.6]]
+    };
+    (seqs[kind]||[]).forEach(([f,o])=>{
+      const osc = AC.createOscillator(), g = AC.createGain();
+      osc.type = kind==='bad' ? 'square' : 'triangle';
+      osc.frequency.value = f;
+      const vol = kind==='tick' ? .05 : (kind==='bad'?.08:.16);
+      const len = kind==='tick' ? .05 : .28;
+      g.gain.setValueAtTime(.0001, n+o);
+      g.gain.exponentialRampToValueAtTime(vol, n+o+.02);
+      g.gain.exponentialRampToValueAtTime(.0001, n+o+len);
+      osc.connect(g); g.connect(AC.destination);
+      osc.start(n+o); osc.stop(n+o+len+.05);
+    });
+  }catch(e){}
+}
+
+/* ---- konfetti ---- */
+function confettiPiece(){
+  const c = document.createElement('div');
+  c.className = 'confetti';
+  c.textContent = ['❄️','⭐','🎁','✨','🎄','🔴','🟢','🟡'][Math.floor(Math.random()*8)];
+  c.style.left = Math.random()*100 + 'vw';
+  c.style.animationDuration = (2.5+Math.random()*2.5) + 's';
+  c.style.fontSize = (16+Math.random()*20) + 'px';
+  document.body.appendChild(c);
+  setTimeout(()=>c.remove(), 5200);
+}
+function miniConfetti(n){ for(let i=0;i<n;i++) setTimeout(confettiPiece, i*40); }
+function bigConfetti(){ for(let i=0;i<120;i++) setTimeout(confettiPiece, i*45); }
+
+/* ---- snö ---- */
+(function snow(){
+  const cv = $('#snow'), cx = cv.getContext('2d');
+  let W,H,flakes=[];
+  function size(){ W=cv.width=innerWidth; H=cv.height=innerHeight; }
+  size(); addEventListener('resize', size);
+  for(let i=0;i<140;i++) flakes.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*3+1,s:Math.random()*.8+.3,w:Math.random()*Math.PI*2});
+  (function loop(){
+    cx.clearRect(0,0,W,H); cx.fillStyle='rgba(255,255,255,.85)';
+    flakes.forEach(f=>{
+      f.y += f.s; f.w += .01; f.x += Math.sin(f.w)*.5;
+      if(f.y>H+5){ f.y=-5; f.x=Math.random()*W; }
+      cx.beginPath(); cx.arc(f.x,f.y,f.r,0,Math.PI*2); cx.fill();
+    });
+    requestAnimationFrame(loop);
+  })();
+})();
+$('#lights').innerHTML = '<span></span>'.repeat(Math.max(12, Math.floor(innerWidth/55)));
+
+initStart();
+(function autoResume(){ const s=load(); if(s && s.done){ S=s; } })();
+</script>
+</body>
+</html>
