@@ -191,10 +191,6 @@ var AMNEN = [
   ]},
   { id:'teknik', namn:'Teknik', kategorier:[
     { id:'konstruktion', namn:'Konstruktion', resurser:[
-      { titel:'Teknik – Flipbook', typ:'visualisering',
-        url:'https://ellinor554.github.io/teknik_flipbook/',
-        beskrivning:'Interaktiv flipbook om teknik och konstruktion.',
-        bild:'bilder/teknik_flipbook.png' },
       { titel:'Floorplanner', typ:'verktyg',
         url:'https://ellinor554.github.io/floorplanner',
         beskrivning:'Rita och planera rum och planlösningar interaktivt.',
