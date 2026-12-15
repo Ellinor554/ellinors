@@ -214,6 +214,7 @@ var AMNEN = [
 // Ange amne-id, kategori-id och exakt titel som ovan.
 //
 var FORSLAG = [
+  { amne:'svenska',   kategori:'jul',              titel:'Snötrollet Kylvald' },
   { amne:'matematik', kategori:'traning',          titel:'Matematikutforskaren' },
   { amne:'matematik', kategori:'koordinatsystem',  titel:'Sänka skepp – Koordinatoperationen' },
   { amne:'matematik', kategori:'brak-och-procent', titel:'Bråkhoppet' }
