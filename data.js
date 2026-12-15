@@ -110,15 +110,15 @@ var AMNEN = [
       { titel:'Snötrollet Kylvald', typ:'escaperoom',
         url:'resurser/radda-julen-ak4/',
         beskrivning:'Julescape room med 9 rum – hjälp tomten besegra snötrollet Kylvald. Ca 45 minuter.',
-        bild:'bilder/radda-julen-ak4.png', skyddad:true },
+        bild:'bilder/radda-julen-ak4.png', skyddad:true, delbar:true },
       { titel:'Rädda julen!', typ:'escaperoom',
         url:'https://ellinor554.github.io/escaperoom/radda-julen/',
         beskrivning:'Jultemad escape room – hjälp tomten rädda julen!',
-        bild:'bilder/radda-julen.png', skyddad:true },
+        bild:'bilder/radda-julen.png', skyddad:true, delbar:true },
       { titel:'Knorres frusna rike', typ:'escaperoom',
         url:'https://ellinor554.github.io/escaperoom/knorres-frusna-rike/',
         beskrivning:'Escape room med adventsstämning i Knorres frusna rike.',
-        bild:'bilder/knorres-frusna-rike.png', skyddad:true }
+        bild:'bilder/knorres-frusna-rike.png', skyddad:true, delbar:true }
     ]}
   ]},
   { id:'engelska', namn:'Engelska', kategorier:[
@@ -142,11 +142,11 @@ var AMNEN = [
       { titel:'Escape from the North Pole', typ:'escaperoom',
         url:'resurser/escape-from-the-north-pole/',
         beskrivning:'Christmas escape room in English – vocabulary, grammar and reading comprehension.',
-        bild:'bilder/escape-from-the-north-pole.png', skyddad:true },
+        bild:'bilder/escape-from-the-north-pole.png', skyddad:true, delbar:true },
       { titel:'Jack Frost\'s Revenge', typ:'escaperoom', niva:'Svår',
         url:'resurser/jack-frosts-revenge/',
         beskrivning:'Svårare julescaperoom på engelska – idiom, läsförståelse och grammatik. 6 dörrar, nivå 2.',
-        bild:'bilder/jack-frosts-revenge.png', skyddad:true }
+        bild:'bilder/jack-frosts-revenge.png', skyddad:true, delbar:true }
     ]}
   ]},
   { id:'naturvetenskap', namn:'Naturvetenskap', kategorier:[

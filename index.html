@@ -122,6 +122,9 @@ main{padding:64px 56px 96px;max-width:1140px;width:100%}
 .pv-niva{display:inline-block;background:#8B1A1A;color:#ffd6d6;font-size:9px;letter-spacing:.18em;text-transform:uppercase;padding:2px 6px;border-radius:3px;margin-left:6px;vertical-align:middle;font-weight:500}
 .pv-las{position:absolute;inset:0;background:rgba(0,0,0,.32);display:flex;align-items:flex-end;justify-content:flex-end;padding:10px}
 .pv-las svg{color:var(--gold);filter:drop-shadow(0 1px 6px rgba(0,0,0,.9))}
+.card-blk{display:flex;flex-direction:column}
+.kopiera-lank{background:none;border:0;border-top:1px solid var(--line);padding:8px 0 0;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute);cursor:pointer;text-align:left;display:flex;align-items:center;gap:7px;transition:color .2s;width:100%}
+.kopiera-lank:hover,.kopiera-lank.kopierad{color:var(--gold)}
 .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);z-index:200;display:flex;align-items:center;justify-content:center}
 .modal-bg.dold{display:none}
 .modal-ruta{background:#1F2B26;border:1px solid var(--gold);padding:48px;max-width:400px;width:90%;position:relative}
@@ -211,8 +214,12 @@ const resurs = (r, visaPlats) => {
   const bild = r.bild ? `<img src="${esc(r.bild)}" alt="" loading="lazy">` : omslag(r);
   const las = skyddad ? `<div class="pv-las"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>` : '';
   const niva = r.niva ? ` <span class="pv-niva">${esc(r.niva)}</span>` : '';
-  return `<${tag} class="card"${attr}${extra} data-key="${esc(nyckelFor(r))}" data-typ-namn="${esc(typNamn(r.typ))}" data-titel="${esc(r.titel)}">
+  const kort = `<${tag} class="card"${attr}${extra} data-key="${esc(nyckelFor(r))}" data-typ-namn="${esc(typNamn(r.typ))}" data-titel="${esc(r.titel)}">
     <div class="pv">${bild}${las}</div><small>${esc(typNamn(r.typ))}${niva}</small><b>${esc(r.titel)}</b><p>${plats}</p></${tag}>`;
+  if (r.delbar && arInloggad()) {
+    return `<div class="card-blk">${kort}<button class="kopiera-lank" type="button" data-dela="${esc(r.url)}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Kopiera elevlänk</button></div>`;
+  }
+  return kort;
 };
 const galleri = (lista, visaPlats) => `<div class="cards res">${lista.map(r => resurs(r, visaPlats)).join('')}</div>`;
 const tom = t => `<div class="empty">${t}</div>`;
@@ -352,6 +359,17 @@ $('#main').addEventListener('click', e => {
     }
     registrera(res.dataset.key);
     if (!location.hash && !$('#q').value.trim()) render();
+    return;
+  }
+  const dl = e.target.closest('.kopiera-lank');
+  if (dl) {
+    const url = new URL(dl.dataset.dela, location.href).href;
+    navigator.clipboard.writeText(url).then(() => {
+      dl.classList.add('kopierad');
+      const txt = dl.lastChild;
+      txt.textContent = 'Kopierad!';
+      setTimeout(() => { dl.classList.remove('kopierad'); txt.textContent = 'Kopiera elevlänk'; }, 2500);
+    });
     return;
   }
   if (e.target.id === 'rensa') { sparaSenaste([]); render(); return; }
