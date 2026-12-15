@@ -221,9 +221,9 @@ const tom = t => `<div class="empty">${t}</div>`;
 const NYCKEL = 'ellinors-senaste';
 const lasSenaste = () => { try { return JSON.parse(localStorage.getItem(NYCKEL)) || []; } catch { return []; } };
 const sparaSenaste = lista => { try { localStorage.setItem(NYCKEL, JSON.stringify(lista)); } catch {} };
-const registrera = nyckel => sparaSenaste([nyckel, ...lasSenaste().filter(k => k !== nyckel)].slice(0, 3));
+const registrera = nyckel => sparaSenaste([nyckel, ...lasSenaste().filter(k => k !== nyckel)].slice(0, 6));
 const karta = () => new Map(alla().map(r => [nyckelFor(r), r]));
-const senaste = () => { const m = karta(); return lasSenaste().map(k => m.get(k)).filter(Boolean); };
+const senaste = () => { const m = karta(); return lasSenaste().map(k => m.get(k)).filter(Boolean).slice(0, 3); };
 const forslag = () => { const m = karta(); return FORSLAG.map(f => m.get(f.amne + '|' + f.kategori + '|' + f.titel)).filter(Boolean); };
 
 /* Sidopanel */
