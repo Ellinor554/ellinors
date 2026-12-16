@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Escaperoom – Tomtens låsta verkstad</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    background: radial-gradient(ellipse at top, #1d3b5c 0%, #0b1727 70%);
+    color: #f4f1ea; overflow-x: hidden;
+  }
+  .snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .flake { position: absolute; top: -10px; color: #fff; opacity: .7; animation: fall linear infinite; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(360deg); } }
+
+  header {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 12px 24px; background: rgba(8,18,32,.85); backdrop-filter: blur(6px);
+    border-bottom: 1px solid rgba(255,255,255,.1);
+  }
+  header h1 { font-size: 1.15rem; margin: 0; letter-spacing: .5px; }
+  .hud { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .timer { font-variant-numeric: tabular-nums; font-size: 1.4rem; font-weight: 700; color: #ffd76a; }
+  .timer.low { color: #ff6b6b; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .5; } }
+  .inventory { display: flex; gap: 6px; }
+  .slot {
+    width: 44px; height: 44px; border-radius: 10px; border: 2px dashed rgba(255,255,255,.25);
+    display: grid; place-items: center; font-size: 1.1rem; font-weight: 700; line-height: 1;
+  }
+  .slot.filled { border-style: solid; border-color: #ffd76a; background: rgba(255,215,106,.12); flex-direction: column; font-size: .8rem; }
+  .slot.filled b { font-size: 1.15rem; color: #ffd76a; }
+
+  main { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 28px 20px 60px; }
+  .progress { display: flex; gap: 8px; margin-bottom: 22px; }
+  .progress div { flex: 1; height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); transition: background .4s; }
+  .progress div.done { background: #5fd38d; }
+  .progress div.current { background: #ffd76a; }
+
+  .card {
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+    border-radius: 18px; padding: 28px; box-shadow: 0 10px 40px rgba(0,0,0,.35);
+    animation: in .5s ease;
+  }
+  @keyframes in { from { opacity: 0; transform: translateY(12px); } }
+  .room-icon { font-size: 3rem; line-height: 1; }
+  .card h2 { margin: 8px 0 4px; font-size: 1.7rem; }
+  .tag { display: inline-block; font-size: .8rem; text-transform: uppercase; letter-spacing: 1px;
+         padding: 3px 10px; border-radius: 20px; background: rgba(255,215,106,.15); color: #ffd76a; }
+  .story { font-size: 1.08rem; line-height: 1.55; color: #d9e2ec; margin: 14px 0 22px; }
+
+  .q {
+    display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center;
+    padding: 14px 16px; margin-bottom: 10px; border-radius: 12px;
+    background: rgba(0,0,0,.22); border: 2px solid transparent; transition: border-color .3s, background .3s;
+  }
+  .q.right { border-color: #5fd38d; background: rgba(95,211,141,.1); }
+  .q.wrong { border-color: #ff6b6b; animation: shake .35s; }
+  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .num { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+         background: rgba(255,255,255,.1); font-weight: 700; font-size: .9rem; }
+  .q.right .num { background: #5fd38d; color: #0b1727; }
+  .qtext { font-size: 1.12rem; line-height: 1.45; }
+  .qtext .math { font-weight: 700; font-size: 1.25rem; white-space: nowrap; }
+  .answer { display: flex; gap: 6px; align-items: center; }
+  .answer input {
+    width: 110px; padding: 10px; font-size: 1.15rem; font-weight: 700; text-align: center;
+    border-radius: 10px; border: 2px solid rgba(255,255,255,.2); background: #0e2138; color: #fff;
+  }
+  .answer input:focus { outline: none; border-color: #ffd76a; }
+  .answer input:disabled { color: #5fd38d; border-color: #5fd38d; }
+  .hintbtn { background: none; border: none; font-size: 1.3rem; cursor: pointer; opacity: .7; padding: 4px; }
+  .hintbtn:hover { opacity: 1; }
+  .hint { grid-column: 2 / 4; font-size: .95rem; color: #ffd76a; display: none; }
+  .hint.show { display: block; }
+
+  .frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: .85em; margin: 0 2px; }
+  .frac span:first-child { border-bottom: 2px solid currentColor; padding: 0 3px; }
+
+  .actions { display: flex; gap: 12px; margin-top: 20px; flex-wrap: wrap; align-items: center; }
+  button.main {
+    padding: 14px 28px; font-size: 1.1rem; font-weight: 700; border: none; border-radius: 12px; cursor: pointer;
+    background: linear-gradient(135deg, #ffd76a, #f2a93b); color: #2a1a00; box-shadow: 0 4px 14px rgba(242,169,59,.35);
+  }
+  button.main:hover { filter: brightness(1.08); }
+  button.ghost { padding: 12px 20px; font-size: 1rem; border-radius: 12px; cursor: pointer;
+                 background: transparent; color: #f4f1ea; border: 1px solid rgba(255,255,255,.3); }
+  .msg { font-size: 1.05rem; font-weight: 600; }
+  .msg.bad { color: #ff8b8b; } .msg.good { color: #5fd38d; }
+
+  .reward {
+    margin-top: 22px; padding: 20px; border-radius: 14px; text-align: center;
+    background: rgba(95,211,141,.12); border: 2px solid #5fd38d; display: none;
+  }
+  .reward.show { display: block; animation: in .5s ease; }
+  .reward .big { font-size: 2.6rem; margin: 6px 0; }
+
+  .codebox { display: flex; gap: 10px; justify-content: center; margin: 22px 0; flex-wrap: wrap; }
+  .codebox .digit { text-align: center; }
+  .codebox .sym { font-size: 2rem; display: block; margin-bottom: 6px; }
+  .codebox input { width: 64px; height: 74px; font-size: 2.2rem; font-weight: 800; text-align: center;
+                   border-radius: 12px; border: 3px solid rgba(255,255,255,.25); background: #0e2138; color: #ffd76a; }
+  .center { text-align: center; }
+  .rules { text-align: left; background: rgba(0,0,0,.2); padding: 16px 22px; border-radius: 12px; line-height: 1.6; }
+  .rules li { margin-bottom: 4px; }
+  .stat { font-size: 1.2rem; margin: 6px 0; }
+  .teacher { margin-top: 30px; font-size: .9rem; opacity: .75; }
+  .teacher summary { cursor: pointer; }
+  .teacher table { border-collapse: collapse; margin-top: 10px; width: 100%; }
+  .teacher td { padding: 4px 8px; border-bottom: 1px solid rgba(255,255,255,.1); }
+
+  @media (max-width: 600px) {
+    .q { grid-template-columns: 30px 1fr; }
+    .answer { grid-column: 1 / 3; justify-content: flex-end; }
+    .hint { grid-column: 1 / 3; }
+  }
+</style>
+</head>
+<body>
+<div class="snow" id="snow"></div>
+
+<header>
+  <h1>🎅 Tomtens låsta verkstad</h1>
+  <div class="hud">
+    <div class="inventory" id="inventory"></div>
+    <div class="timer" id="timer">15:00</div>
+  </div>
+</header>
+
+<main id="app"></main>
+
+<script>
+/* ---------- Innehåll ---------- */
+const F = (t, n) => `<span class="frac"><span>${t}</span><span>${n}</span></span>`;
+
+const rooms = [
+  {
+    icon: "🚪", title: "Verkstadsdörren", tag: "Prioriteringsregler",
+    story: "Tomtenissen Nisse har råkat låsa in sig själv – och er! – i tomtens verkstad. Julafton är i fara! På dörren sitter ett kodlås med fyra uträkningar. Kom ihåg: <b>multiplikation och division räknas före addition och subtraktion</b>, och det som står inom parentes räknas först.",
+    questions: [
+      { q: `<span class="math">6 + 4 × 5</span>`, a: 26, hint: "Räkna 4 × 5 först, lägg sedan till 6." },
+      { q: `<span class="math">40 − 12 ÷ 3</span>`, a: 36, hint: "12 ÷ 3 först. Sedan 40 minus det." },
+      { q: `<span class="math">3 × 8 − 2 × 7</span>`, a: 10, hint: "Räkna båda multiplikationerna först: 24 − 14." },
+      { q: `<span class="math">(9 + 6) ÷ 3 + 4</span>`, a: 9, hint: "Parentesen först: 9 + 6 = 15. Sedan 15 ÷ 3, och sist + 4." }
+    ],
+    symbol: "⭐", digit: 4,
+    reward: "Dörren går upp med ett gnissel! På insidan sitter en lapp:"
+  },
+  {
+    icon: "🍪", title: "Pepparkaksbageriet", tag: "Bråk",
+    story: "Ni kommer in i bageriet. Det doftar pepparkaka, men ugnen har låst sig. Displayen blinkar: <i>”Lös bråkgåtorna för att stänga av ugnen!”</i><br><small>Svara med ett heltal eller ett bråk, t.ex. <b>3/5</b>.</small>",
+    questions: [
+      { q: `Tomten bakade 24 pepparkakor. ${F(1,3)} av dem brändes. Hur många brändes?`, a: 8, hint: "En tredjedel av 24 = 24 ÷ 3." },
+      { q: `Hur mycket är ${F(3,4)} av 32?`, a: 24, hint: "Börja med en fjärdedel: 32 ÷ 4 = 8. Tre fjärdedelar är 3 × 8." },
+      { q: `<span class="math">${F(2,7)} + ${F(3,7)}</span> = ? <small>(svara som bråk)</small>`, a: "5/7", hint: "Samma nämnare – addera bara täljarna: 2 + 3." },
+      { q: `Vilket bråk är störst: ${F(3,4)} eller ${F(5,8)}? <small>(skriv bråket)</small>`, a: "3/4", hint: "Förläng 3/4 till åttondelar: 3/4 = 6/8. Jämför med 5/8." }
+    ],
+    symbol: "🎄", digit: 7,
+    reward: "Ugnen stängs av med ett pling! I en pepparkaksform ligger en lapp:"
+  },
+  {
+    icon: "🎁", title: "Julklappslagret", tag: "Procent",
+    story: "Lagret är fullt av julklappar, men nästa dörr har ett lås kopplat till tomtens kassaapparat. Tänk på att <b>10 % = en tiondel</b>, <b>25 % = en fjärdedel</b> och <b>50 % = hälften</b>.",
+    questions: [
+      { q: `Hur mycket är <span class="math">10 % av 350</span>?`, a: 35, hint: "10 % är en tiondel. 350 ÷ 10." },
+      { q: `Hur mycket är <span class="math">25 % av 120</span>?`, a: 30, hint: "25 % är en fjärdedel. 120 ÷ 4." },
+      { q: `En pulka kostar 600 kr. Den är nedsatt med 20 %. Vad kostar den nu? <small>(kr)</small>`, a: 480, hint: "10 % av 600 är 60, så 20 % är 120. Dra av det från 600." },
+      { q: `15 av verkstadens 60 nissar är förkylda. Hur många procent är förkylda?`, a: 25, hint: "15 av 60 = 15/60 = 1/4. Hur många procent är en fjärdedel?" }
+    ],
+    symbol: "🔔", digit: 1,
+    reward: "Kassaapparaten säger KA-CHING och dörren glider upp! I kassalådan ligger en lapp:"
+  },
+  {
+    icon: "📜", title: "Tomtens kontor", tag: "Prioriteringsregler – nivå 2",
+    story: "Ni smyger in på tomtens kontor. Här ligger den långa önskelistan – och dörren ut är låst med ett ännu svårare kodlås. Nu blir uträkningarna längre. Ta det steg för steg: <b>parenteser först</b>, sedan <b>× och ÷</b>, sist <b>+ och −</b> (från vänster till höger).",
+    questions: [
+      { q: `<span class="math">50 − 4 × 6 + 3</span>`, a: 29, hint: "4 × 6 = 24 först. Sedan från vänster: 50 − 24 = 26, och 26 + 3." },
+      { q: `<span class="math">7 × (12 − 5) − 9</span>`, a: 40, hint: "Parentesen först: 12 − 5 = 7. Sedan 7 × 7, och sist − 9." },
+      { q: `<span class="math">64 ÷ 8 + 5 × 6 − 10</span>`, a: 28, hint: "Räkna 64 ÷ 8 och 5 × 6 först. Sedan 8 + 30 − 10." },
+      { q: `<span class="math">2 × (3 + 4 × 5)</span>`, a: 46, hint: "Inne i parentesen gäller också reglerna: 4 × 5 = 20, sedan 3 + 20 = 23. Sist 2 × 23." }
+    ],
+    symbol: "🕯️", digit: 3,
+    reward: "Låset klickar upp! Under tomtens ljusstake ligger en lapp:"
+  },
+  {
+    icon: "🦌", title: "Renstallet", tag: "Blandat",
+    story: "Renarna är uppselade, men grinden till släden är låst med en riktig kluring. Här blandas bråk, procent och prioriteringsregler. Tänk ett steg i taget!",
+    questions: [
+      { q: `<span class="math">${F(1,2)} av 30 + 4 × 3</span>`, a: 27, hint: "Hälften av 30 är 15. 4 × 3 = 12. Lägg ihop." },
+      { q: `<span class="math">50 % av 18 − 12 ÷ 4</span>`, a: 6, hint: "50 % av 18 = 9. 12 ÷ 4 = 3. Sedan 9 − 3." },
+      { q: `<span class="math">${F(3,5)} av 25 − 2 × 5</span>`, a: 5, hint: "1/5 av 25 är 5, så 3/5 är 15. Sedan 15 − 10." },
+      { q: `Rudolf åt ${F(1,4)} av en säck morötter och Blixten åt 50 % av samma säck. Hur många procent av säcken är kvar?`, a: 25, hint: "1/4 = 25 %. 25 % + 50 % = 75 % uppätet. Hur mycket är kvar av 100 %?" }
+    ],
+    symbol: "❄️", digit: 9,
+    reward: "Grinden öppnas och renarna frustar glatt! Fastknuten vid Rudolfs halsband sitter en lapp:"
+  }
+];
+
+// Slutlåsets ordning (annan ordning än rummen – en liten extra kluring)
+const finalOrder = ["🔔", "❄️", "🕯️", "⭐", "🎄"];
+const TOTAL_SECONDS = 15 * 60;
+
+/* ---------- Tillstånd ---------- */
+let state = { room: -1, found: [], hintsUsed: 0, wrongTries: 0, startTime: null, seconds: TOTAL_SECONDS, done: false };
+let timerId = null;
+
+/* ---------- Hjälpfunktioner ---------- */
+function parseAnswer(str) {
+  if (str == null) return NaN;
+  let s = String(str).toLowerCase().replace(/kr|%|st|procent/g, "").replace(/\s+/g, "").replace(",", ".").replace("−", "-");
+  if (s === "") return NaN;
+  if (s.includes("/")) {
+    const [t, n] = s.split("/");
+    const tn = parseFloat(t), nn = parseFloat(n);
+    if (isNaN(tn) || isNaN(nn) || nn === 0) return NaN;
+    return tn / nn;
+  }
+  return Number(s);
+}
+const correct = (given, ans) => {
+  const g = parseAnswer(given), a = parseAnswer(ans);
+  return !isNaN(g) && Math.abs(g - a) < 1e-9;
+};
+const fmt = s => `${String(Math.floor(Math.abs(s) / 60)).padStart(2, "0")}:${String(Math.abs(s) % 60).padStart(2, "0")}`;
+
+/* ---------- Snö ---------- */
+(function snow() {
+  const el = document.getElementById("snow");
+  for (let i = 0; i < 40; i++) {
+    const f = document.createElement("span");
+    f.className = "flake"; f.textContent = "❄";
+    f.style.left = Math.random() * 100 + "vw";
+    f.style.fontSize = (8 + Math.random() * 14) + "px";
+    f.style.animationDuration = (8 + Math.random() * 12) + "s";
+    f.style.animationDelay = (-Math.random() * 20) + "s";
+    el.appendChild(f);
+  }
+})();
+
+/* ---------- HUD ---------- */
+function renderInventory() {
+  const inv = document.getElementById("inventory");
+  inv.innerHTML = rooms.map(r => {
+    const got = state.found.includes(r.symbol);
+    return got ? `<div class="slot filled" title="${r.symbol} = ${r.digit}">${r.symbol}<b>${r.digit}</b></div>`
+               : `<div class="slot" title="Inte hittad än">?</div>`;
+  }).join("");
+}
+function tick() {
+  state.seconds--;
+  const t = document.getElementById("timer");
+  t.textContent = (state.seconds < 0 ? "+" : "") + fmt(state.seconds);
+  t.classList.toggle("low", state.seconds <= 120 && state.seconds >= 0);
+  if (state.seconds === 0) {
+    t.title = "Tiden är ute – men ni får fortsätta!";
+    const m = document.createElement("div");
+    m.className = "msg bad center"; m.style.marginBottom = "12px";
+    m.textContent = "⏰ 15 minuter har gått! Släden borde redan ha åkt … men ni får fortsätta försöka rädda julen!";
+    document.getElementById("app").prepend(m);
+  }
+}
+function progressBar() {
+  const steps = rooms.length + 1;
+  let html = '<div class="progress">';
+  for (let i = 0; i < steps; i++) {
+    const cls = i < state.room ? "done" : i === state.room ? "current" : "";
+    html += `<div class="${cls}"></div>`;
+  }
+  return html + "</div>";
+}
+
+/* ---------- Skärmar ---------- */
+function renderStart() {
+  document.getElementById("app").innerHTML = `
+    <div class="card center">
+      <div class="room-icon">🎅🔒</div>
+      <h2>Tomtens låsta verkstad</h2>
+      <p class="story">Det är bara några dagar kvar till julafton. Ni är på studiebesök i tomtens verkstad när dörren plötsligt slår igen – och låser sig!
+      För att ta er ut och få iväg tomtens släde i tid måste ni lösa matteuppdrag i <b>fem rum</b>. I varje rum hittar ni en <b>symbol med en siffra</b>. Till sist behövs alla siffror för att låsa upp släden.</p>
+      <ul class="rules">
+        <li>⏱️ Ni har <b>15 minuter</b>.</li>
+        <li>✏️ Använd gärna papper och penna – räkna noga!</li>
+        <li>💡 Fastnar ni? Klicka på glödlampan för en ledtråd (det kostar 30 sekunder).</li>
+        <li>🔢 Svar kan skrivas som heltal eller bråk, t.ex. <b>3/5</b>. Procent skrivs som bara talet, t.ex. <b>25</b>.</li>
+      </ul>
+      <div class="actions" style="justify-content:center">
+        <button class="main" onclick="startGame()">Starta escaperummet 🔓</button>
+      </div>
+    </div>`;
+}
+
+function startGame() {
+  state = { room: 0, found: [], hintsUsed: 0, wrongTries: 0, startTime: Date.now(), seconds: TOTAL_SECONDS, done: false };
+  clearInterval(timerId);
+  timerId = setInterval(tick, 1000);
+  renderInventory();
+  renderRoom();
+}
+
+function renderRoom() {
+  const r = rooms[state.room];
+  const qs = r.questions.map((q, i) => `
+    <div class="q" id="q${i}">
+      <div class="num">${i + 1}</div>
+      <div class="qtext">${q.q}</div>
+      <div class="answer">
+        <input id="a${i}" autocomplete="off" inputmode="text" placeholder="?" onkeydown="if(event.key==='Enter')checkRoom()">
+        <button class="hintbtn" title="Ledtråd (−30 s)" onclick="showHint(${i})">💡</button>
+      </div>
+      <div class="hint" id="h${i}">💡 ${q.hint}</div>
+    </div>`).join("");
+
+  document.getElementById("app").innerHTML = `
+    ${progressBar()}
+    <div class="card">
+      <div class="room-icon">${r.icon}</div>
+      <span class="tag">Rum ${state.room + 1} av ${rooms.length} · ${r.tag}</span>
+      <h2>${r.title}</h2>
+      <p class="story">${r.story}</p>
+      ${qs}
+      <div class="actions">
+        <button class="main" id="checkBtn" onclick="checkRoom()">Testa låset 🔐</button>
+        <span class="msg" id="msg"></span>
+      </div>
+      <div class="reward" id="reward">
+        <div>${r.reward}</div>
+        <div class="big">${r.symbol} = ${r.digit}</div>
+        <div>Symbolen är sparad i er ryggsäck (uppe till höger).</div>
+        <div class="actions" style="justify-content:center">
+          <button class="main" onclick="nextRoom()">${state.room < rooms.length - 1 ? "Gå vidare ➡️" : "Till släden 🛷"}</button>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById("a0").focus();
+}
+
+function showHint(i) {
+  const h = document.getElementById("h" + i);
+  if (h.classList.contains("show")) return;
+  h.classList.add("show");
+  state.hintsUsed++;
+  state.seconds -= 30;
+}
+
+function checkRoom() {
+  const r = rooms[state.room];
+  let allRight = true, firstWrong = null, rightCount = 0;
+  r.questions.forEach((q, i) => {
+    const inp = document.getElementById("a" + i), box = document.getElementById("q" + i);
+    if (inp.disabled) { rightCount++; return; }
+    box.classList.remove("wrong");
+    if (correct(inp.value, q.a)) {
+      box.classList.add("right"); inp.disabled = true; rightCount++;
+    } else {
+      allRight = false;
+      if (inp.value.trim() !== "") { void box.offsetWidth; box.classList.add("wrong"); state.wrongTries++; }
+      if (firstWrong === null) firstWrong = inp;
+    }
+  });
+  const msg = document.getElementById("msg");
+  if (allRight) {
+    msg.className = "msg good"; msg.textContent = "🔓 Klick! Låset öppnas!";
+    document.getElementById("checkBtn").style.display = "none";
+    if (!state.found.includes(r.symbol)) state.found.push(r.symbol);
+    renderInventory();
+    const rew = document.getElementById("reward");
+    rew.classList.add("show");
+    rew.scrollIntoView({ behavior: "smooth", block: "center" });
+  } else {
+    msg.className = "msg bad";
+    msg.textContent = `${rightCount} av ${r.questions.length} rätt. Låset sitter fast – kolla de röda!`;
+    if (firstWrong) firstWrong.focus();
+  }
+}
+
+function nextRoom() {
+  state.room++;
+  if (state.room < rooms.length) renderRoom(); else renderFinal();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function renderFinal() {
+  const inputs = finalOrder.map((s, i) => `
+    <div class="digit"><span class="sym">${s}</span>
+      <input id="c${i}" maxlength="1" inputmode="numeric" oninput="codeInput(${i})" onkeydown="if(event.key==='Enter')checkFinal()">
+    </div>`).join("");
+  document.getElementById("app").innerHTML = `
+    ${progressBar()}
+    <div class="card center">
+      <div class="room-icon">🛷</div>
+      <span class="tag">Sista låset</span>
+      <h2>Tomtens släde</h2>
+      <p class="story">Släden står packad och klar, men den är fastlåst med ett hänglås med fem symboler. Titta i er ryggsäck – vilken siffra hör till vilken symbol?
+      <br><b>Obs!</b> Symbolerna på låset står i en annan ordning än rummen ni gick igenom.</p>
+      <div class="codebox">${inputs}</div>
+      <div class="actions" style="justify-content:center">
+        <button class="main" onclick="checkFinal()">Öppna hänglåset 🔑</button>
+      </div>
+      <p class="msg" id="msg"></p>
+    </div>`;
+  document.getElementById("c0").focus();
+}
+
+function codeInput(i) {
+  const el = document.getElementById("c" + i);
+  el.value = el.value.replace(/\D/g, "");
+  if (el.value && i < finalOrder.length - 1) document.getElementById("c" + (i + 1)).focus();
+}
+
+function checkFinal() {
+  const map = Object.fromEntries(rooms.map(r => [r.symbol, r.digit]));
+  const ok = finalOrder.every((s, i) => Number(document.getElementById("c" + i).value) === map[s] && document.getElementById("c" + i).value !== "");
+  const msg = document.getElementById("msg");
+  if (ok) { win(); }
+  else {
+    state.wrongTries++;
+    msg.className = "msg bad";
+    msg.textContent = "Hänglåset rör sig inte. Matcha symbolerna på låset med siffrorna i ryggsäcken!";
+  }
+}
+
+function win() {
+  clearInterval(timerId);
+  state.done = true;
+  const used = Math.round((Date.now() - state.startTime) / 1000);
+  const inTime = state.seconds >= 0;
+  const stars = !inTime ? "⭐" : state.hintsUsed <= 2 ? "⭐⭐⭐" : state.hintsUsed <= 5 ? "⭐⭐" : "⭐";
+  state.room = rooms.length + 1;
+  document.getElementById("app").innerHTML = `
+    ${progressBar()}
+    <div class="card center">
+      <div class="room-icon">🎉🛷🦌</div>
+      <h2>Ni räddade julen!</h2>
+      <p class="story">Hänglåset faller till marken, renarna drar iväg och tomten vinkar från släden. <i>”Tack, mattegeniet! Utan er hade det inte blivit någon jul i år!”</i></p>
+      <div class="stat">${stars}</div>
+      <div class="stat">⏱️ Tid: <b>${fmt(used)}</b> ${inTime ? "– inom 15 minuter!" : "– lite över tiden, men ni klarade det!"}</div>
+      <div class="stat">💡 Ledtrådar: <b>${state.hintsUsed}</b> &nbsp; ❌ Felaktiga försök: <b>${state.wrongTries}</b></div>
+      <div class="actions" style="justify-content:center">
+        <button class="ghost" onclick="renderStart();document.getElementById('timer').textContent='15:00';state.found=[];renderInventory()">Spela igen</button>
+      </div>
+      <details class="teacher">
+        <summary>Facit (för läraren)</summary>
+        <table>${rooms.map((r, ri) => r.questions.map((q, qi) =>
+          `<tr><td>Rum ${ri + 1}.${qi + 1}</td><td>${q.q.replace(/<small>.*?<\/small>/g, "")}</td><td><b>${q.a}</b></td></tr>`).join("")).join("")}
+          <tr><td>Slutkod</td><td>${finalOrder.join(" ")}</td><td><b>${finalOrder.map(s => rooms.find(r => r.symbol === s).digit).join("")}</b></td></tr>
+        </table>
+      </details>
+    </div>`;
+  confetti();
+}
+
+function confetti() {
+  const items = ["🎉", "⭐", "🎁", "❄️", "🎄"];
+  for (let i = 0; i < 50; i++) {
+    const c = document.createElement("span");
+    c.className = "flake"; c.textContent = items[i % items.length];
+    c.style.left = Math.random() * 100 + "vw"; c.style.fontSize = "24px"; c.style.opacity = 1;
+    c.style.animationDuration = (3 + Math.random() * 4) + "s";
+    document.getElementById("snow").appendChild(c);
+    setTimeout(() => c.remove(), 7000);
+  }
+}
+
+renderInventory();
+renderStart();
+</script>
+</body>
+</html>

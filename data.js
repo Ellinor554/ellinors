@@ -76,6 +76,12 @@ var AMNEN = [
         beskrivning:'Smartboardloop som visar hur parenteser alltid räknas ut först, även med tvåstegsexempel.',
         bild:'bilder/prioriteringsregler-paren-loop.png' }
     ]},
+    { id:'jul', namn:'Jul & Advent', resurser:[
+      { titel:'Tomtens låsta verkstad', typ:'escaperoom',
+        url:'resurser/tomtens-verkstad/',
+        beskrivning:'Jultemad matteescaperoom – hjälp tomten låsa upp verkstaden. Penna och papper behövs.',
+        bild:'bilder/tomtens-verkstad.png', skyddad:true, delbar:true }
+    ]},
     { id:'traning', namn:'Träning & verktyg', resurser:[
       { titel:'Räknestjärnan', typ:'verktyg',
         url:'resurser/raknestjarnan/',
