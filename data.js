@@ -74,9 +74,7 @@ var AMNEN = [
       { titel:'Prioriteringsregler – parenteser', typ:'loop',
         url:'resurser/prioriteringsregler-paren-loop/',
         beskrivning:'Smartboardloop som visar hur parenteser alltid räknas ut först, även med tvåstegsexempel.',
-        bild:'bilder/prioriteringsregler-paren-loop.png' }
-    ]},
-    { id:'jul', namn:'Jul & Advent', resurser:[
+        bild:'bilder/prioriteringsregler-paren-loop.png' },
       { titel:'Tomtens låsta verkstad', typ:'escaperoom',
         url:'resurser/tomtens-verkstad/',
         beskrivning:'Jultemad matteescaperoom – hjälp tomten låsa upp verkstaden. Penna och papper behövs.',
