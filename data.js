@@ -78,13 +78,13 @@ var AMNEN = [
       { titel:'Tomtens låsta verkstad', typ:'escaperoom',
         url:'resurser/tomtens-verkstad/',
         beskrivning:'Jultemad matteescaperoom – hjälp tomten låsa upp verkstaden. Penna och papper behövs.',
-        bild:'bilder/tomtens-verkstad.png', skyddad:true, delbar:true }
-    ]},
-    { id:'traning', namn:'Träning & verktyg', resurser:[
+        bild:'bilder/tomtens-verkstad.png', skyddad:true, delbar:true },
       { titel:'CapyQuest – Matematikens försvunna skatt', typ:'spel',
         url:'resurser/capyquest/',
         beskrivning:'Matteäventyr med capybaran – fem världar, 450 uppgifter och en gömd skatt att hitta.',
-        bild:'bilder/capyquest.png' },
+        bild:'bilder/capyquest.png' }
+    ]},
+    { id:'traning', namn:'Träning & verktyg', resurser:[
       { titel:'Räknestjärnan', typ:'verktyg',
         url:'resurser/raknestjarnan/',
         beskrivning:'Träna huvudräkning på din egen nivå – addition, subtraktion och multiplikation.',
