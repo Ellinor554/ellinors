@@ -84,6 +84,12 @@ var AMNEN = [
         beskrivning:'Matteäventyr med capybaran – fem världar, 250 uppgifter och en gömd skatt att hitta.',
         bild:'bilder/capyquest.png' }
     ]},
+    { id:'huvudrakning', namn:'Huvudräkning', resurser:[
+      { titel:'Divisionstränaren', typ:'verktyg',
+        url:'resurser/divisionstranen/',
+        beskrivning:'Träna division på din nivå – välj svårighetsgrad och rita hur du tänker.',
+        bild:'bilder/divisionstranen.png' }
+    ]},
     { id:'traning', namn:'Träning & verktyg', resurser:[
       { titel:'Räknestjärnan', typ:'verktyg',
         url:'resurser/raknestjarnan/',
