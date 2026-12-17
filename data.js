@@ -81,7 +81,7 @@ var AMNEN = [
         bild:'bilder/tomtens-verkstad.png', skyddad:true, delbar:true },
       { titel:'CapyQuest – Matematikens försvunna skatt', typ:'spel',
         url:'resurser/capyquest/',
-        beskrivning:'Matteäventyr med capybaran – fem världar, 450 uppgifter och en gömd skatt att hitta.',
+        beskrivning:'Matteäventyr med capybaran – fem världar, 250 uppgifter och en gömd skatt att hitta.',
         bild:'bilder/capyquest.png' }
     ]},
     { id:'traning', namn:'Träning & verktyg', resurser:[
