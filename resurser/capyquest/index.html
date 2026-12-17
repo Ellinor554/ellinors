@@ -87,13 +87,13 @@ canvas#world{image-rendering:auto;image-rendering:optimizeQuality}
 </header>
 <section class="hud" aria-label="Spelstatus">
 <div><div class="hudsmall" id="worldNumber">Värld 1 / 5</div><div class="hudstrong" id="worldName">Den mörka tunneln</div></div>
-<div><div class="hudsmall" id="topicName">Numeriska uttryck</div><div class="hudstrong" id="gateName">Block 1 av 10</div><div class="progress-track" role="progressbar" aria-label="Äventyr" aria-valuemin="0" aria-valuemax="90" aria-valuenow="0" id="progress"><div class="progress-fill" id="progressFill"></div></div></div>
-<div class="hud-right"><div class="hudsmall">Skattstenar</div><div class="hudstrong"><span class="gemicon">◆</span> <span id="gemCount">0</span> / 90</div></div>
+<div><div class="hudsmall" id="topicName">Numeriska uttryck</div><div class="hudstrong" id="gateName">Block 1 av 6</div><div class="progress-track" role="progressbar" aria-label="Äventyr" aria-valuemin="0" aria-valuemax="50" aria-valuenow="0" id="progress"><div class="progress-fill" id="progressFill"></div></div></div>
+<div class="hud-right"><div class="hudsmall">Skattstenar</div><div class="hudstrong"><span class="gemicon">◆</span> <span id="gemCount">0</span> / 50</div></div>
 </section>
 <div class="screen" id="screen">
 <canvas id="world" width="1440" height="720" aria-label="Kapybarans värld"></canvas>
 <div class="overlay intro" id="intro">
-<div class="intro-card"><div class="kicker">Ett matematikäventyr</div><h1 class="game-title">CAPYQUEST</h1><div class="subtitle">Matematikens försvunna skatt</div><p class="intro-copy">Fem farliga världar. 90 fallande uppgiftsblock. 450 uppgifter väntar! Klara fem frågor i varje block. Du får två försök per fråga på vägen mot den gyllene skatten.</p><button class="primary" id="start">▶ STARTA SPELET</button><div class="smallnote" id="savedNote">Piltangenter / WASD • Touch på mobil</div></div>
+<div class="intro-card"><div class="kicker">Ett matematikäventyr</div><h1 class="game-title">CAPYQUEST</h1><div class="subtitle">Matematikens försvunna skatt</div><p class="intro-copy">Fem farliga världar. 50 fallande uppgiftsblock. 250 uppgifter väntar! Klara fem frågor i varje block. Du får två försök per fråga på vägen mot den gyllene skatten.</p><button class="primary" id="start">▶ STARTA SPELET</button><div class="smallnote" id="savedNote">Piltangenter / WASD • Touch på mobil</div></div>
 </div>
 <div class="overlay quizoverlay" id="quizOverlay" hidden>
 <section class="panel" id="quizPanel" role="dialog" aria-modal="true" aria-labelledby="quizTitle">
@@ -119,7 +119,7 @@ canvas#world{image-rendering:auto;image-rendering:optimizeQuality}
 <div class="touch" aria-label="Touchkontroller"><button data-key="left" aria-label="Vänster">◀</button><button data-key="right" aria-label="Höger">▶</button><button data-key="up" id="up" aria-label="Upp">▲</button><button data-key="down" id="down" aria-label="Ner">▼</button><button data-key="jump" class="jump" id="jump" aria-label="Hoppa">HOPP ▲</button></div>
 <div class="goal" id="goal">▸ Gå till första uppgiftsblocket</div>
 </div>
-<section class="map" aria-label="Världskarta"><div class="maphead"><b>Äventyrskartan</b><span id="mapProgress">0 / 450 rätt säkrade • 0 / 90 block</span></div><div class="mapgrid" id="mapGrid"></div></section>
+<section class="map" aria-label="Världskarta"><div class="maphead"><b>Äventyrskartan</b><span id="mapProgress">0 / 250 rätt säkrade • 0 / 50 block</span></div><div class="mapgrid" id="mapGrid"></div></section>
 <footer class="foot"><span>Framsteg sparas på den här enheten när webbläsaren tillåter det.</span><button class="linkbtn" id="reset">Börja om från början</button></footer>
 </main>
 <script>
@@ -136,11 +136,17 @@ const worlds=[
 {name:'Den läskiga grottan',short:'Grottan',icon:'♦',topics:[1,2],desc:'Kristaller lyser djupt inne i grottan. Lär dig läsa uttryck och räkna ut deras värden.',palette:['#131727','#222641','#343455','#444061','#71698b','#9389ad']},
 {name:'Det höga berget',short:'Berget',icon:'▲',topics:[3],desc:'Klättra mot toppen och förenkla de algebraiska uttrycken.',palette:['#324b6a','#506c91','#7990a0','#40546a','#6a7c8e','#c3d6d5']},
 {name:'Den mörka skogen',short:'Skogen',icon:'♠',topics:[4,5],desc:'Följ mönstren genom en skog av gamla träd.',palette:['#0d2430','#143440','#1d4848','#244b3a','#42654b','#7b8b57']},
-{name:'Den svåra labyrinten',short:'Labyrinten',icon:'▦',topics:[6,7,8],desc:'Hitta vägen genom den stora labyrinten. Lös 30 uppgiftsblock med ekvationer och nå skatten!',palette:['#161724','#222837','#34404b','#4a5266','#72777f','#a7aa9c']}
+{name:'Den svåra labyrinten',short:'Labyrinten',icon:'▦',topics:[6,7,8],desc:'Hitta vägen genom den stora labyrinten. Lös 16 uppgiftsblock med ekvationer och nå skatten!',palette:['#161724','#222837','#34404b','#4a5266','#72777f','#a7aa9c']}
 ];
-const BLOCKS_PER_TOPIC=10;
-const stages=[];worlds.forEach((w,wi)=>w.topics.forEach(t=>{for(let b=0;b<BLOCKS_PER_TOPIC;b++)stages.push({world:wi,topic:t,block:b,local:stages.filter(s=>s.world===wi).length})}));
-const TOTAL=stages.length, SAVE='capyquest-hd-90-blocks-v1';
+// Compress the original ten difficulty tiers without removing any topic.
+const BLOCKS_PER_TOPIC=[6,6,5,6,5,6,5,5,6];
+const PLAN_SIX=[[0],[1],[2,3],[4,5],[6,7],[8,9]];
+const PLAN_FIVE=[[0,1],[2,3],[4,5],[6,7],[8,9]];
+const stages=[];worlds.forEach((w,wi)=>w.topics.forEach(t=>{
+ const plan=BLOCKS_PER_TOPIC[t]===6?PLAN_SIX:PLAN_FIVE;
+ plan.forEach(levels=>stages.push({world:wi,topic:t,block:levels[0],levels,local:stages.filter(s=>s.world===wi).length}));
+}));
+const TOTAL=stages.length, SAVE='capyquest-hd-50-blocks-v1';
 let saved=0, sound=false, claimed=false, storageOK=true;try{let data=JSON.parse(localStorage.getItem(SAVE)||'{}');saved=Number.isInteger(data.passed)?clamp(data.passed,0,TOTAL):0;sound=data.sound===true;claimed=data.claimed===true&&saved===TOTAL}catch(e){storageOK=false}
 let passed=saved,wi=stages[Math.min(passed,TOTAL-1)].world, mode='intro',attempt=1,questions=[],qi=0,current=null,busy=false,questionAttempt=1,firstWrongOption=null,previousQuestions=new Set(),gameStarted=false;
 let pos={x:58,y:0,vy:0,face:1,walk:0},camera=0,maze=null,mazePos={x:1,y:1},mazeStep=0,lastMazeMove=0,last=0,fx=[],flash=0,blockDrop=null,mazeCamera={x:0,y:0},held={left:false,right:false,up:false,down:false,jump:false},jumpLatch=false,modalPrevious='play';
@@ -433,16 +439,17 @@ function generate(t,b,k){
 }
 function signature(q){return q.prompt+'|'+q.math+'|'+String(q.answer)+'|'+JSON.stringify(q.boxes||q.figure||null)}
 let seenByTopic=topics.map(()=>new Set());
+function stageQuestion(s,i,k){const idx=Math.min(s.levels.length-1,Math.floor(i*s.levels.length/5));return generate(s.topic,s.levels[idx],k)}
 function newQuestions(){
  let s=stage(),newSet=new Set(),out=[],seen=seenByTopic[s.topic];
  for(let i=0;i<5;i++){
   let q,valid=false;
   for(let tries=0;tries<180;tries++){
-   q=generate(s.topic,s.block,tries<36?i:rnd(0,4));let sig=signature(q);
+   q=stageQuestion(s,i,tries<36?i:rnd(0,4));let sig=signature(q);
    if(!previousQuestions.has(sig)&&!newSet.has(sig)&&!seen.has(sig)){valid=true;break}
    // If a narrow category is exhausted, vary the template within the same level.
   }
-  if(!valid){for(let tries=0;tries<400;tries++){q=generate(s.topic,s.block,rnd(0,4));if(!previousQuestions.has(signature(q))&&!newSet.has(signature(q))){valid=true;break}}}
+  if(!valid){for(let tries=0;tries<400;tries++){q=stageQuestion(s,i,rnd(0,4));if(!previousQuestions.has(signature(q))&&!newSet.has(signature(q))){valid=true;break}}}
   out.push(q);let sig=signature(q);newSet.add(sig);seen.add(sig);
  }
  previousQuestions=newSet;return s.topic===0?out:shuffle(out)
@@ -894,7 +901,7 @@ function submit(value){
 function showSuccess(){
  $('quizContent').hidden=true;$('quizKicker').textContent='KONTROLL KLAR';let el=$('quizResult');el.hidden=false;
  let finishedWorld=passed===TOTAL||stages[passed].world!==wi;
- el.innerHTML='<div class="resulttitle good">◆ Blocket är upplöst!</div><div class="feedback"><strong>5 av 5 rätt!</strong> Du har vunnit en skattsten. '+(passed===TOTAL?'Alla 90 block är klarade – skatten väntar!':finishedWorld?'Du har klarat hela världen. Nästa äventyr väntar.':'Fortsätt till nästa fallande uppgiftsblock.')+'</div><button class="primary" id="continueGame">'+(passed===TOTAL?'TILL SKATTKISTAN ▶':finishedWorld?'NÄSTA VÄRLD ▶':'FORTSÄTT ▶')+'</button>';
+ el.innerHTML='<div class="resulttitle good">◆ Blocket är upplöst!</div><div class="feedback"><strong>5 av 5 rätt!</strong> Du har vunnit en skattsten. '+(passed===TOTAL?'Alla '+TOTAL+' block är klarade – skatten väntar!':finishedWorld?'Du har klarat hela världen. Nästa äventyr väntar.':'Fortsätt till nästa fallande uppgiftsblock.')+'</div><button class="primary" id="continueGame">'+(passed===TOTAL?'TILL SKATTKISTAN ▶':finishedWorld?'NÄSTA VÄRLD ▶':'FORTSÄTT ▶')+'</button>';
  chord([523,659,784,1047]);$('continueGame').onclick=()=>{
  $('quizOverlay').hidden=true;$('help').disabled=false;busy=false;blockDrop=null;
  if(passed===TOTAL){mode='play';clearKeys();flash=.35;updateHUD();return}
