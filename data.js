@@ -100,7 +100,7 @@ var AMNEN = [
         beskrivning:'Interaktiva övningar i matematik.',
         bild:'bilder/matematik.png' },
       { titel:'Matematikutforskaren', typ:'verktyg',
-        url:'http://matematikutforskaren.ellinors.com/',
+        url:'https://matematikutforskaren.ellinors.com/',
         beskrivning:'Interaktiva matematikverktyg för elever.',
         bild:'bilder/matematikutforskaren.png' },
       { titel:'Mattequiz', typ:'spel',
